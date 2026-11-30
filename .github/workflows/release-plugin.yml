@@ -18,7 +18,7 @@
 name: Release du plugin
 on:
   push:
-    branches: ['main', 'mission/050-vision', 'mission/052-styles-modeles', 'mission/056-cache-onf-30-km'] # 056 : déclencheur temporaire, retiré avant la fusion
+    branches: ['main', 'mission/050-vision', 'mission/052-styles-modeles', 'mission/056-cache-onf-30-km', 'mission/057-codes-forets-onf'] # 056 et 057 : déclencheurs temporaires, retirés avant la fusion
     paths: ['plugin/**', 'tests/**', '.github/workflows/release-plugin.yml']
   workflow_dispatch:
 permissions:
