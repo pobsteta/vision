@@ -12,7 +12,7 @@
 // Aucune fonction ne touche QField : tout passe par les objets reçus (réglages, chargerCouche,
 // existe, platformUtilities), que Vision.qml branche sur l'API de QField (plugin/PLAN.md § 5).
 
-export const VERSION = '0.10.0';
+export const VERSION = '0.12.0';
 
 // Mission 038 : comptage des entités par itérateur. Dans QGIS 3a92eb3, `featureCount()` (qgsvectorlayer.h l. 1701,
 // `long long featureCount() const final;`) n'est ni Q_PROPERTY ni Q_INVOKABLE : QML ne peut pas l'appeler. QField v4.3.7
@@ -1105,7 +1105,16 @@ function ouvrirDuZip(ctx, copie, c, suivi) {
 export function importerZip(ctx) {
   const suivi = creerSuivi(ctx);
   try {
-    return importerZipSuivi(ctx, suivi);
+    // Mission 057 : un CSV de la table des forêts de l'ONF dans le zip n'est pas une couche (pas de contrôle de vraisemblance, pas au registre,
+    // pas de copie) : il est traité à part ; sans lui, rien ne change.
+    const codes = csvDeCodesDuZip(ctx);
+    if (codes === null) return importerZipSuivi(ctx, suivi);
+    const sansCouche = couchesDuZip(codes.noms).length === 0;
+    const r = sansCouche ? { chargees: [], refusees: [], ecartees: [], message: '' } : importerZipSuivi(ctx, suivi);
+    const c = traiterCodesDuZip(ctx, codes);
+    r.codes = c;
+    r.message = sansCouche ? c.message : r.message + '\n' + c.message;
+    return r;
   } finally {
     suivi.toutLiberer();
   }
@@ -1429,6 +1438,12 @@ export function demarrerProjet(ctx) {
   const ctxCache = Object.assign({}, ctx, { visionId: visionId });
   const reprise = reprendreBascule(ctxCache);
   const creation = creerCachesVides(ctxCache);
+  // Mission 057 : table des codes des forêts, vide si elle manque (notes seulement : jamais un texte à l'agent).
+  const repriseCodes = reprendreCodesForets(ctxCache);
+  creation.notes = creation.notes.concat(repriseCodes.notes);
+  const raisonCodes = repriseCodes.bloque ? 'fichier déjà présent' : creerCodesForetsVide(ctxCache);
+  const attendues = ['', 'fichier déjà présent'];
+  if (attendues.indexOf(raisonCodes) < 0 && raisonCodes.indexOf('service absent') !== 0) creation.notes.push('codes des forêts : table vide non créée (' + raisonCodes + ')');
   creation.notes = reprise.notes.concat(creation.notes);
   creation.repriseIncomplete = reprise.ouverte && reprise.restaurees.length < CACHE_ONF.couches.length;
   creation.repriseFaite = reprise.ouverte && reprise.restaurees.length === CACHE_ONF.couches.length;
@@ -1461,6 +1476,7 @@ export function demarrerProjet(ctx) {
   }
   if (fondEmbarque === 'illisible') lignes.push(MESSAGE_FOND_ILLISIBLE);
   if (cache.manquantes.length > 0) lignes.push(TEXTES_CACHE_ONF.cacheIllisible);
+  if (repriseCodes.echec) lignes.push(TEXTES_CODES_FRT.echecLocal);
   return {
     actif: true, boutonVisible: true, visionId, rechargees, absentes, illisibles, douteuses, fondEmbarque, cache,
     message: lignes.join('\n'),
@@ -1545,7 +1561,8 @@ export function retirerCouche(ctx) {
 // pilote GML de GDAL avec un schéma .gfs écrit par Vision (système EPSG:2154 et type de géométrie fixés, champs réels du
 // service, gml_id écarté), réécrit en GeoPackage par saveVectorLayerAs, style adapté écrit à côté (ADR 0008).
 // Inscription : forme R2 corrigée (cache-zone-qfield.md § 4) : vision-imports/_cache-onf/<horodatage>/<couche>.gpkg.
-// Plafonds (arbitrage n° 5) : 20 km de côté, 5 000 objets par couche ; une seule zone (arbitrage n° 7).
+// Zone (Pascal, 30 novembre 2026, mission 056) : toujours un carré de 30 km de côté centré sur le centre de la carte, quel que soit
+// le zoom ; plafond de 15 000 objets par couche (arbitrage n° 5, relevé le 30 novembre) ; une seule zone (arbitrage n° 7).
 export const CACHE_ONF = {
   sorte: 'onf',
   service: 'http://ws.carmencarto.fr/WFS/105/ONF_Forets',
@@ -1555,8 +1572,8 @@ export const CACHE_ONF = {
   groupe: 'ONF Cache',
   actuel: 'actuel',
   systeme: 'EPSG:2154',
-  coteMax: 20000,
-  objetsMax: 5000,
+  cote: 30000,
+  objetsMax: 15000,
   // Champs : DescribeFeatureType de la mesure n° 1 (docs/referentiels/brut/onf/mesure-2026-11-25.md), tous String.
   // wkb : Qgis::WkbType (QGIS 3a92eb3) et type OGR du .gfs : 6 MultiPolygon, 1 Point.
   couches: [
@@ -1576,7 +1593,6 @@ export const CACHE_ONF = {
 export const TEXTES_CACHE_ONF = {
   bouton: 'Mettre en cache les couches ONF de cette zone',
   pendant: 'Téléchargement des couches ONF…',
-  zoneTropGrande: 'Zone trop grande (plus de 20 km de côté) : zoomez, puis recommencez.',
   pasDeReseau: "Pas de réseau : le cache ONF n'est pas mis à jour, l'ancien est gardé.",
   reponseIncomplete: "Réponse incomplète du service ONF : le cache n'est pas mis à jour, l'ancien est gardé.",
   // Écriture ou relecture refusée, contrôle raté, projet changé pendant le téléchargement, registre illisible.
@@ -1639,7 +1655,8 @@ export function messageCacheReussi(compte, date) {
 
 export function messageTropDObjets(couche) {
   const c = coucheOnf(couche);
-  return `Trop d'objets dans cette zone (plus de 5 000 ${c ? c.plusieurs : 'objets'}) : zoomez, puis recommencez.`;
+  // Texte validé par Pascal le 30 novembre 2026 : « zoomez » n'a plus de sens avec une zone fixe.
+  return `Trop d'objets dans cette zone (plus de 15 000 ${c ? c.plusieurs : 'objets'}) : le cache ONF n'est pas mis à jour, l'ancien est gardé.`;
 }
 
 // Horodatage d'une génération, en UTC : AAAAMMJJTHHMMSSZ (chiffres, « T », « Z » : nom de dossier sûr).
@@ -1813,24 +1830,39 @@ export function cacheEmpriseDesPoints(points) {
   return r;
 }
 
-// Emprise demandée, en EPSG:2154 (x est, y nord) : refusée (jamais rognée, arbitrage n° 5 : « refus et demande de zoomer »)
-// si plus de 20 km de côté ; refusée si illisible ou hors de l'emprise de vraisemblance de la France métropolitaine.
-// Rend { ok, emprise, refus: '' | 'illisible' | 'trop-grande' | 'hors-france', message }.
+// Carré de CACHE_ONF.cote (30 km) de côté centré sur un point { x, y } en EPSG:2154 (x est, y nord) : le centre de la carte,
+// quel que soit le zoom ni la rotation. null si le centre est absent ou non fini.
+export function cacheCarreAutourDuCentre(centre) {
+  if (!centre || typeof centre !== 'object' || typeof centre.x !== 'number' || typeof centre.y !== 'number') return null;
+  const x = centre.x;
+  const y = centre.y;
+  if (!isFinite(x) || !isFinite(y)) return null;
+  const d = CACHE_ONF.cote / 2;
+  return { xmin: x - d, ymin: y - d, xmax: x + d, ymax: y + d };
+}
+
+// Emprise demandée, en EPSG:2154 (x est, y nord) : plus de refus « trop grande » (mission 056, le carré est fixe) ; refusée si
+// illisible, ou si son centre est hors de l'emprise de vraisemblance de la France métropolitaine. Un carré qui déborde (frontière,
+// littoral) est RÉDUIT à l'intersection avec cette emprise (Pascal, 30 novembre 2026), pas refusé.
+// Rend { ok, emprise, refus: '' | 'illisible' | 'hors-france', message }.
 export function cacheJugerEmprise(e, vraisemblance) {
   if (!empriseFinie(e)) return { ok: false, emprise: null, refus: 'illisible', message: TEXTES_CACHE_ONF.positionIllisible };
   const r = { xmin: Number(e.xmin), ymin: Number(e.ymin), xmax: Number(e.xmax), ymax: Number(e.ymax) };
-  if (r.xmax - r.xmin > CACHE_ONF.coteMax || r.ymax - r.ymin > CACHE_ONF.coteMax) {
-    return { ok: false, emprise: null, refus: 'trop-grande', message: TEXTES_CACHE_ONF.zoneTropGrande };
-  }
   const v = vraisemblance;
-  if (!v || r.xmin < v.xmin || r.xmax > v.xmax || r.ymin < v.ymin || r.ymax > v.ymax) {
-    return { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
-  }
-  return { ok: true, emprise: r, refus: '', message: '' };
+  const horsFrance = { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
+  if (!v) return horsFrance;
+  // Centre de l'emprise strictement dans l'emprise de vraisemblance, sinon refus (hors de France, ou sur le bord : intersection plate).
+  const cx = (r.xmin + r.xmax) / 2;
+  const cy = (r.ymin + r.ymax) / 2;
+  if (!(cx > v.xmin && cx < v.xmax && cy > v.ymin && cy < v.ymax)) return horsFrance;
+  // Décision de Pascal, 30 novembre 2026 : un carré qui déborde est réduit à l'intersection avec l'emprise de vraisemblance.
+  // L'emprise réduite est celle du BBOX et du registre.
+  const reduite = { xmin: Math.max(r.xmin, v.xmin), ymin: Math.max(r.ymin, v.ymin), xmax: Math.min(r.xmax, v.xmax), ymax: Math.min(r.ymax, v.ymax) };
+  return { ok: true, emprise: reduite, refus: '', message: '' };
 }
 
 // GetFeature WFS 1.0.0 (servi : mesure n° 1) : BBOX « xmin,ymin,xmax,ymax » en EPSG:2154, x puis y (pas d'inversion d'axes en
-// 1.0.0), arrondie vers l'extérieur au mètre ; MAXFEATURES = plafond + 1 (5 001 objets reçus = plafond dépassé).
+// 1.0.0), arrondie vers l'extérieur au mètre ; MAXFEATURES = plafond + 1 (15 001 objets reçus = plafond dépassé).
 export function cacheUrlGetFeature(couche, e) {
   if (coucheOnf(couche) === null) throw new Error('cache ONF : couche inconnue ' + couche);
   const bbox = [Math.floor(e.xmin), Math.floor(e.ymin), Math.ceil(e.xmax), Math.ceil(e.ymax)].join(',');
@@ -1860,7 +1892,7 @@ export function cacheAnalyserReponse(texte) {
 }
 
 // Jugement d'une réponse : r = { statut, texte, erreur }. Contrôle de complétude obligatoire (fiche, étape 1 ter) : fin de
-// collection, aucune exception, nombre d'objets au plus 5 000. Statut 0 (aucune réponse : réseau absent, délai, annulation)
+// collection, aucune exception, nombre d'objets au plus 15 000. Statut 0 (aucune réponse : réseau absent, délai, annulation)
 // = « Pas de réseau » ; tout autre défaut de la réponse (HTTP autre que 200, exception, coupure, encodage autre que UTF-8 ou
 // caractères illisibles : accents perdus) = « Réponse incomplète ». Rend { ok, refus, nbObjets, message }.
 export function cacheJugerReponse(couche, r) {
@@ -2677,4 +2709,449 @@ export function cacheTexteDiagnostic(d) {
   ajouter('contexte.', x.contexte);
   ajouter('', x.details);
   return lignes.join('\n') + '\n';
+}
+
+// --------------------------------------------------------------------------- codes courts des forêts de l'ONF (mission 057)
+
+// Fiche pilotage/missions/057-codes-forets-onf.md ; preuves et décisions de Pascal (30 novembre 2026) : docs/referentiels/codes-forets-onf.md.
+// Voie (c) : une table GeoPackage sans géométrie à chemin fixe (vision-imports/_cache-onf/actuel/codes_forets.gpkg), déclarée dans vision.qgz,
+// et l'étiquette des forêts du PROJET qui y cherche le code court (get_feature) avec repli sur iidtn_frt. Le CSV de l'ONF arrive dans un zip
+// importé (jamais dans le dépôt), est reconnu par son en-tête, contrôlé, réécrit en GeoPackage, puis la table est basculée par renommage.
+// Mode ancien (ancien vision.qgz) : pas de code, les forêts gardent leur identifiant ; la table est écrite quand même (« plugin d'abord »).
+export const CODES_FRT = {
+  table: 'codes_forets',
+  colonnes: ['ID_NAT_FRT', 'CODE_FRT'], // décision de Pascal : ces deux colonnes seulement
+  champForets: 'iidtn_frt', // champ de FOR_PUBL_FR (CACHE_ONF.couches)
+};
+
+// Textes validés par Pascal le 30 novembre 2026 (§ 7 du référentiel), mot pour mot, y compris les trois ajoutés au temps 2 (trop de colonnes,
+// identifiant vide, plusieurs CSV de codes dans un zip : validés par Pascal le 30 novembre 2026).
+const FIN_REFUS_CODES = ' La table précédente est gardée.';
+export const TEXTES_CODES_FRT = {
+  echecLocal: 'Codes des forêts ONF : enregistrement impossible.' + FIN_REFUS_CODES,
+};
+
+function nombreAvecEspaces(n) {
+  return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+}
+
+function nbForets(n) {
+  return nombreAvecEspaces(n) + ' ' + (n < 2 ? 'forêt' : 'forêts');
+}
+
+// « Codes des forêts ONF : 17 709 forêts (table du 30/11/2026). » ; avec une table précédente non vide : « …, à la place de la précédente (17 650 forêts). »
+export function messageCodesForetsReussi(nombre, date, precedente) {
+  const p = Number(precedente) > 0 ? ', à la place de la précédente (' + nbForets(Number(precedente)) + ')' : '';
+  return 'Codes des forêts ONF : ' + nbForets(nombre) + ' (table du ' + cacheDateAffichee(date) + ')' + p + '.';
+}
+
+function nomCsvCodes(chemin) {
+  const t = String(chemin === undefined || chemin === null ? '' : chemin);
+  return t.substring(t.lastIndexOf('/') + 1);
+}
+
+const refusCodes = (motif, phrase) => ({ ok: false, motif: motif, message: 'Codes des forêts ONF : ' + phrase + FIN_REFUS_CODES, entrees: [], nombre: 0 });
+
+function pluriel1(n, un, plusieurs) {
+  return n + ' ' + (n < 2 ? un : plusieurs);
+}
+
+// Enregistrements d'un CSV (RFC 4180 tolérant) : guillemets doublés, séparateur et fin de ligne entre guillemets, fins de ligne CRLF, LF ou CR.
+// Chaque enregistrement porte le numéro de la ligne où il commence (en-tête = 1) ; `ouvert` : guillemet jamais refermé.
+function enregistrementsCsv(texte, sep) {
+  const recs = [];
+  let champs = [];
+  let cur = '';
+  let quote = false;
+  let contenu = false;
+  let ligne = 1;
+  let debut = 1;
+  const n = texte.length;
+  for (let i = 0; i < n; i++) {
+    const c = texte[i];
+    if (quote) {
+      if (c === '"') {
+        if (texte[i + 1] === '"') { cur += '"'; i++; } else quote = false;
+      } else {
+        if (c === '\n') ligne++;
+        cur += c;
+      }
+      continue;
+    }
+    if (c === '"') { quote = true; contenu = true; continue; }
+    if (c === sep) { champs.push(cur); cur = ''; contenu = true; continue; }
+    if (c === '\r' || c === '\n') {
+      if (c === '\r' && texte[i + 1] === '\n') i++;
+      champs.push(cur);
+      recs.push({ ligne: debut, champs: champs, ouvert: false });
+      champs = []; cur = ''; contenu = false;
+      ligne++; debut = ligne;
+      continue;
+    }
+    cur += c;
+    contenu = true;
+  }
+  if (quote) {
+    recs.push({ ligne: debut, champs: champs, ouvert: true }); // les champs fermés avant le guillemet resté ouvert
+  } else if (contenu || champs.length > 0) {
+    champs.push(cur);
+    recs.push({ ligne: debut, champs: champs, ouvert: false });
+  }
+  return recs.filter((r) => r.ouvert || !(r.champs.length === 1 && r.champs[0].trim() === ''));
+}
+
+function sansBom(texte) {
+  const t = String(texte === undefined || texte === null ? '' : texte);
+  return t.charCodeAt(0) === 0xfeff ? t.substring(1) : t;
+}
+
+function separateurCsv(texte) {
+  const fin = texte.search(/[\r\n]/);
+  const entete = fin < 0 ? texte : texte.substring(0, fin);
+  const pv = entete.split(';').length - 1;
+  const v = entete.split(',').length - 1;
+  return v > pv ? ',' : ';';
+}
+
+function enteteCsv(texte) {
+  const t = sansBom(texte);
+  const sep = separateurCsv(t);
+  const recs = enregistrementsCsv(t, sep);
+  if (recs.length === 0 || recs[0].ouvert) return null;
+  return { sep: sep, texte: t, recs: recs, noms: recs[0].champs.map((x) => x.trim().toUpperCase()) };
+}
+
+// Un fichier .csv d'un zip est-il la table des forêts de l'ONF ? Reconnu par son en-tête (sans casse, BOM tolérés), pas par son nom :
+// 'table' (ID_NAT_FRT et CODE_FRT), 'incomplet' (l'une des deux seulement : refus clair), sinon null (un autre CSV, ignoré).
+export function reconnaitreCodesForets(texte) {
+  // Première ligne seulement (le fichier n'est pas analysé en entier : tout .csv d'un zip passe ici) : BOM et lignes vides en tête tolérés ;
+  // un en-tête dont un guillemet reste ouvert sur la première ligne n'est pas reconnu (null).
+  let e = null;
+  try {
+    const t = sansBom(texte).replace(/^[\r\n]+/, '');
+    const fin = t.search(/[\r\n]/);
+    e = enteteCsv(fin < 0 ? t : t.substring(0, fin));
+  } catch (x) { e = null; }
+  if (e === null) return null;
+  const id = e.noms.indexOf(CODES_FRT.colonnes[0]) >= 0;
+  const code = e.noms.indexOf(CODES_FRT.colonnes[1]) >= 0;
+  if (id && code) return 'table';
+  return id || code ? 'incomplet' : null;
+}
+
+// Lecture et contrôle de la table (tout ou rien). Rend { ok, nombre, entrees: [{ id, code }] } (identifiants en MAJUSCULES : l'étiquette
+// compare upper(iidtn_frt)), ou { ok: false, motif, message } avec le premier défaut trouvé, dans l'ordre du fichier.
+export function analyserCodesForets(texte, nomFichier) {
+  const nom = nomCsvCodes(nomFichier);
+  let e = null;
+  try { e = enteteCsv(texte); } catch (x) { e = null; }
+  if (e === null) return refusCodes('vide', '« ' + nom + ' » ne contient aucune forêt.');
+  const iId = e.noms.indexOf(CODES_FRT.colonnes[0]);
+  const iCode = e.noms.indexOf(CODES_FRT.colonnes[1]);
+  if (iCode < 0) return refusCodes('colonne', 'la colonne ' + CODES_FRT.colonnes[1] + ' manque dans « ' + nom + ' ».');
+  if (iId < 0) return refusCodes('colonne', 'la colonne ' + CODES_FRT.colonnes[0] + ' manque dans « ' + nom + ' ».');
+  const attendu = e.noms.length;
+  const entrees = [];
+  const vus = Object.create(null);
+  for (let i = 1; i < e.recs.length; i++) {
+    const r = e.recs[i];
+    if (r.ouvert || r.champs.length < attendu) return refusCodes('ligne', 'ligne ' + r.ligne + ' incomplète (' + pluriel1(r.champs.length, 'colonne', 'colonnes') + ' au lieu de ' + attendu + ').');
+    // Trop de colonnes (texte validé par Pascal le 30 novembre 2026).
+    if (r.champs.length > attendu) return refusCodes('trop', 'ligne ' + r.ligne + ' inattendue (' + pluriel1(r.champs.length, 'colonne', 'colonnes') + ' au lieu de ' + attendu + ').');
+    const id = r.champs[iId].trim().toUpperCase();
+    const code = r.champs[iCode].trim();
+    // Identifiant vide (texte validé par Pascal le 30 novembre 2026).
+    if (id === '') return refusCodes('identifiant', 'ligne ' + r.ligne + ', l\'identifiant ' + CODES_FRT.colonnes[0] + ' est vide.');
+    if (code === '') return refusCodes('code', 'ligne ' + r.ligne + ', le code ' + CODES_FRT.colonnes[1] + ' est vide.');
+    if (vus[id] !== undefined) return refusCodes('doublon', 'l\'identifiant ' + id + ' apparaît deux fois (lignes ' + vus[id] + ' et ' + r.ligne + ').');
+    vus[id] = r.ligne;
+    entrees.push({ id: id, code: code });
+  }
+  if (entrees.length === 0) return refusCodes('vide', '« ' + nom + ' » ne contient aucune forêt.');
+  return { ok: true, motif: '', message: '', nombre: entrees.length, entrees: entrees };
+}
+
+// CSV normalisé écrit par le plugin (lu ensuite par GDAL, sans dépendre de sa version : séparateur, BOM, fins de ligne) : UTF-8 sans BOM,
+// LF, virgule, tout entre guillemets (« " » doublés). Sans entrée : en-tête seul (table vide).
+export function csvCodesForets(entrees) {
+  const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+  const lignes = [CODES_FRT.colonnes.map(q).join(',')];
+  for (let i = 0; i < entrees.length; i++) lignes.push(q(entrees[i].id) + ',' + q(entrees[i].code));
+  return lignes.join('\n') + '\n';
+}
+
+// Étiquette des forêts du projet (outils/projet-modele.mjs) : le code court, ou à défaut l'identifiant. Le nom de la couche-table est cherché
+// par QGIS dans le projet (qgsexpressionutils.cpp l. 134-146) ; la clé est mise en majuscules (comparaison exacte).
+export function expressionEtiquetteCodes() {
+  const champ = '"' + CODES_FRT.champForets + '"';
+  return "coalesce(attribute(get_feature('" + CODES_FRT.table + "','" + CODES_FRT.colonnes[0] + "',upper(" + champ + ")),'" + CODES_FRT.colonnes[1] + "')," + champ + ')';
+}
+
+// Table du projet : chemin fixe relatif, écrit tel quel dans vision.qgz (comme cacheSourceProjet).
+export function codesForetsSourceProjet() {
+  return './' + NOM_DOSSIER_COPIES + '/' + CACHE_ONF.dossier + '/' + CACHE_ONF.actuel + '/' + CODES_FRT.table + '.gpkg|layername=' + CODES_FRT.table;
+}
+
+// Fichiers d'un import : la table actuelle (chemin fixe), la nouvelle (génération), la sauvegarde de l'actuelle, le CSV de travail, les journaux
+// SQLite à surveiller. null si le dossier du projet n'est pas sain ou l'horodatage mal formé.
+export function codesForetsChemins(dossierProjet, horodatage) {
+  const base = cacheDossier(dossierProjet);
+  if (base === '' || !MOTIF_HORODATAGE.test(String(horodatage))) return null;
+  const actuel = base + '/' + CACHE_ONF.actuel + '/' + CODES_FRT.table + '.gpkg';
+  const generation = base + '/' + horodatage + '/' + CODES_FRT.table;
+  return { actuel: actuel, nouveau: generation + '.gpkg', sauvegarde: generation + '.avant.gpkg', csv: generation + '.csv',
+    wal: actuel + '-wal', walNouveau: generation + '.gpkg-wal' };
+}
+
+// Garde de tout accès à la table des codes : <vision-imports>/_cache-onf/actuel/codes_forets.gpkg (le GeoPackage seul) ou
+// <vision-imports>/_cache-onf/<horodatage>/codes_forets.{gpkg,avant.gpkg,csv}. Ni peutToucherCache ni peutRenommerCache (cache ONF, « Vider le
+// cache ONF ») ne la reconnaissent : le cache ne l'écrase ni ne la vide, et réciproquement.
+export function peutToucherCodes(chemin, dossierImports) {
+  if (!peutEffacer(chemin, dossierImports) || String(chemin).indexOf('|') >= 0) return false;
+  const reste = String(chemin).substring(dossierImports.length + 1).split('/');
+  if (reste.length !== 3 || reste[0] !== CACHE_ONF.dossier) return false;
+  if (reste[1] === CACHE_ONF.actuel) return reste[2] === CODES_FRT.table + '.gpkg';
+  if (!MOTIF_HORODATAGE.test(reste[1])) return false;
+  return ['.gpkg', '.avant.gpkg', '.csv'].some((s) => reste[2] === CODES_FRT.table + s);
+}
+
+function renommerCodes(ctx, de, vers) {
+  const dossierImports = dossierCopies(ctx.dossierProjet);
+  if (!peutToucherCodes(de, dossierImports) || !peutToucherCodes(vers, dossierImports) || presentSur(ctx, vers)) return false;
+  try { return ctx.renommer(de, vers) === true; } catch (e) { return false; }
+}
+
+function effacerCodes(ctx, chemin) {
+  try {
+    if (peutToucherCodes(chemin, dossierCopies(ctx.dossierProjet)) && presentSur(ctx, chemin)) ctx.effacerFichier(chemin);
+  } catch (e) { /* fichier resté : sans effet sur la table affichée */ }
+}
+
+// Comptage complet par itérateur (sans le plafond du cache : 17 709 forêts). -1 si illisible.
+function compterTous(couche, creerIterateur) {
+  let it = null;
+  let n = 0;
+  try {
+    it = creerIterateur(couche);
+    if (!it) throw new Error('itérateur absent');
+    while (it.hasNext()) { it.next(); n++; }
+  } catch (e) {
+    n = -1;
+  }
+  if (it) { try { it.close(); } catch (e) { /* sans effet */ } }
+  return n;
+}
+
+function champsDe(couche) {
+  try { return [].concat(couche.fields.names).map((x) => String(x)); } catch (e) { return []; }
+}
+
+// Couche valide, aux deux colonnes de la table, et au nombre de lignes attendu. Rend '' si bonne, sinon la raison (diagnostic).
+function controlerTableCodes(ctx, couche, attendus) {
+  if (!couche || couche.isValid !== true) return 'illisible';
+  const c = champsDe(couche);
+  if (CODES_FRT.colonnes.some((x) => c.indexOf(x) < 0)) return 'colonnes ' + c.join(',');
+  const n = compterTous(couche, ctx.creerIterateur);
+  return n === attendus ? '' : n + ' lignes lues, ' + attendus + ' attendues';
+}
+
+const SERVICES_CODES = ['ecrireFichier', 'effacerFichier', 'existe', 'ouvrirCouche', 'creerIterateur', 'reecrireCouche'];
+
+// Écrit le CSV normalisé de travail, le relit comme couche, le réécrit en GeoPackage (`cible`) ; contrôles à chaque pas. `relire` : rouvre le
+// GeoPackage écrit et le contrôle (pas pour la table vide créée directement à actuel/ : un jeu de données partagé fausserait la relecture).
+// Rend { raison, etape } : raison '' si bon.
+function fabriquerTableCodes(ctx, p, entrees, cible, relire) {
+  const n = entrees.length;
+  let ecrit = false;
+  try { ecrit = ctx.ecrireFichier(p.csv, csvCodesForets(entrees)) === true; } catch (e) { ecrit = false; }
+  if (!ecrit) return { raison: 'écriture du CSV refusée', etape: 'CSV de travail' };
+  // Couches de travail (CSV, puis GeoPackage relu) : jamais libérées, comme celles du cache ONF (Qt 6.10.3 cache deleteLater à QML et destroy()
+  // refuse une couche en CppOwnership : cache-zone-qfield.md § 10) ; fuite bornée, deux couches par import, jusqu'à la fermeture de QField.
+  let g = null;
+  try { g = ctx.ouvrirCouche(p.csv, CODES_FRT.table, 'csv'); } catch (e) { g = null; }
+  const r1 = controlerTableCodes(ctx, g, n);
+  if (r1 !== '') return { raison: 'CSV de travail : ' + r1, etape: 'CSV relu' };
+  let rendu = '';
+  try { rendu = String(ctx.reecrireCouche(g, cible) || ''); } catch (e) { rendu = ''; }
+  if (rendu !== cible) return { raison: 'GeoPackage non écrit (' + rendu + ')', etape: 'réécriture en GeoPackage' };
+  if (!relire) return { raison: '', etape: '' };
+  let copie = null;
+  try { copie = ctx.ouvrirCouche(cible + '|layername=' + CODES_FRT.table, CODES_FRT.table); } catch (e) { copie = null; }
+  const r2 = controlerTableCodes(ctx, copie, n);
+  return r2 === '' ? { raison: '', etape: '' } : { raison: 'GeoPackage : ' + r2, etape: 'GeoPackage relu' };
+}
+
+// Import de la table : ctx = { visionId, dossierProjet, texte (le CSV), nomFichier, horodatage, date, ecrireFichier, effacerFichier, existe,
+//   ouvrirCouche(uri, nom, format), creerIterateur, reecrireCouche(couche, cible), renommer(de, vers), recharger(couche),
+//   coucheCodes() (la couche « codes_forets » du projet, valide ou non, ou null : ancien vision.qgz) }.
+// Tout ou rien : le CSV est contrôlé AVANT toute écriture ; la nouvelle table est écrite et relue dans une génération ; la bascule vers
+// actuel/ se fait par renommage (l'actuelle mise de côté), puis reload() de la couche du projet et contrôle de ce qu'elle AFFICHE ; au moindre
+// refus ou écart, renommages inverses : l'ancienne table reste. Rend { ok, message, nombre, precedente, raison, etape }. Ne lève jamais.
+export function importerCodesForets(ctx) {
+  const echec = (raison, etape, details) => ({ ok: false, message: TEXTES_CODES_FRT.echecLocal, nombre: 0, precedente: 0, raison: raison, etape: etape || 'contexte', details: details || null });
+  try {
+    return importerCodesForetsSuivi(ctx, echec);
+  } catch (e) {
+    return echec('exception : ' + texteException(e), 'exception');
+  }
+}
+
+function importerCodesForetsSuivi(ctx, echec) {
+  if (!ctx || !estUuid(ctx.visionId) || dossierCopies(ctx.dossierProjet) === '' || !MOTIF_HORODATAGE.test(String(ctx.horodatage))) return echec('contexte');
+  const a = analyserCodesForets(ctx.texte, ctx.nomFichier);
+  if (!a.ok) return { ok: false, message: a.message, nombre: 0, precedente: 0, raison: a.motif, etape: 'analyse', details: null };
+  for (const s of SERVICES_CODES.concat(['renommer', 'recharger'])) {
+    if (typeof ctx[s] !== 'function') return echec('service absent : ' + s);
+  }
+  const p = codesForetsChemins(ctx.dossierProjet, ctx.horodatage);
+  if (p === null) return echec('chemins');
+  const dossierImports = dossierCopies(ctx.dossierProjet);
+  for (const k of ['actuel', 'nouveau', 'sauvegarde', 'csv']) if (!peutToucherCodes(p[k], dossierImports)) return echec('chemin refusé ' + p[k]);
+  // Avant toute écriture : un -wal à côté d'un GeoPackage serait rejoué sur un autre fichier ; des fichiers de travail déjà là, jamais écrasés.
+  for (const k of ['wal', 'walNouveau', 'nouveau', 'sauvegarde', 'csv']) {
+    if (presentSur(ctx, p[k])) return echec('fichier présent : ' + p[k], 'plan');
+  }
+  const date = ctx.date instanceof Date ? ctx.date : new Date();
+  let couche = null;
+  try { couche = typeof ctx.coucheCodes === 'function' ? ctx.coucheCodes() : null; } catch (e) { couche = null; }
+  let valide = false;
+  try { valide = !!couche && couche.isValid === true; } catch (e) { valide = false; }
+  let precedente = 0;
+  if (valide) { precedente = compterTous(couche, ctx.creerIterateur); if (precedente < 0) precedente = 0; }
+  const nettoyer = () => { effacerCodes(ctx, p.csv); effacerCodes(ctx, p.nouveau); };
+  const f = fabriquerTableCodes(ctx, p, a.entrees, p.nouveau, true);
+  if (f.raison !== '') { nettoyer(); return echec(f.raison, f.etape, { chemins: p }); }
+  // Bascule par renommage, tout ou rien.
+  const fait = [];
+  const defaire = () => {
+    let tout = true;
+    for (let i = fait.length - 1; i >= 0; i--) {
+      if (renommerCodes(ctx, fait[i].vers, fait[i].de)) fait.splice(i, 1); else tout = false;
+    }
+    return tout;
+  };
+  const abandon = (raison, etape) => {
+    const retour = defaire();
+    if (valide) { try { ctx.recharger(couche); } catch (e) { /* contrôlé à la réouverture */ } }
+    // Retour incomplet : rien n'est effacé de ce qui porte l'ancienne table (sauvegarde comprise), et une note de reprise est gardée
+    // (comme le cache ONF, noterReprise) : à l'ouverture suivante reprendreCodesForets remet la sauvegarde à actuel/.
+    if (retour) nettoyer(); else { effacerCodes(ctx, p.csv); noterRepriseCodes(ctx, ctx.horodatage); }
+    return echec(raison + (retour ? '' : ' ; retour arrière incomplet'), etape, { chemins: p });
+  };
+  if (presentSur(ctx, p.actuel)) {
+    if (!renommerCodes(ctx, p.actuel, p.sauvegarde)) return abandon('renommage refusé (actuelle mise de côté)', 'bascule : renommage');
+    fait.push({ de: p.actuel, vers: p.sauvegarde });
+  }
+  if (!renommerCodes(ctx, p.nouveau, p.actuel)) return abandon('renommage refusé (nouvelle vers actuelle)', 'bascule : renommage');
+  fait.push({ de: p.nouveau, vers: p.actuel });
+  // Couche du projet : relue seulement si elle est valide (reload() ne répare pas une couche invalide, cache-zone-qfield.md § 14.1) ;
+  // invalide ou absente (ancien vision.qgz, fichier créé à l'instant) : la table sert à la prochaine ouverture.
+  if (valide) {
+    try { ctx.recharger(couche); } catch (e) { /* contrôlé ensuite */ }
+    const ecart = controlerTableCodes(ctx, couche, a.nombre);
+    if (ecart !== '') return abandon('la couche affichée n\'est pas la table attendue (' + ecart + ')', 'bascule : relecture');
+  }
+  effacerCodes(ctx, p.sauvegarde);
+  effacerCodes(ctx, p.csv);
+  return { ok: true, message: messageCodesForetsReussi(a.nombre, date, precedente), nombre: a.nombre, precedente: precedente, raison: '', etape: 'importée', details: null };
+}
+
+// Note de reprise de la table des codes (réglages, clé du registre + '/reprise-codes') : la génération qui porte codes_forets.avant.gpkg.
+function cleRepriseCodes(visionId) {
+  return cleRegistre(visionId) + '/reprise-codes';
+}
+
+function noterRepriseCodes(ctx, horodatage) {
+  try { ctx.reglages.setValue(cleRepriseCodes(ctx.visionId), JSON.stringify({ horodatage: horodatage })); } catch (e) { /* l'échec est dit ; sans note, la table revient en la réimportant */ }
+}
+
+// À l'ouverture, AVANT toute création de table vide : reprend la sauvegarde d'une bascule dont le retour arrière a échoué (même principe que
+// reprendreBascule du cache ONF). Rend { ouverte, bloque (la sauvegarde n'a pas pu revenir : ne rien créer à actuel/), echec (à dire : texte
+// validé « enregistrement impossible »), notes }. La note est close dès que rien d'autre n'est à faire.
+function reprendreCodesForets(ctx) {
+  const r = { ouverte: false, bloque: false, echec: false, notes: [] };
+  if (!ctx || !ctx.reglages || typeof ctx.reglages.value !== 'function') return r;
+  let brut = '';
+  try { brut = ctx.reglages.value(cleRepriseCodes(ctx.visionId), ''); } catch (e) { brut = ''; }
+  if (brut === undefined || brut === null || brut === '') return r;
+  r.ouverte = true;
+  const clore = () => { try { ctx.reglages.setValue(cleRepriseCodes(ctx.visionId), ''); } catch (e) { /* sans effet */ } };
+  let m = null;
+  try { m = JSON.parse(String(brut)); } catch (e) { m = null; }
+  if (!m || !MOTIF_HORODATAGE.test(String(m.horodatage)) || typeof ctx.renommer !== 'function' || typeof ctx.existe !== 'function') {
+    r.notes.push('codes des forêts, reprise : note illisible ou services absents');
+    clore();
+    return r;
+  }
+  const p = codesForetsChemins(ctx.dossierProjet, m.horodatage);
+  if (p === null) { r.notes.push('codes des forêts, reprise : chemins'); clore(); return r; }
+  if (presentSur(ctx, p.actuel)) { r.notes.push('codes des forêts, reprise : actuel présent' + (presentSur(ctx, p.sauvegarde) ? ' ET sauvegarde présente (' + p.sauvegarde + ')' : '')); clore(); return r; }
+  if (!presentSur(ctx, p.sauvegarde)) { r.notes.push('codes des forêts, reprise : ni actuel ni sauvegarde'); clore(); return r; }
+  if (renommerCodes(ctx, p.sauvegarde, p.actuel)) {
+    r.notes.push('codes des forêts, reprise : sauvegarde remise à actuel/ (la couche du projet la lit à la réouverture)');
+    clore();
+  } else {
+    r.notes.push('codes des forêts, reprise : renommage de la sauvegarde refusé');
+    r.bloque = true;
+    r.echec = true;
+  }
+  return r;
+}
+
+// À toute ouverture d'un projet Vision (§ 14.3 du référentiel du cache) : crée la table VIDE absente, à son chemin fixe, pour que le nouveau
+// vision.qgz, copié ensuite, ne produise pas la page « Impossible de charger certaines couches ». Jamais sur un fichier existant
+// (saveVectorLayerAs écrase sans contrôle). Rend '' si créée, sinon la raison (« fichier déjà présent », « service absent : … », …). Ne lève jamais.
+export function creerCodesForetsVide(ctx) {
+  try {
+    for (const s of SERVICES_CODES) if (typeof ctx[s] !== 'function') return 'service absent : ' + s;
+    const h = MOTIF_HORODATAGE.test(String(ctx.horodatage)) ? ctx.horodatage : cacheHorodatage(typeof ctx.maintenant === 'function' ? ctx.maintenant() : new Date());
+    const p = codesForetsChemins(ctx.dossierProjet, h);
+    if (p === null) return 'chemins';
+    const dossierImports = dossierCopies(ctx.dossierProjet);
+    if (!peutToucherCodes(p.actuel, dossierImports) || !peutToucherCodes(p.csv, dossierImports)) return 'chemin refusé';
+    if (presentSur(ctx, p.actuel)) return 'fichier déjà présent';
+    if (presentSur(ctx, p.csv)) return 'fichier présent : ' + p.csv;
+    try {
+      return fabriquerTableCodes(ctx, p, [], p.actuel, false).raison;
+    } finally {
+      effacerCodes(ctx, p.csv);
+    }
+  } catch (e) {
+    return 'exception : ' + texteException(e);
+  }
+}
+
+// CSV de codes d'un zip : entrées .csv dont l'en-tête est celui de la table. Rend null s'il n'y en a pas, sinon { fichiers: [{ entree, type,
+// texte }], noms } (types 'table' ou 'incomplet'). Le contenu se lit par ctx.lireTexte(nomZip, entree) (/vsizip/, comme les .json).
+function csvDeCodesDuZip(ctx) {
+  if (!ctx || !estUuid(ctx.visionId) || !estNomDeZip(ctx.nomZip) || typeof ctx.lireTexte !== 'function') return null;
+  if (estDossierReserve(dossierDuZip(ctx.nomZip)) || !dossierProjetSain(ctx.dossierProjet)) return null;
+  let noms = null;
+  try {
+    const o = octetsDe(ctx.octets);
+    if (o.length > PLAFOND_LISTAGE_OCTETS) return null;
+    noms = nomsDuZip(o);
+  } catch (e) { return null; }
+  const fichiers = [];
+  for (let i = 0; i < noms.length; i++) {
+    if (!/\.csv$/i.test(noms[i])) continue;
+    let texte = null;
+    try { texte = ctx.lireTexte(ctx.nomZip, noms[i]); } catch (e) { texte = null; }
+    if (typeof texte !== 'string') continue;
+    const type = reconnaitreCodesForets(texte);
+    if (type !== null) fichiers.push({ entree: noms[i], type: type, texte: texte });
+  }
+  return fichiers.length === 0 ? null : { fichiers: fichiers, noms: noms };
+}
+
+// Traite la table des codes d'un zip : rend le résultat de importerCodesForets (ou un refus « plusieurs fichiers »).
+function traiterCodesDuZip(ctx, trouves) {
+  if (trouves.fichiers.length > 1) {
+    // Plusieurs CSV de codes dans un même zip (texte validé par Pascal le 30 novembre 2026).
+    const liste = trouves.fichiers.map((x) => '« ' + nomCsvCodes(x.entree) + ' »').join(', ');
+    return { ok: false, message: 'Codes des forêts ONF : plusieurs fichiers de codes dans le zip (' + liste + ').' + FIN_REFUS_CODES, nombre: 0, precedente: 0, raison: 'plusieurs', etape: 'zip', details: null };
+  }
+  const maintenant = typeof ctx.maintenant === 'function' ? ctx.maintenant() : new Date();
+  const x = trouves.fichiers[0];
+  return importerCodesForets(Object.assign({}, ctx, { texte: x.texte, nomFichier: x.entree, horodatage: cacheHorodatage(maintenant), date: maintenant }));
 }

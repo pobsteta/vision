@@ -23,6 +23,17 @@ Extensions sans tenir compte de la casse.
 
 Tout autre fichier est ignoré sans message (`.qmd`, `__MACOSX`, fichiers `._*`). Les fichiers annexes `.tfw`, `.aux.xml`, `.sbn`, `.sbx`, `.qix` vont avec leur couche. **Un `.qml` posé dans le zip n'est pas pris en charge** pour l'instant (reporté) : il est inutile d'en mettre.
 
+### Le CSV des codes des forêts de l'ONF (cas à part)
+
+*Plugin 0.12.0, mission 057.* Pour que la couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt, le plugin a besoin de la table de l'ONF (l'export CSV des forêts actives). Ce n'est **pas une couche** : rien à voir avec le système de coordonnées ni l'emprise.
+
+- **Mets le fichier CSV de l'ONF tel quel dans le zip**, à la racine ou dans un dossier, seul ou avec d'autres couches. N'ouvre pas le fichier dans un tableur et ne le réenregistre pas : garde l'export d'origine.
+- Le plugin le reconnaît **à sa première ligne**, qui doit contenir les colonnes `ID_NAT_FRT` et `CODE_FRT` (casse libre, autres colonnes admises), **pas à son nom** : `Export_forets_actives.csv` ou un autre nom, peu importe. Tout autre `.csv` est ignoré sans message ; un `.csv` qui n'a qu'une des deux colonnes est refusé (« la colonne … manque »).
+- **Un seul CSV de codes par zip** (sinon refus, et la table précédente est gardée).
+- Chaque forêt doit avoir un identifiant et un code, sans doublon d'identifiant. Au moindre défaut, **rien n'est changé** : le message dit la ligne, et la table précédente est gardée (ou, s'il n'y en a pas, les forêts gardent leur identifiant).
+- Importe le zip **sans réseau**, comme les autres : le message « Codes des forêts ONF : … forêts (table du JJ/MM/AAAA). » dit que c'est fait ; les étiquettes changent sans rouvrir le projet. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors. Marche à suivre complète : [README](../README.md) § 3, « Mettre à jour les codes des forêts ».
+- **Ce fichier est une donnée de l'ONF : ne le dépose jamais dans le dépôt Vision**, il voyage dans un zip.
+
 ### Shapefile : tous les fichiers, même dossier, même nom
 
 `UG.shp`, `UG.shx`, `UG.dbf`, `UG.prj`, `UG.cpg` côte à côte. Sans `.prj`, `.shx` ou `.dbf`, la couche est **refusée** ; sans `.cpg`, elle est chargée avec l'avertissement « accents peut-être mal lus ». Mets donc le `.cpg` (en UTF-8 si ton export le permet).
@@ -107,6 +118,7 @@ Les textes complets, y compris les refus de copie, sont dans [`spec.md`](spec.md
 - [ ] Les noms de couches sont uniques dans tout le zip.
 - [ ] `UG`, `Parcelles`, `FRT` sont des polygones ; ProdBois a des points avec `essence` et `diametre`.
 - [ ] Les GeoTIFF sont rangés sans compression.
+- [ ] Si le zip porte le CSV des codes des forêts : un seul, tel que l'ONF l'a exporté, en-tête `ID_NAT_FRT` et `CODE_FRT`.
 
 ## Cas d'essai
 

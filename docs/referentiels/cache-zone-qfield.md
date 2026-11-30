@@ -299,7 +299,7 @@ présent** (premier essai de la sonde). S'il manque, A devient la seule voie et 
 
 ## 7. Questions à Pascal
 
-Tranchées le 25 novembre 2026 (fiche 053, arbitrages n° 5 à 7) : **plafond 20 km de côté et 5 000 objets par
+Tranchées le 25 novembre 2026 (fiche 053, arbitrages n° 5 à 7) ; *plafonds remplacés le 30 novembre 2026 par un carré de 30 km centré sur la carte et 15 000 objets par couche (mission 056, ADR 0010, amendement)* : **plafond 20 km de côté et 5 000 objets par
 couche** ; **cache en tête de liste** ; **une seule zone à la fois**, l'ancienne gardée si la nouvelle échoue.
 Inscription : R2, forme corrigée (§ 4). Repères de la mesure n° 1 : 17 190 forêts, 408 400 parcelles, 24 343 points
 sur la métropole ; débit observé ≈ 26 forêts/s et ≈ 190 parcelles/s (GitHub Actions, à revoir sur mobile).
@@ -410,7 +410,7 @@ test) : §§ 8 à 10 en gardent l'historique. Le prototype suit la voie B (§ 1.
 **Ce que fait le bouton « Mettre en cache les couches ONF de cette zone »** (`plugin/Vision.qml`, section « cache ONF » ; logique
 pure `plugin/vision-logique.mjs`, section « cache ONF », testée par `tests/cache-onf-053.test.mjs`) :
 
-1. Emprise : les quatre coins de l'écran (`mapSettings.screenToCoordinate`, `qgsquickmapsettings.h` l. 236), reprojetés en
+1. *(État du 25 novembre 2026 ; depuis le 30 novembre 2026, mission 056 : carré de 30 km centré sur le centre de l'écran, plus de refus « Zone trop grande », 15 000 objets, `MAXFEATURES=15001`. Voir spec § 3.6.)* Emprise : les quatre coins de l'écran (`mapSettings.screenToCoordinate`, `qgsquickmapsettings.h` l. 236), reprojetés en
    EPSG:2154 si la carte ne l'est pas ; la boîte qui les contient (carte tournée comprise). Plus de 20 km de côté : refus
    (« Zone trop grande… »), jamais rognée.
 2. Pour `FOR_PUBL_FR`, `PARC_PUBL_FR` puis `PRS_FR` : `GetFeature` WFS 1.0.0, `BBOX`, `MAXFEATURES=5001`. Chaque réponse est
@@ -467,7 +467,8 @@ par « Install plugin from URL », ouvrir `vision.qgz`.
 | 2 | Toucher une parcelle et un point de rencontre | formulaire lisible, accents justes ; contour d'une forêt connue sur le fond IGN à moins de 5 m | capture |
 | 3 | **Mode avion**, fermer puis rouvrir `vision.qgz` (**réouverture**) | les trois couches reviennent, mêmes styles, même ligne « Cache ONF du … » | message affiché à l'ouverture |
 | 4 | Toujours en mode avion, bouton du cache | « Pas de réseau : le cache ONF n'est pas mis à jour, l'ancien est gardé. » ; l'ancien cache reste affiché | capture |
-| 5 | Avec réseau, dézoomer au-delà de 20 km de côté, bouton du cache | « Zone trop grande (plus de 20 km de côté) : zoomez, puis recommencez. » ; rien ne change | capture |
+| 5 | *(Remplacé le 30 novembre 2026, mission 056 ; l'ancien geste, « dézoomer au-delà de 20 km de côté », attendait « Zone trop grande… », texte retiré.)* Avec réseau, **très zoomé** puis **très dézoomé**, bouton du cache chaque fois, sur le même centre | même zone dans les deux cas : ± 15 km autour du centre de la carte, mêmes nombres d'objets, aucun refus « zone trop grande » | capture des deux messages ; noter le centre |
+| 5 bis | Avec réseau, centre de la carte sur un **massif dense** (beaucoup de parcelles), bouton du cache (mission 056) | succès, ou « Trop d'objets » (texte validé par Pascal le 30 novembre 2026) ; noter **le temps** et **la tenue mémoire** (QField fermé ou ralenti ?) : **non prouvé à ce jour** à 15 000 objets | capture, chronomètre |
 | 6 | **Coupure** : avec réseau, bouton du cache, puis mode avion aussitôt pendant « Téléchargement des couches ONF… » | « Pas de réseau… » ou « Réponse incomplète du service ONF… » ; l'ancien cache reste affiché | capture ; si « Couches ONF en cache » s'affiche, noter les nombres |
 | 7 | **Second cache** : avec réseau, déplacer la carte sur une autre forêt proche, bouton du cache | nouveau message de réussite ; l'ancienne zone disparaît de la carte, la nouvelle s'affiche ; la ligne du panneau change | capture |
 
@@ -563,7 +564,7 @@ place depuis l'aller-retour 1/3.
   `vision.qgz`, les forêts ne sont plus « toujours visibles » : **seuil 1:250 000** (visibles en deçà seulement), posé par le projet
   (`COUCHES_ONF`, `minScale: 250000`, `outils/projet-modele.mjs`) ; parcelles et points restent en deçà du 1:50 000. Ce qui reste vrai :
   **rien d'autre ne plafonne la requête** (`maxNumFeatures` non posée) ; à 1:250 000, une requête de forêts couvre encore une grande zone, **non
-  mesurée**. Pour les couches du **cache**, les forêts restent toujours visibles (zone de 20 km au plus, 5 000 objets) ;
+  mesurée**. Pour les couches du **cache**, les forêts restent toujours visibles (zone de 20 km au plus, 5 000 objets ; *30 km et 15 000 objets depuis le 30 novembre 2026, mission 056*) ;
 - en mode avion, ces trois couches n'affichent rien (en ligne seulement) ; le cache de zone prend le relais.
 
 ## 14. Étape 3, temps 1 : groupe « ONF Cache » par la voie C4 (preuve avant code, aucune ligne de plugin)

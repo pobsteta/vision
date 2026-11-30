@@ -58,3 +58,9 @@ le mode ancien (ancien `vision.qgz`) ? Autre piste à comparer : champ `ccod_frt
 
 - **Relecteur :** `relecteur`, puis Pascal. Critère d'arrêt : 3 allers-retours.
 - **Qui tranche :** Pascal (façon de lier, textes, PR).
+
+## Statut (ajout du 30 novembre 2026)
+
+- **Temps 1 et temps 2 réalisés** sur la branche `mission/057-codes-forets-onf` (plugin 0.12.0, qui contient la 056 fusionnée). **Décisions de Pascal du 30 novembre 2026** : voie (c) `get_feature` sans jointure ; table `codes_forets` à `vision-imports/_cache-onf/actuel/codes_forets.gpkg`, hors de l'arbre, que ni le cache ONF ni « Vider le cache ONF » ne touchent ; colonnes `ID_NAT_FRT` et `CODE_FRT` ; textes du § 7 du référentiel validés ; mode ancien : l'identifiant ; table vide créée à l'ouverture et livrée dans `projet-vision.zip`. Détail : `docs/referentiels/codes-forets-onf.md` § 10.
+- **Mémoire à jour** le 30 novembre 2026 : README (marche à suivre), `docs/spec.md` §§ 3.1, 3.3, 3.6, 4, ADR 0010 (amendement daté), `docs/preparer-son-zip.md`.
+- **Reste ouvert** : validation par Pascal des trois textes ajoutés (« À valider » : trop de colonnes, identifiant vide, plusieurs CSV de codes) ; relecture (`relecteur`) puis PR vers `main` (Pascal) ; **échantillon terrain sur le Samsung, hors réseau**, non fait : `get_feature` à l'écran (QField 4.3.8), `saveVectorLayerAs` d'une table sans géométrie (repli GML non codé), lecture du CSV de 1,4 Mo, casse de `iidtn_frt`.

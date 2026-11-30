@@ -179,7 +179,8 @@ const verifs = {
   }),
   'attribution propre à chaque fond (« © IGN » pour les trois fonds de la Géoplateforme)': (p) => p.fonds.filter((c) => !c.brut.includes(`<rights>${F[c.nom]?.attribution}</rights>`) || !c.brut.includes(`<attribution>${F[c.nom]?.attribution}</attribution>`))
     .map((c) => `« ${c.nom} » : attribution « ${F[c.nom]?.attribution} » absente de la couche`),
-  "les fonds sont dans l'arbre des couches": (p) => p.couches.filter((c) => !p.arbre.includes(c.id)).map((c) => `« ${c.nom} » (${c.id}) absent du layer-tree`),
+  // Mission 057 : la table des codes des forêts (« codes_forets », sans géométrie) est une couche du projet exprès HORS de l'arbre (pas de ligne dans la légende de l'agent).
+  "les fonds sont dans l'arbre des couches": (p) => p.couches.filter((c) => !p.arbre.includes(c.id) && c.nom !== 'codes_forets').map((c) => `« ${c.nom} » (${c.id}) absent du layer-tree`),
   'aucune couche raster ou wms hors du groupe « Fonds de carte » (seules les vectorielles y sont admises)': (p) => {
     const dans = new Set(p.fonds.map((c) => c.id));
     return p.couches.filter((c) => !dans.has(c.id) && (/<maplayer\b[^>]*\btype="raster"/.test(c.brut) || /^(wms|wmts|gdal|xyz)$/i.test(c.fournisseur ?? '')))

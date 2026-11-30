@@ -83,6 +83,6 @@ Fiches (MetadataURL du GetCapabilities, en http, page JavaScript de GeoNetwork) 
 - Texte exact de la licence des fiches de métadonnées (voir section 4).
 - ~~Affichage des trois couches WFS de `vision.qgz` (fournisseur WFS de QGIS) dans QField 4.3.8 sur Android, avec réseau : jamais essayé (`cache-zone-qfield.md` § 13.1).~~ Sans objet depuis le 26 novembre 2026 : couches WFS retirées de `vision.qgz` (hors réseau elles donnaient la page « Impossible de charger certaines couches »).
 - Présence et affichage de `arrows/Arrow_01.svg` dans QField Android.
-- Tenue d'une zone proche des plafonds du cache (20 km de côté, 5 000 objets par couche) sur l'appareil.
+- Tenue d'une zone proche des plafonds du cache (20 km de côté, 5 000 objets par couche) sur l'appareil. *(30 novembre 2026 : plafonds remplacés par 30 km et 15 000 objets, mission 056.)*
 - Date de mise à jour des données de l'ONF et rythme conseillé du cache : non connus ; le cache porte sa date (« zone du JJ/MM/AAAA »), c'est à l'agent de le refaire quand il le juge utile.
 - Stabilité du service : en http seulement, sur le domaine `carmencarto.fr` (qui l'héberge : non vérifié) ; un changement de champs ou d'adresse casserait le cache (message « Réponse incomplète… » ou refus, ancien cache gardé).
