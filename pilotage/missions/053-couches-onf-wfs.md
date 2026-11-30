@@ -139,8 +139,8 @@ relu sans réseau. Le prototype est le **cache de zone dans le plugin**, publié
 | Bouton | « Mettre en cache les couches ONF de cette zone » |
 | Pendant | « Téléchargement des couches ONF… » |
 | Réussite | « Couches ONF en cache : 4 forêts, 53 parcelles, 1 point de rencontre (zone du 25/11/2026). » |
-| Zone trop grande | « Zone trop grande (plus de 20 km de côté) : zoomez, puis recommencez. » |
-| Trop d'objets | « Trop d'objets dans cette zone (plus de 5 000 parcelles) : zoomez, puis recommencez. » |
+| Zone trop grande | « Zone trop grande (plus de 20 km de côté) : zoomez, puis recommencez. » *(note du 30 novembre 2026 : texte périmé et retiré, mission 056 : plus de refus de taille ; voir `056-cache-onf-30-km.md`)* |
+| Trop d'objets | « Trop d'objets dans cette zone (plus de 5 000 parcelles) : zoomez, puis recommencez. » *(note du 30 novembre 2026 : texte périmé, plafond 15 000 et « zoomez » sans objet, mission 056 ; nouveau texte proposé, à valider par Pascal : voir `056-cache-onf-30-km.md`)* |
 | Pas de réseau | « Pas de réseau : le cache ONF n'est pas mis à jour, l'ancien est gardé. » |
 | Réponse incomplète | « Réponse incomplète du service ONF : le cache n'est pas mis à jour, l'ancien est gardé. » |
 | Dans le panneau | « Cache ONF du 25/11/2026 : 4 forêts, 53 parcelles, 1 point de rencontre. » |

@@ -1558,7 +1558,8 @@ export function retirerCouche(ctx) {
 // pilote GML de GDAL avec un schéma .gfs écrit par Vision (système EPSG:2154 et type de géométrie fixés, champs réels du
 // service, gml_id écarté), réécrit en GeoPackage par saveVectorLayerAs, style adapté écrit à côté (ADR 0008).
 // Inscription : forme R2 corrigée (cache-zone-qfield.md § 4) : vision-imports/_cache-onf/<horodatage>/<couche>.gpkg.
-// Plafonds (arbitrage n° 5) : 20 km de côté, 5 000 objets par couche ; une seule zone (arbitrage n° 7).
+// Zone (Pascal, 30 novembre 2026, mission 056) : toujours un carré de 30 km de côté centré sur le centre de la carte, quel que soit
+// le zoom ; plafond de 15 000 objets par couche (arbitrage n° 5, relevé le 30 novembre) ; une seule zone (arbitrage n° 7).
 export const CACHE_ONF = {
   sorte: 'onf',
   service: 'http://ws.carmencarto.fr/WFS/105/ONF_Forets',
@@ -1568,8 +1569,8 @@ export const CACHE_ONF = {
   groupe: 'ONF Cache',
   actuel: 'actuel',
   systeme: 'EPSG:2154',
-  coteMax: 20000,
-  objetsMax: 5000,
+  cote: 30000,
+  objetsMax: 15000,
   // Champs : DescribeFeatureType de la mesure n° 1 (docs/referentiels/brut/onf/mesure-2026-11-25.md), tous String.
   // wkb : Qgis::WkbType (QGIS 3a92eb3) et type OGR du .gfs : 6 MultiPolygon, 1 Point.
   couches: [
@@ -1589,7 +1590,6 @@ export const CACHE_ONF = {
 export const TEXTES_CACHE_ONF = {
   bouton: 'Mettre en cache les couches ONF de cette zone',
   pendant: 'Téléchargement des couches ONF…',
-  zoneTropGrande: 'Zone trop grande (plus de 20 km de côté) : zoomez, puis recommencez.',
   pasDeReseau: "Pas de réseau : le cache ONF n'est pas mis à jour, l'ancien est gardé.",
   reponseIncomplete: "Réponse incomplète du service ONF : le cache n'est pas mis à jour, l'ancien est gardé.",
   // Écriture ou relecture refusée, contrôle raté, projet changé pendant le téléchargement, registre illisible.
@@ -1652,7 +1652,8 @@ export function messageCacheReussi(compte, date) {
 
 export function messageTropDObjets(couche) {
   const c = coucheOnf(couche);
-  return `Trop d'objets dans cette zone (plus de 5 000 ${c ? c.plusieurs : 'objets'}) : zoomez, puis recommencez.`;
+  // Texte validé par Pascal le 30 novembre 2026 : « zoomez » n'a plus de sens avec une zone fixe.
+  return `Trop d'objets dans cette zone (plus de 15 000 ${c ? c.plusieurs : 'objets'}) : le cache ONF n'est pas mis à jour, l'ancien est gardé.`;
 }
 
 // Horodatage d'une génération, en UTC : AAAAMMJJTHHMMSSZ (chiffres, « T », « Z » : nom de dossier sûr).
@@ -1826,24 +1827,39 @@ export function cacheEmpriseDesPoints(points) {
   return r;
 }
 
-// Emprise demandée, en EPSG:2154 (x est, y nord) : refusée (jamais rognée, arbitrage n° 5 : « refus et demande de zoomer »)
-// si plus de 20 km de côté ; refusée si illisible ou hors de l'emprise de vraisemblance de la France métropolitaine.
-// Rend { ok, emprise, refus: '' | 'illisible' | 'trop-grande' | 'hors-france', message }.
+// Carré de CACHE_ONF.cote (30 km) de côté centré sur un point { x, y } en EPSG:2154 (x est, y nord) : le centre de la carte,
+// quel que soit le zoom ni la rotation. null si le centre est absent ou non fini.
+export function cacheCarreAutourDuCentre(centre) {
+  if (!centre || typeof centre !== 'object' || typeof centre.x !== 'number' || typeof centre.y !== 'number') return null;
+  const x = centre.x;
+  const y = centre.y;
+  if (!isFinite(x) || !isFinite(y)) return null;
+  const d = CACHE_ONF.cote / 2;
+  return { xmin: x - d, ymin: y - d, xmax: x + d, ymax: y + d };
+}
+
+// Emprise demandée, en EPSG:2154 (x est, y nord) : plus de refus « trop grande » (mission 056, le carré est fixe) ; refusée si
+// illisible, ou si son centre est hors de l'emprise de vraisemblance de la France métropolitaine. Un carré qui déborde (frontière,
+// littoral) est RÉDUIT à l'intersection avec cette emprise (Pascal, 30 novembre 2026), pas refusé.
+// Rend { ok, emprise, refus: '' | 'illisible' | 'hors-france', message }.
 export function cacheJugerEmprise(e, vraisemblance) {
   if (!empriseFinie(e)) return { ok: false, emprise: null, refus: 'illisible', message: TEXTES_CACHE_ONF.positionIllisible };
   const r = { xmin: Number(e.xmin), ymin: Number(e.ymin), xmax: Number(e.xmax), ymax: Number(e.ymax) };
-  if (r.xmax - r.xmin > CACHE_ONF.coteMax || r.ymax - r.ymin > CACHE_ONF.coteMax) {
-    return { ok: false, emprise: null, refus: 'trop-grande', message: TEXTES_CACHE_ONF.zoneTropGrande };
-  }
   const v = vraisemblance;
-  if (!v || r.xmin < v.xmin || r.xmax > v.xmax || r.ymin < v.ymin || r.ymax > v.ymax) {
-    return { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
-  }
-  return { ok: true, emprise: r, refus: '', message: '' };
+  const horsFrance = { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
+  if (!v) return horsFrance;
+  // Centre de l'emprise strictement dans l'emprise de vraisemblance, sinon refus (hors de France, ou sur le bord : intersection plate).
+  const cx = (r.xmin + r.xmax) / 2;
+  const cy = (r.ymin + r.ymax) / 2;
+  if (!(cx > v.xmin && cx < v.xmax && cy > v.ymin && cy < v.ymax)) return horsFrance;
+  // Décision de Pascal, 30 novembre 2026 : un carré qui déborde est réduit à l'intersection avec l'emprise de vraisemblance.
+  // L'emprise réduite est celle du BBOX et du registre.
+  const reduite = { xmin: Math.max(r.xmin, v.xmin), ymin: Math.max(r.ymin, v.ymin), xmax: Math.min(r.xmax, v.xmax), ymax: Math.min(r.ymax, v.ymax) };
+  return { ok: true, emprise: reduite, refus: '', message: '' };
 }
 
 // GetFeature WFS 1.0.0 (servi : mesure n° 1) : BBOX « xmin,ymin,xmax,ymax » en EPSG:2154, x puis y (pas d'inversion d'axes en
-// 1.0.0), arrondie vers l'extérieur au mètre ; MAXFEATURES = plafond + 1 (5 001 objets reçus = plafond dépassé).
+// 1.0.0), arrondie vers l'extérieur au mètre ; MAXFEATURES = plafond + 1 (15 001 objets reçus = plafond dépassé).
 export function cacheUrlGetFeature(couche, e) {
   if (coucheOnf(couche) === null) throw new Error('cache ONF : couche inconnue ' + couche);
   const bbox = [Math.floor(e.xmin), Math.floor(e.ymin), Math.ceil(e.xmax), Math.ceil(e.ymax)].join(',');
@@ -1873,7 +1889,7 @@ export function cacheAnalyserReponse(texte) {
 }
 
 // Jugement d'une réponse : r = { statut, texte, erreur }. Contrôle de complétude obligatoire (fiche, étape 1 ter) : fin de
-// collection, aucune exception, nombre d'objets au plus 5 000. Statut 0 (aucune réponse : réseau absent, délai, annulation)
+// collection, aucune exception, nombre d'objets au plus 15 000. Statut 0 (aucune réponse : réseau absent, délai, annulation)
 // = « Pas de réseau » ; tout autre défaut de la réponse (HTTP autre que 200, exception, coupure, encodage autre que UTF-8 ou
 // caractères illisibles : accents perdus) = « Réponse incomplète ». Rend { ok, refus, nbObjets, message }.
 export function cacheJugerReponse(couche, r) {
