@@ -62,26 +62,59 @@ test('point du terrain : centre en WGS84 (lon/lat) reprojeté par pyproj en Lamb
   assert.equal(L.cacheJugerEmprise(c, EMPRISE_VRAISEMBLANCE).ok, true);
 });
 
-test('vraisemblance : le carré de 30 km dans la France métropolitaine est accepté ; une carte hors de France, ou un carré qui déborde, est refusée (règle gardée)', () => {
-  assert.equal(L.cacheJugerEmprise(L.cacheCarreAutourDuCentre({ x: SERRE.x, y: SERRE.y }), EMPRISE_VRAISEMBLANCE).ok, true);
+test('vraisemblance : carré entièrement en France, inchangé ; centre hors de France, refusé', () => {
+  const r = L.cacheJugerEmprise(L.cacheCarreAutourDuCentre({ x: SERRE.x, y: SERRE.y }), EMPRISE_VRAISEMBLANCE);
+  assert.equal(r.ok, true);
+  assert.equal(r.emprise.xmax - r.emprise.xmin, 30000);
   // Centre à Madrid (Lambert 93 approximatif) : hors de France.
   const hors = L.cacheJugerEmprise(L.cacheCarreAutourDuCentre({ x: 300000, y: 4500000 }), EMPRISE_VRAISEMBLANCE);
   assert.equal(hors.refus, 'hors-france');
   assert.equal(hors.message, L.TEXTES_CACHE_ONF.horsFrance);
-  // Centre à 10 km du bord de l'emprise de vraisemblance : le carré déborde, refusé (alternative : ramener, décision de Pascal).
-  const v = EMPRISE_VRAISEMBLANCE;
-  const deborde = L.cacheCarreAutourDuCentre({ x: (v.xmin + v.xmax) / 2, y: v.ymax - 10000 });
-  assert.equal(L.cacheJugerEmprise(deborde, v).refus, 'hors-france');
-  // Centre illisible : refus « illisible » (carré null).
-  assert.equal(L.cacheJugerEmprise(L.cacheCarreAutourDuCentre(null), v).refus, 'illisible');
+  assert.equal(L.cacheJugerEmprise(L.cacheCarreAutourDuCentre(null), EMPRISE_VRAISEMBLANCE).refus, 'illisible');
 });
 
-test('texte « trop d\'objets » : proposé par la fiche 056 (à valider par Pascal), la couche en cause est nommée', () => {
+// Pascal, 30 novembre 2026 : un carré qui déborde de la France est RÉDUIT à l'emprise de vraisemblance (intersection), pas refusé.
+// Règle : refus « hors France » seulement si le centre est hors de l'emprise (ou sur son bord, intersection dégénérée).
+test('débord (Pascal, 30 novembre 2026) : le carré est ramené à l\'emprise de vraisemblance ; c\'est l\'emprise réduite qui sort', () => {
+  const v = EMPRISE_VRAISEMBLANCE;
+  const milieu = (v.xmin + v.xmax) / 2;
+  // Centre à 10 km du bord nord : le carré va de ymax - 25 000 à ymax (au lieu de ymax + 5 000).
+  const nord = L.cacheJugerEmprise(L.cacheCarreAutourDuCentre({ x: milieu, y: v.ymax - 10000 }), v);
+  assert.equal(nord.ok, true);
+  assert.deepEqual(nord.emprise, { xmin: milieu - 15000, ymin: v.ymax - 25000, xmax: milieu + 15000, ymax: v.ymax });
+  // Coin sud-ouest : réduit des deux côtés.
+  const coin = L.cacheJugerEmprise(L.cacheCarreAutourDuCentre({ x: v.xmin + 5000, y: v.ymin + 2000 }), v);
+  assert.equal(coin.ok, true);
+  assert.deepEqual(coin.emprise, { xmin: v.xmin, ymin: v.ymin, xmax: v.xmin + 20000, ymax: v.ymin + 17000 });
+  // Jamais plus grande que 30 km, toujours contenue dans l'emprise de vraisemblance.
+  for (const e of [nord.emprise, coin.emprise]) {
+    assert.ok(e.xmax - e.xmin <= 30000 && e.ymax - e.ymin <= 30000);
+    assert.ok(e.xmin >= v.xmin && e.xmax <= v.xmax && e.ymin >= v.ymin && e.ymax <= v.ymax);
+  }
+  // Le BBOX envoyé est celui de l'emprise réduite.
+  assert.match(L.cacheUrlGetFeature('FOR_PUBL_FR', nord.emprise), new RegExp(`BBOX=${Math.floor(milieu - 15000)},${v.ymax - 25000},${Math.ceil(milieu + 15000)},${v.ymax}&`));
+  // Centre juste hors de l'emprise, ou exactement sur son bord (intersection plate) : refusé.
+  for (const c of [{ x: milieu, y: v.ymax + 1 }, { x: v.xmin - 1, y: 6500000 }, { x: milieu, y: v.ymax }]) {
+    assert.equal(L.cacheJugerEmprise(L.cacheCarreAutourDuCentre(c), v).refus, 'hors-france', JSON.stringify(c));
+  }
+});
+
+test('débord : l\'emprise réduite est celle enregistrée au registre (cachePreparer)', () => {
+  const v = EMPRISE_VRAISEMBLANCE;
+  const milieu = (v.xmin + v.xmax) / 2;
+  const p = L.cachePreparer({ visionId: '11111111-2222-4333-8444-555555555555', dossierProjet: '/storage/emulated/0/Android/data/ch.opengis.qfield/files/projet',
+    emprise: L.cacheCarreAutourDuCentre({ x: milieu, y: v.ymax - 10000 }), vraisemblance: v, maintenant: () => new Date(Date.UTC(2026, 10, 30)) });
+  assert.equal(p.ok, true, p.message);
+  assert.equal(p.emprise.ymax, v.ymax);
+  assert.equal(p.emprise.ymin, v.ymax - 25000);
+});
+
+test('texte « trop d\'objets » : validé par Pascal le 30 novembre 2026, la couche en cause est nommée, plus de marqueur « proposé »', () => {
   assert.equal(L.messageTropDObjets('PARC_PUBL_FR'),
     "Trop d'objets dans cette zone (plus de 15 000 parcelles) : le cache ONF n'est pas mis à jour, l'ancien est gardé.");
   assert.ok(!/zoom/i.test(L.messageTropDObjets('FOR_PUBL_FR')));
-  const fiche = lire('pilotage/missions/056-cache-onf-30-km.md');
-  assert.ok(fiche.includes("« Trop d'objets dans cette zone (plus de 15 000 parcelles) : le cache ONF n'est pas mis à jour, l'ancien est gardé. »"));
+  assert.ok(!/PROPOSÉ|À VALIDER/.test(lire('plugin/vision-logique.mjs')), 'marqueur proposé retiré');
+  assert.ok(lire('plugin/vision-logique.mjs').includes('validé par Pascal le 30 novembre 2026'));
 });
 
 test('15 000 objets acceptés, 15 001 refusés (nombre d\'objets d\'une réponse)', () => {

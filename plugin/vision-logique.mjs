@@ -1639,7 +1639,7 @@ export function messageCacheReussi(compte, date) {
 
 export function messageTropDObjets(couche) {
   const c = coucheOnf(couche);
-  // Texte PROPOSÉ (fiche 056), À VALIDER PAR PASCAL mot pour mot : « zoomez » n'a plus de sens avec une zone fixe.
+  // Texte validé par Pascal le 30 novembre 2026 : « zoomez » n'a plus de sens avec une zone fixe.
   return `Trop d'objets dans cette zone (plus de 15 000 ${c ? c.plusieurs : 'objets'}) : le cache ONF n'est pas mis à jour, l'ancien est gardé.`;
 }
 
@@ -1826,16 +1826,23 @@ export function cacheCarreAutourDuCentre(centre) {
 }
 
 // Emprise demandée, en EPSG:2154 (x est, y nord) : plus de refus « trop grande » (mission 056, le carré est fixe) ; refusée si
-// illisible ou hors de l'emprise de vraisemblance de la France métropolitaine (un carré qui déborde est refusé : règle gardée).
+// illisible, ou si son centre est hors de l'emprise de vraisemblance de la France métropolitaine. Un carré qui déborde (frontière,
+// littoral) est RÉDUIT à l'intersection avec cette emprise (Pascal, 30 novembre 2026), pas refusé.
 // Rend { ok, emprise, refus: '' | 'illisible' | 'hors-france', message }.
 export function cacheJugerEmprise(e, vraisemblance) {
   if (!empriseFinie(e)) return { ok: false, emprise: null, refus: 'illisible', message: TEXTES_CACHE_ONF.positionIllisible };
   const r = { xmin: Number(e.xmin), ymin: Number(e.ymin), xmax: Number(e.xmax), ymax: Number(e.ymax) };
   const v = vraisemblance;
-  if (!v || r.xmin < v.xmin || r.xmax > v.xmax || r.ymin < v.ymin || r.ymax > v.ymax) {
-    return { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
-  }
-  return { ok: true, emprise: r, refus: '', message: '' };
+  const horsFrance = { ok: false, emprise: null, refus: 'hors-france', message: TEXTES_CACHE_ONF.horsFrance };
+  if (!v) return horsFrance;
+  // Centre de l'emprise strictement dans l'emprise de vraisemblance, sinon refus (hors de France, ou sur le bord : intersection plate).
+  const cx = (r.xmin + r.xmax) / 2;
+  const cy = (r.ymin + r.ymax) / 2;
+  if (!(cx > v.xmin && cx < v.xmax && cy > v.ymin && cy < v.ymax)) return horsFrance;
+  // Décision de Pascal, 30 novembre 2026 : un carré qui déborde est réduit à l'intersection avec l'emprise de vraisemblance.
+  // L'emprise réduite est celle du BBOX et du registre.
+  const reduite = { xmin: Math.max(r.xmin, v.xmin), ymin: Math.max(r.ymin, v.ymin), xmax: Math.min(r.xmax, v.xmax), ymax: Math.min(r.ymax, v.ymax) };
+  return { ok: true, emprise: reduite, refus: '', message: '' };
 }
 
 // GetFeature WFS 1.0.0 (servi : mesure n° 1) : BBOX « xmin,ymin,xmax,ymax » en EPSG:2154, x puis y (pas d'inversion d'axes en
