@@ -570,9 +570,10 @@ Item {
     return Logique.rappelCacheLigne(id ? Logique.lireRegistre(reglages, id) : [], new Date());
   }
 
-  // Emprise visible en EPSG:2154 : les quatre coins de l'écran (carte tournée), par mapSettings.screenToCoordinate
-  // (qgsquickmapsettings.h l. 236, Q_INVOKABLE, coordonnées de l'élément de carte), reprojetés si la carte n'est pas en
-  // EPSG:2154 (GeometryUtils.reprojectPoint). Repli : visibleExtent (l. 72). null si illisible.
+  // Zone du cache ONF (mission 056, Pascal, 30 novembre 2026) : carré de 30 km de côté centré sur le centre de la carte, quel que
+  // soit le zoom. Centre de l'écran par mapSettings.screenToCoordinate (qgsquickmapsettings.h l. 236, Q_INVOKABLE, coordonnées de
+  // l'élément de carte ; la rotation ne le déplace pas), reprojeté si la carte n'est pas en EPSG:2154 (GeometryUtils.reprojectPoint).
+  // Repli : centre de visibleExtent (l. 72). Le carré est calculé par la logique. null si illisible.
   function empriseCarteCache() {
     const canvas = iface.mapCanvas();
     const ms = canvas.mapSettings;
@@ -588,17 +589,14 @@ Item {
       const w = Number(canvas.width);
       const h = Number(canvas.height);
       if (w > 0 && h > 0) {
-        const coins = [[0, 0], [w, 0], [w, h], [0, h]].map(function (c) {
-          const p = ms.screenToCoordinate(Qt.point(c[0], c[1]));
-          return vers2154(p.x, p.y);
-        });
-        const e = Logique.cacheEmpriseDesPoints(coins);
+        const p = ms.screenToCoordinate(Qt.point(w / 2, h / 2));
+        const c = vers2154(p.x, p.y);
+        const e = Logique.cacheCarreAutourDuCentre(c);
         if (e) return e;
       }
     } catch (e) { /* repli ci-dessous */ }
     const r = ms.visibleExtent;
-    return Logique.cacheEmpriseDesPoints([vers2154(r.xMinimum, r.yMinimum), vers2154(r.xMaximum, r.yMinimum),
-      vers2154(r.xMaximum, r.yMaximum), vers2154(r.xMinimum, r.yMaximum)]);
+    return Logique.cacheCarreAutourDuCentre(vers2154((Number(r.xMinimum) + Number(r.xMaximum)) / 2, (Number(r.yMinimum) + Number(r.yMaximum)) / 2));
   }
 
   // Bouton « Mettre en cache les couches ONF de cette zone ».

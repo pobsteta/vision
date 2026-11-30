@@ -4,7 +4,7 @@
 // cache-zone-qfield.md (§ 14-15) et les mocks des tests 053 / 014 servent de contrat.
 //
 // CONTRAT SUPPOSÉ (noms à valider par le dev et l'orchestrateur ; rien n'est inventé en silence, tout est ici) :
-//   L.VERSION === '0.10.0' ; plugin/metadata.txt : version=0.10.0
+//   L.VERSION === '0.11.0' ; plugin/metadata.txt : version=0.11.0
 //   L.TEXTES_VIDER_CACHE_ONF = { bouton, confirmation, non, oui, reussite, echec } (aucune clé « pendant » : pas de texte)
 //   L.texteViderReussite(restes: string[]) -> « Cache ONF vidé. » ou « Cache ONF vidé. Fichiers restés sur l'appareil : a, b. »
 //        (noms de fichiers sans dossier, séparés par « , », point final : forme de la 014)
@@ -186,9 +186,9 @@ test('confirmation : refermée seule au bout de 15 secondes (constante)', () => 
   assert.equal(L.VIDER_CONFIRMATION_DELAI_MS, 15000);
 });
 
-test('version du plugin : 0.10.0 (mission 054), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.10\.0\s*$/m);
+test('version du plugin : 0.11.0 (mission 054), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.11.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.11\.0\s*$/m);
 });
 
 test('bouton visible seulement quand un cache ONF est inscrit au registre (jamais pour les seuls zips, un cache incomplet ou un registre vide)', () => {
