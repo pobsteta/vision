@@ -594,3 +594,109 @@ test('aucun CSV ni donnée de l\'ONF dans le dépôt (fichiers suivis)', async (
   assert.deepEqual(fichiers.filter((x) => /\.csv$/i.test(x) && !x.startsWith('tests/')), []);
   assert.ok(!fichiers.some((x) => /Export_forets_actives/i.test(x)));
 });
+
+// ---------------------------------------------------------------------------------------------- retour arrière incomplet : note de reprise
+// Comme le cache ONF (reprendreBascule) : si la sauvegarde ne peut pas être remise à actuel/, une note de reprise est gardée ; à l'ouverture
+// suivante, codes_forets.avant.gpkg est remise à actuel/ AVANT toute création de table vide. Texte : celui déjà validé « enregistrement impossible ».
+const AVANT = GEN + '/codes_forets.avant.gpkg';
+function fauxAvecReglages(opts) {
+  const f = faux(opts);
+  const reglages = new Map();
+  f.ctx.reglages = { value: (k, d) => (reglages.has(k) ? reglages.get(k) : d), setValue: (k, v) => reglages.set(k, v) };
+  f.reglages = reglages;
+  return f;
+}
+const CLE_REPRISE = () => L.cleRegistre(ID) + '/reprise-codes';
+// Refuse tout renommage VERS actuel/ : le second renommage de la bascule et le retour arrière échouent.
+const refuserVersActuel = (f) => { const rn = f.ctx.renommer; f.ctx.renommer = (de, vers) => (vers === ACTUEL ? false : rn(de, vers)); };
+
+test('les deux renommages échouent : la sauvegarde est gardée, une note de reprise est écrite, l\'échec est dit (texte validé)', () => {
+  const f = fauxAvecReglages({ table: 3 });
+  refuserVersActuel(f);
+  const r = L.importerCodesForets(Object.assign(f.ctx, entrante()));
+  assert.equal(r.ok, false);
+  assert.equal(r.message, L.TEXTES_CODES_FRT.echecLocal);
+  assert.ok(!f.disque.has(ACTUEL), 'actuel/ est vide');
+  assert.equal(f.disque.get(AVANT).n, 3, 'la sauvegarde de l\'ancienne table n\'est PAS effacée');
+  assert.deepEqual(JSON.parse(f.reglages.get(CLE_REPRISE())), { horodatage: H });
+});
+
+test('retour arrière complet : aucune note de reprise', () => {
+  const f = fauxAvecReglages({ table: 3, panne: { reloadSansEffet: true } });
+  L.importerCodesForets(Object.assign(f.ctx, entrante()));
+  assert.equal(f.reglages.has(CLE_REPRISE()), false);
+});
+
+function incomplet() {
+  const f = fauxAvecReglages({ table: 3 });
+  const rn = f.ctx.renommer;
+  refuserVersActuel(f);
+  L.importerCodesForets(Object.assign(f.ctx, entrante()));
+  f.ctx.renommer = rn; // l'appareil va mieux à la réouverture
+  f.journal.length = 0;
+  return f;
+}
+function rouvrirCodes(f) {
+  return L.demarrerProjet(Object.assign(f.ctx, {
+    variables: { vision_id: ID }, dossierProjet: PROJET, chargerCouche: () => null, maintenant: () => DATE,
+  }));
+}
+
+test('ouverture suivante : la sauvegarde est remise à actuel/ AVANT toute création de table vide ; note effacée ; aucun texte', () => {
+  const f = incomplet();
+  const r = rouvrirCodes(f);
+  assert.equal(f.disque.get(ACTUEL).n, 3, 'l\'ancienne table est revenue (pas une table vide)');
+  assert.ok(!f.disque.has(AVANT));
+  assert.equal(f.reglages.get(CLE_REPRISE()), '');
+  assert.ok(!r.message.includes('Codes des forêts ONF'), r.message);
+  const iRenom = f.journal.findIndex((x) => x === 'renommé ' + AVANT + ' -> ' + ACTUEL);
+  assert.ok(iRenom >= 0, 'renommage de reprise');
+  assert.ok(!f.journal.some((x, i) => i < iRenom && /codes_forets\.csv/.test(x)), 'aucune création de table vide avant la reprise');
+});
+
+test('ouverture suivante, renommage encore refusé : pas de table vide créée par-dessus, note gardée, échec dit (texte validé)', () => {
+  const f = incomplet();
+  refuserVersActuel(f);
+  const r = rouvrirCodes(f);
+  assert.ok(!f.disque.has(ACTUEL), 'aucune table vide créée');
+  assert.equal(f.disque.get(AVANT).n, 3);
+  assert.deepEqual(JSON.parse(f.reglages.get(CLE_REPRISE())), { horodatage: H });
+  assert.ok(r.message.split('\n').includes(L.TEXTES_CODES_FRT.echecLocal), r.message);
+});
+
+test('reprise : actuel/ déjà présent ET sauvegarde présente : rien n\'est écrasé, note close', () => {
+  const f = incomplet();
+  f.disque.set(ACTUEL, { n: 9, champs: ['ID_NAT_FRT', 'CODE_FRT'] });
+  rouvrirCodes(f);
+  assert.equal(f.disque.get(ACTUEL).n, 9);
+  assert.equal(f.disque.get(AVANT).n, 3, 'sauvegarde laissée');
+  assert.equal(f.reglages.get(CLE_REPRISE()), '');
+});
+
+test('reprise : note illisible = close sans rien renommer', () => {
+  const f = fauxAvecReglages({ table: 3 });
+  f.reglages.set(CLE_REPRISE(), 'pas du json');
+  rouvrirCodes(f);
+  assert.equal(f.reglages.get(CLE_REPRISE()), '');
+  assert.ok(!f.journal.some((x) => x.startsWith('renommé')));
+});
+
+test('sans note de reprise : aucun renommage à l\'ouverture', () => {
+  const f = fauxAvecReglages({ table: 3 });
+  rouvrirCodes(f);
+  assert.ok(!f.journal.some((x) => x.startsWith('renommé')));
+});
+
+test('textes ajoutés : validés par Pascal le 30 novembre 2026, plus de marqueur « à valider » dans le plugin', () => {
+  const src = lire('plugin/vision-logique.mjs');
+  assert.ok(!/À valider par Pascal|sauf les trois marqués/.test(src));
+  assert.match(src, /validés par Pascal le 30 novembre 2026/);
+});
+
+test('reconnaissance par la première ligne seulement : un gros CSV sans en-tête de codes est écarté sans être analysé en entier', () => {
+  const gros = 'nom;valeur\r\n' + 'a;1\r\n'.repeat(200000);
+  const debut = Date.now();
+  assert.equal(L.reconnaitreCodesForets(gros), null);
+  assert.ok(Date.now() - debut < 100, 'trop lent : ' + (Date.now() - debut) + ' ms');
+  assert.equal(L.reconnaitreCodesForets('\r\n\r\nID_NAT_FRT;CODE_FRT\r\nF1;A\r\n'), 'table', 'lignes vides en tête tolérées');
+});
