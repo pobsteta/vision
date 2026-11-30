@@ -1,6 +1,6 @@
 // Mission 053, étape 1 ter : cache de zone des couches ONF dans le plugin (fiche pilotage/missions/053-couches-onf-wfs.md ;
 // preuves dans docs/referentiels/cache-zone-qfield.md). Toute la logique est testée hors réseau : textes validés par Pascal
-// (mot pour mot, lus dans la fiche), emprise (quatre coins, plafond de 20 km), requête, complétude des réponses, schéma .gfs
+// (mot pour mot, lus dans la fiche), emprise (carré de 30 km autour du centre : mission 056 ; plafond de 15 000 objets), requête, complétude des réponses, schéma .gfs
 // (lu par le vrai GDAL quand il est là), enregistrement tout ou rien, rechargement, registre (forme R2 corrigée), styles
 // adaptés. L'API de QField est simulée : un vert ne prouve rien sur le Samsung (protocole : cache-zone-qfield.md § 11).
 import { test } from 'node:test';
@@ -49,11 +49,12 @@ test('textes : ceux de la fiche (validés par Pascal le 25 novembre 2026), mot p
   const f = textesDeLaFiche();
   assert.equal(L.TEXTES_CACHE_ONF.bouton, f['Bouton'][0]);
   assert.equal(L.TEXTES_CACHE_ONF.pendant, f['Pendant'][0]);
-  assert.equal(L.TEXTES_CACHE_ONF.zoneTropGrande, f['Zone trop grande'][0]);
+  // Mission 056 (Pascal, 30 novembre 2026) : plus de refus « zone trop grande » (carré fixe de 30 km).
+  assert.equal(L.TEXTES_CACHE_ONF.zoneTropGrande, undefined);
   assert.equal(L.TEXTES_CACHE_ONF.pasDeReseau, f['Pas de réseau'][0]);
   assert.equal(L.TEXTES_CACHE_ONF.reponseIncomplete, f['Réponse incomplète'][0]);
   assert.equal(L.messageCacheReussi({ FOR_PUBL_FR: 4, PARC_PUBL_FR: 53, PRS_FR: 1 }, DATE), f['Réussite'][0]);
-  assert.equal(L.messageTropDObjets('PARC_PUBL_FR'), f["Trop d'objets"][0]);
+  // Texte « Trop d'objets » remplacé par la mission 056 (proposé, à valider par Pascal) : voir tests/cache-onf-30km-056.test.mjs.
   // Noms : remplacés par les arbitrages de Pascal sur le prototype (attribution « © ONF » dans le nom).
   assert.deepEqual(L.CACHE_ONF.couches.map((c) => c.nom), arbitragesDuPrototype().noms);
   const entrees = L.CACHE_ONF.couches.map((c, i) => ({ cache: 'onf', couche: c.couche, chemin: `${H}/${c.couche}.gpkg`, date: DATE.toISOString(), objets: [4, 53, 1][i] }));
@@ -61,8 +62,8 @@ test('textes : ceux de la fiche (validés par Pascal le 25 novembre 2026), mot p
 });
 
 test('textes : « Trop d\'objets » nomme la couche en cause ; nombres au singulier pour 0 et 1', () => {
-  assert.equal(L.messageTropDObjets('FOR_PUBL_FR'), "Trop d'objets dans cette zone (plus de 5 000 forêts) : zoomez, puis recommencez.");
-  assert.equal(L.messageTropDObjets('PRS_FR'), "Trop d'objets dans cette zone (plus de 5 000 points de rencontre) : zoomez, puis recommencez.");
+  assert.equal(L.messageTropDObjets('FOR_PUBL_FR'), "Trop d'objets dans cette zone (plus de 15 000 forêts) : le cache ONF n'est pas mis à jour, l'ancien est gardé.");
+  assert.equal(L.messageTropDObjets('PRS_FR'), "Trop d'objets dans cette zone (plus de 15 000 points de rencontre) : le cache ONF n'est pas mis à jour, l'ancien est gardé.");
   assert.equal(L.messageCacheReussi({ FOR_PUBL_FR: 1, PARC_PUBL_FR: 0, PRS_FR: 2 }, DATE),
     'Couches ONF en cache : 1 forêt, 0 parcelle, 2 points de rencontre (zone du 25/11/2026).');
   assert.equal(L.cacheDateAffichee(new Date(2027, 0, 5)), '05/01/2027');
@@ -152,12 +153,13 @@ test('plugin/PLAN.md § 5 : appels du cache ONF inscrits', () => {
 });
 
 // ------------------------------------------------------------------------------------------- constantes, emprise
-test('constantes : service http de l\'ONF, trois couches, plafonds de Pascal (20 km, 5 000 objets), dossier réservé', () => {
+test('constantes : service http de l\'ONF, trois couches, décision de Pascal du 30 novembre 2026 (carré de 30 km, 15 000 objets), dossier réservé', () => {
   assert.equal(L.CACHE_ONF.service, 'http://ws.carmencarto.fr/WFS/105/ONF_Forets');
   assert.deepEqual(L.CACHE_ONF.couches.map((c) => c.couche), ['FOR_PUBL_FR', 'PARC_PUBL_FR', 'PRS_FR']);
   assert.deepEqual(L.CACHE_ONF.couches.map((c) => c.wkb), [6, 6, 1], 'MultiPolygon, MultiPolygon, Point');
-  assert.equal(L.CACHE_ONF.coteMax, 20000);
-  assert.equal(L.CACHE_ONF.objetsMax, 5000);
+  assert.equal(L.CACHE_ONF.cote, 30000);
+  assert.equal(L.CACHE_ONF.coteMax, undefined, 'plus un plafond : un côté fixe (mission 056)');
+  assert.equal(L.CACHE_ONF.objetsMax, 15000);
   assert.equal(L.CACHE_ONF.systeme, 'EPSG:2154');
   assert.equal(L.cacheDossier(PROJET), CACHE);
   assert.equal(L.cacheDossier('relatif'), '');
@@ -189,15 +191,10 @@ test('emprise : boîte des quatre coins d\'une carte tournée, en EPSG:2154 (x e
   assert.equal(L.cacheEmpriseDesPoints([{ x: NaN, y: 1 }]), null);
 });
 
-test('emprise : plus de 20 km de côté refusée (jamais rognée), 20 km acceptés ; illisible ou hors de France refusée', () => {
+test('emprise : plus aucun refus « trop grande » (mission 056) ; illisible ou hors de France refusée', () => {
   assert.deepEqual(L.cacheJugerEmprise(ZONE, EMPRISE_VRAISEMBLANCE), { ok: true, emprise: ZONE, refus: '', message: '' });
-  const vingt = { xmin: 885000, ymin: 6670000, xmax: 905000, ymax: 6690000 };
-  assert.equal(L.cacheJugerEmprise(vingt, EMPRISE_VRAISEMBLANCE).ok, true);
-  for (const g of [{ ...vingt, xmax: 905001 }, { ...vingt, ymax: 6690001 }]) {
-    const r = L.cacheJugerEmprise(g, EMPRISE_VRAISEMBLANCE);
-    assert.equal(r.refus, 'trop-grande');
-    assert.equal(r.message, L.TEXTES_CACHE_ONF.zoneTropGrande);
-  }
+  const trente = { xmin: 880000, ymin: 6665000, xmax: 910000, ymax: 6695000 };
+  assert.equal(L.cacheJugerEmprise(trente, EMPRISE_VRAISEMBLANCE).ok, true);
   assert.equal(L.cacheJugerEmprise(null, EMPRISE_VRAISEMBLANCE).refus, 'illisible');
   assert.equal(L.cacheJugerEmprise(null, EMPRISE_VRAISEMBLANCE).message, L.TEXTES_CACHE_ONF.positionIllisible);
   // Une emprise en degrés (carte en WGS84 non reprojetée) n'est pas en France en Lambert 93.
@@ -207,7 +204,7 @@ test('emprise : plus de 20 km de côté refusée (jamais rognée), 20 km accept�
 test('requête : GetFeature WFS 1.0.0, BBOX x,y en Lambert 93 arrondie vers l\'extérieur, MAXFEATURES = plafond + 1', () => {
   assert.equal(L.cacheUrlGetFeature('PARC_PUBL_FR', { xmin: 893717.4, ymin: 6677283.2, xmax: 897717.6, ymax: 6681283.9 }),
     'http://ws.carmencarto.fr/WFS/105/ONF_Forets?SERVICE=WFS&VERSION=1.0.0&REQUEST=GetFeature&TYPENAME=PARC_PUBL_FR'
-    + '&BBOX=893717,6677283,897718,6681284&MAXFEATURES=5001');
+    + '&BBOX=893717,6677283,897718,6681284&MAXFEATURES=15001');
   assert.throws(() => L.cacheUrlGetFeature('DT_FR', ZONE), /couche inconnue/);
 });
 
@@ -217,8 +214,8 @@ test('préparation : projet Vision et dossier sains, emprise jugée, génératio
   assert.match(p.horodatage, /^\d{8}T\d{6}Z$/);
   assert.equal(L.cacheHorodatage(new Date(Date.UTC(2026, 10, 25, 9, 5, 7))), '20261125T090507Z');
   assert.equal(L.cachePreparer({ visionId: 'x', dossierProjet: PROJET, emprise: ZONE }).message, L.TEXTES_CACHE_ONF.echecLocal);
-  assert.equal(L.cachePreparer({ visionId: ID, dossierProjet: PROJET, emprise: { xmin: 0, ymin: 0, xmax: 30000, ymax: 1 }, vraisemblance: EMPRISE_VRAISEMBLANCE }).message,
-    L.TEXTES_CACHE_ONF.zoneTropGrande);
+  // Plus de refus « zone trop grande » : une emprise de plus de 30 km, dans la France de vraisemblance, passe (le carré est fixé en amont).
+  assert.equal(L.cachePreparer({ visionId: ID, dossierProjet: PROJET, emprise: { xmin: 800000, ymin: 6600000, xmax: 850000, ymax: 6650000 }, vraisemblance: EMPRISE_VRAISEMBLANCE }).ok, true);
 });
 
 // ------------------------------------------------------------------------------------------- réponses
@@ -300,13 +297,13 @@ test('aucune réponse (statut 0 : réseau absent, délai, annulation) : « Pas d
   }
 });
 
-test('5 001 objets reçus (MAXFEATURES = 5 001) : « Trop d\'objets », la couche en cause est nommée ; 5 000 acceptés', () => {
+test('15 001 objets reçus (MAXFEATURES = 15 001) : « Trop d\'objets », la couche en cause est nommée ; 15 000 acceptés', () => {
   const membre = '<gml:featureMember><ms:PRS_FR><ms:llib_prs>x</ms:llib_prs></ms:PRS_FR></gml:featureMember>\n';
   const texte = (n) => '<?xml version=\'1.0\' encoding="UTF-8" ?>\n<wfs:FeatureCollection>' + membre.repeat(n) + '</wfs:FeatureCollection>\n';
-  const trop = L.cacheJugerReponse('PRS_FR', { statut: 200, texte: texte(5001) });
+  const trop = L.cacheJugerReponse('PRS_FR', { statut: 200, texte: texte(15001) });
   assert.equal(trop.refus, 'trop');
   assert.equal(trop.message, L.messageTropDObjets('PRS_FR'));
-  assert.equal(L.cacheJugerReponse('PRS_FR', { statut: 200, texte: texte(5000) }).ok, true);
+  assert.equal(L.cacheJugerReponse('PRS_FR', { statut: 200, texte: texte(15000) }).ok, true);
 });
 
 test('accents en danger (encodage déclaré autre que UTF-8, caractères illisibles) : refus, jamais un cache aux accents perdus', () => {
@@ -606,7 +603,7 @@ test('réouverture : fichier du cache absent ou illisible : dit (texte proposé)
 test('réouverture : entrée de cache douteuse retirée (décision n° 5), sans chargerCache rien n\'est chargé', () => {
   const mauvaises = [
     { ...entreesCache()[0], chemin: '../FOR_PUBL_FR.gpkg' }, { ...entreesCache()[0], chemin: `${H}/PRS_FR.gpkg` },
-    { ...entreesCache()[0], cache: 'ign' }, { ...entreesCache()[0], objets: 5001 }, { ...entreesCache()[0], zip: 'a.zip' },
+    { ...entreesCache()[0], cache: 'ign' }, { ...entreesCache()[0], objets: 15001 }, { ...entreesCache()[0], zip: 'a.zip' },
     { ...entreesCache()[0], couche: 'DT_FR', chemin: `${H}/DT_FR.gpkg` },
   ];
   const { r, registre } = demarrer(mauvaises);
@@ -733,7 +730,7 @@ test('sonde retirée : ni Vision.qml, ni Panneau.qml, ni la logique ne la contie
   }
 });
 
-test('Vision.qml : requêtes par iface.createHttpRequest, quatre coins de l\'écran, système imposé, enregistrement par la logique', () => {
+test('Vision.qml : requêtes par iface.createHttpRequest, centre de l\'écran (carré de 30 km, mission 056), système imposé, enregistrement par la logique', () => {
   const s = sectionCache();
   for (const appel of ['iface.createHttpRequest()', 'iface.mapCanvas()', 'screenToCoordinate(Qt.point(', 'visibleExtent', 'destinationCrs',
     'GeometryUtils.reprojectPoint', 'Logique.cachePreparer', 'Logique.cacheUrlGetFeature', 'Logique.cacheJugerReponse', 'Logique.cacheEnregistrer',
@@ -905,7 +902,7 @@ test('nom raccourci : « Points de secours (© ONF) », lu aussi dans le tableau
   assert.equal(L.coucheOnf('PRS_FR').nom, 'Points de secours (© ONF)');
   assert.deepEqual(textesDeLaFiche()['Noms des couches'].slice(0, 3), L.CACHE_ONF.couches.map((c) => c.nom));
   assert.match(L.messageCacheReussi({ FOR_PUBL_FR: 1, PARC_PUBL_FR: 1, PRS_FR: 2 }, DATE), /2 points de rencontre/);
-  assert.match(L.messageTropDObjets('PRS_FR'), /5 000 points de rencontre/);
+  assert.match(L.messageTropDObjets('PRS_FR'), /15 000 points de rencontre/);
 });
 
 test('cache enregistré avant le changement de nom : rechargé sous « Points de secours (© ONF) » (le registre ne garde pas le nom)', () => {

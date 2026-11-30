@@ -14,6 +14,8 @@ import { fabriquerZips, nomsDuZip, verifierMiseAJour, verifierPremiereInstallati
 import { CACHE_ONF } from '../plugin/vision-logique.mjs';
 
 const CACHE_VIDES = CACHE_ONF.couches.map((c) => `vision-imports/_cache-onf/actuel/${c.couche}.gpkg`);
+// Mission 057 : table VIDE des codes des forêts, au chemin fixe de vision.qgz (jamais dans la mise à jour).
+const CODES_VIDE = 'vision-imports/_cache-onf/actuel/codes_forets.gpkg';
 const gdal = spawnSync('ogrinfo', ['--version']).status === 0;
 
 const RACINE = fileURLToPath(new URL('..', import.meta.url));
@@ -40,7 +42,7 @@ test('le zip de mise à jour contient vision.qgz seul, sans saisie.gpkg', () => 
 });
 test('le zip de première installation contient vision.qgz, saisie.gpkg (vide, identique à celui du dépôt) et les trois GeoPackage vides du cache ONF', () => {
   const r = fabriquerZips(join(tmp, 'b'), RACINE), buf = readFileSync(r.premiereInstallation);
-  assert.deepEqual(nomsDuZip(buf).sort(), ['saisie.gpkg', ...CACHE_VIDES, 'vision.qgz'].sort());
+  assert.deepEqual(nomsDuZip(buf).sort(), ['saisie.gpkg', ...CACHE_VIDES, CODES_VIDE, 'vision.qgz'].sort());
   assert.ok(contenu(buf, 'saisie.gpkg').equals(readFileSync(join(RACINE, 'saisie.gpkg'))));
   assert.ok(contenu(buf, 'vision.qgz').equals(readFileSync(join(RACINE, 'vision.qgz'))));
 });
@@ -66,11 +68,12 @@ test('garde-fou : un zip de mise à jour avec autre chose que vision.qgz seul es
   assert.doesNotThrow(() => verifierMiseAJour(ecrireZip([e('vision.qgz')])));
 });
 test('garde-fou : la première installation sans saisie.gpkg ou avec un intrus est refusée', () => {
-  const complet = [e('vision.qgz'), e('saisie.gpkg'), ...CACHE_VIDES.map((n) => e(n))];
+  const complet = [e('vision.qgz'), e('saisie.gpkg'), ...CACHE_VIDES.map((n) => e(n)), e(CODES_VIDE)];
   assert.throws(() => verifierPremiereInstallation(ecrireZip([e('vision.qgz')])), /vision\.qgz, saisie\.gpkg/);
   assert.throws(() => verifierPremiereInstallation(ecrireZip([e('vision.qgz'), e('saisie.gpkg')])), /vision\.qgz, saisie\.gpkg/, 'sans les GeoPackage du cache : refusée');
   assert.throws(() => verifierPremiereInstallation(ecrireZip([...complet, e('x')])), /vision\.qgz, saisie\.gpkg/);
-  assert.throws(() => verifierPremiereInstallation(ecrireZip(complet.slice(0, -1))), /vision\.qgz, saisie\.gpkg/, 'un GeoPackage du cache manque');
+  assert.throws(() => verifierPremiereInstallation(ecrireZip(complet.slice(0, -1))), /vision\.qgz, saisie\.gpkg/, 'la table des codes manque');
+  assert.throws(() => verifierPremiereInstallation(ecrireZip(complet.filter((x, i) => i !== 2))), /vision\.qgz, saisie\.gpkg/, 'un GeoPackage du cache manque');
   assert.doesNotThrow(() => verifierPremiereInstallation(ecrireZip(complet)));
 });
 test('fabriquerZips échoue si une source manque', () => {
@@ -79,7 +82,7 @@ test('fabriquerZips échoue si une source manque', () => {
 });
 
 test('mise à jour : jamais un GeoPackage du cache (il écraserait un cache rempli) ; refusé quel que soit le dossier', () => {
-  for (const nom of CACHE_VIDES) assert.throws(() => verifierMiseAJour(ecrireZip([e('vision.qgz'), e(nom)])), /seul/, nom);
+  for (const nom of [...CACHE_VIDES, CODES_VIDE]) assert.throws(() => verifierMiseAJour(ecrireZip([e('vision.qgz'), e(nom)])), /seul/, nom);
   const r = fabriquerZips(join(tmp, 'maj'), RACINE);
   assert.deepEqual(nomsDuZip(readFileSync(r.miseAJour)), ['vision.qgz']);
 });
@@ -95,6 +98,19 @@ function gpkgDuZip(chemin) {
   writeFileSync(f, contenu(readFileSync(r.premiereInstallation), chemin));
   return f;
 }
+
+test('table vide des codes des forêts (première installation seulement) : table d\'attributs codes_forets (ID_NAT_FRT, CODE_FRT), 0 ligne', () => {
+  const f = gpkgDuZip(CODES_VIDE);
+  const db = new DatabaseSync(f, { readOnly: true });
+  try {
+    assert.deepEqual(db.prepare('SELECT table_name, data_type FROM gpkg_contents').all().map((x) => ({ ...x })), [{ table_name: 'codes_forets', data_type: 'attributes' }]);
+    assert.deepEqual(db.prepare('PRAGMA table_info(codes_forets)').all().map((x) => x.name), ['fid', 'ID_NAT_FRT', 'CODE_FRT']);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM codes_forets').get().n, 0);
+    assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
+  } finally { db.close(); }
+  const r = fabriquerZips(join(tmp, 'maj2'), RACINE);
+  assert.ok(!nomsDuZip(readFileSync(r.miseAJour)).includes(CODES_VIDE), 'absente de la mise à jour');
+});
 
 test('GeoPackage vides du cache : table = nom de la couche, 0 objet, EPSG:2154, MultiPolygon pour forêts et parcelles, Point pour les points', () => {
   for (const c of CACHE_ONF.couches) {

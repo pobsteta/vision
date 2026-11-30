@@ -76,6 +76,10 @@ Le plugin n'affiche pas son bouton hors d'un projet Vision.
   (`FileUtils.readFileContent` puis conversion en tableau d'octets, `plugin/Vision.qml` l. 404), sur la copie déjà
   écrite dans `vision-imports/` ; à 100 Mo, environ 200 Mo au pic sur le fil de l'interface, plus 100 Mo sur le disque.
   Tenue non prouvée.*
+- **Un `.csv` reconnu par son en-tête n'est pas une couche** (*ajout du 30 novembre 2026, mission 057, plugin 0.12.0, décision de Pascal ; § 3.6*) : un `.csv` dont la première ligne porte les colonnes
+  `ID_NAT_FRT` et `CODE_FRT` (sans tenir compte de la casse, BOM et fins de ligne CRLF tolérés, séparateur `,` ou `;`) est la **table des codes des forêts de l'ONF**, pas une couche : il ne passe pas par les
+  contrôles du § 4 (ni vraisemblance, ni système de coordonnées), n'est pas copié dans `vision-imports/<zip>/`, n'entre pas au registre et ne compte pas parmi les couches affichées ; il est traité par
+  le § 3.6. Reconnu **par l'en-tête, pas par le nom**. Un `.csv` qui n'a qu'une des deux colonnes est refusé (texte clair, § 3.6) ; tout autre `.csv` reste ignoré en silence. Un zip peut ne contenir que ce CSV.
 - Les `.qml` servent aux styles (§ 5). Les `.qmd` (métadonnées QGIS, livrées par ProdBois)
   ne sont pas des styles : ignorés en silence. Les fichiers annexes (`.tfw`, `.aux.xml`, `.sbn`,
   `.sbx`, `.qix`) sont lus avec leur couche, sans message. Tout autre fichier est ignoré
@@ -156,7 +160,8 @@ Ces référentiels sont à rassembler par l'`acquereur` (§ 8).
     illisible fait refuser le cache (il n'est jamais remplacé).
   - **Dossier réservé** : `vision-imports/_cache-onf/<AAAAMMJJTHHMMSSZ>/` (génération de travail) et, en **mode groupe** (§ 3.6),
     `vision-imports/_cache-onf/actuel/` (trois GeoPackage à noms fixes, lus par les couches du groupe « ONF Cache » de `vision.qgz`) ; les fichiers de
-    la génération et les sauvegardes `.avant.gpkg` sont effacés une fois le cache inscrit, le dossier de génération reste, vide. Le plugin n'écrit ni n'efface dans ce dossier que des fichiers à ses noms
+    la génération et les sauvegardes `.avant.gpkg` sont effacés une fois le cache inscrit, le dossier de génération reste, vide.
+    *Ajout du 30 novembre 2026 (mission 057, plugin 0.12.0) : `actuel/` contient **aussi** `codes_forets.gpkg`, la table des codes des forêts de l'ONF (§ 3.6), à nom fixe, sans géométrie, **hors du registre** ; ses fichiers de travail (`<horodatage>/codes_forets.csv`, `.gpkg`, `.avant.gpkg`) sont effacés une fois la bascule faite. Le plugin ne la touche que par sa garde propre `peutToucherCodes` : ni le cache ONF ni « Vider le cache ONF » ne la lisent, la remplacent ou l'effacent.* Le plugin n'écrit ni n'efface dans ce dossier que des fichiers à ses noms
     (`<couche>.gml|.gfs|.gpkg|.qml`) ; `dernier-echec.txt` y est écrasé à chaque échec du cache (diagnostic).
   - **Nom réservé** : un zip nommé **`_cache-onf.zip`** (casse ignorée) est refusé : « `_cache-onf.zip` : nom réservé par Vision
     (cache ONF), rien n'est importé. » (texte validé par Pascal, fiche 053).
@@ -286,6 +291,7 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
 - **GeoPackage vides** : `projet-vision.zip` (première installation) en contient trois, vides, aux champs réels du service ; la mise à jour
   (`projet-vision-mise-a-jour.zip`) reste `vision.qgz` seul (garde-fou testé). Le plugin crée ceux qui manquent à l'ouverture de tout projet Vision.
 - **Cache de zone** : bouton du panneau « Mettre en cache les couches ONF de cette zone ».
+  - *Amendement du 30 novembre 2026 (mission 056, plugin 0.11.0, décision de Pascal) : la zone n'est plus l'emprise visible mais **un carré de 30 km de côté centré sur le centre de la carte, quel que soit le zoom** (`screenToCoordinate` du centre de l'écran, repli centre de `visibleExtent`, reprojeté en EPSG:2154) ; plus de refus « zone trop grande » (`coteMax` et `zoneTropGrande` retirés) ; plafond **15 000 objets par couche** (`MAXFEATURES` = 15 001), contrôle de complétude inchangé (≤ 15 000). Les lignes ci-dessous (« quatre coins », 20 km, 5 000) sont l'état du 25 novembre 2026. **Tranché par Pascal le 30 novembre 2026** : le texte « trop d'objets » est « Trop d'objets dans cette zone (plus de 15 000 parcelles) : le cache ONF n'est pas mis à jour, l'ancien est gardé. » (le nom de la couche varie) ; un carré qui déborde de la France est **réduit à l'intersection avec `EMPRISE_VRAISEMBLANCE`** (c'est l'emprise réduite qui part en BBOX et au registre), et refusé « hors France » seulement si le centre de la carte est hors de cette emprise (ou sur son bord). **Non prouvé** : `screenToCoordinate` du centre sur le Samsung ; temps et mémoire à 15 000 objets.*
   - **Zone** : l'emprise visible de la carte (quatre coins, carte tournée comprise), reprojetée en EPSG:2154. **Plafonds (Pascal, 25 novembre 2026)** :
     **20 km de côté au plus** (`coteMax`) et **5 000 objets par couche au plus** (`objetsMax`) ; au-delà, refus avec demande de zoomer, jamais de zone
     rognée. Une emprise hors de France métropolitaine ou illisible est refusée.
@@ -348,11 +354,22 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
   le cache de l'un remplace celui de l'autre. C'est contraire à la règle « un seul `vision.qgz` par appareil » (§ 3.3) : la règle est tenue par
   consigne, rien dans le code ne l'impose. Voir § 11 n° 12.
 - **Non prouvé à ce jour** : les flèches SVG (`arrows/Arrow_01.svg`) du style des points ; la tenue d'une zone proche des plafonds (20 km, 5 000
-  objets). **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : styles du cache absents en mode ancien (point C du temps 4). Voir § 11 n° 10.
+  objets ; *30 novembre 2026 : plafonds remplacés par 30 km et 15 000 objets, mission 056 : temps et mémoire à 15 000 objets non prouvés*). **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : styles du cache absents en mode ancien (point C du temps 4). Voir § 11 n° 10.
+
+- **Codes courts des forêts (mission 057, plugin 0.12.0, décisions de Pascal du 30 novembre 2026)** *(ajout daté ; il corrige, sans l'effacer, la ligne « Styles » ci-dessus : « forêts étiquetées par `iidtn_frt` » vaut toujours pour un ancien `vision.qgz` et pour le style écrit par le plugin, plus pour la couche des forêts de `vision.qgz` actuel)*. Preuves, lignes lues et plan de tests : [`docs/referentiels/codes-forets-onf.md`](referentiels/codes-forets-onf.md) (§§ 1-10). Fiche : [`pilotage/missions/057-codes-forets-onf.md`](../pilotage/missions/057-codes-forets-onf.md).
+  - **Étiquette de la couche « Forêts publiques (© ONF) » de `vision.qgz`** : `coalesce(attribute(get_feature('codes_forets','ID_NAT_FRT',upper("iidtn_frt")),'CODE_FRT'),"iidtn_frt")`. Le code court s'affiche ; **sans table, ou pour une forêt absente de la table, l'identifiant `iidtn_frt` reste affiché**, sans erreur. Pas de jointure vectorielle (voie (c) du référentiel).
+  - **Table `codes_forets`** (colonnes `ID_NAT_FRT`, `CODE_FRT` seulement ; identifiants gardés en majuscules) : GeoPackage à `vision-imports/_cache-onf/actuel/codes_forets.gpkg`, **couche sans géométrie, lecture seule, déclarée dans `vision.qgz` hors de l'arbre de la légende** (jamais cochable ni visible). Contenu de `actuel/` : § 3.3.
+  - **Alimentation** : par un **CSV reconnu par son en-tête** dans un zip importé (§ 3.1), jamais par le dépôt (données de l'ONF : aucune copie dans le dépôt ni dans `vision.qgz`, tests sur un CSV inventé). **Contrôle tout ou rien** (identifiants uniques, codes non vides, nombre de colonnes constant ; un seul motif dit, au plus un numéro de ligne) : au moindre défaut, la table précédente est gardée. Le plugin écrit un CSV normalisé, le relit, le réécrit en GeoPackage dans une génération puis **bascule par renommage** (mêmes retours arrière que le cache) et recharge la table : **l'étiquette suit sans rouvrir le projet**. Date de la table = date de l'import.
+  - **Table vide** : créée par le plugin à l'ouverture de tout projet Vision si elle manque, et livrée dans `projet-vision.zip` (première installation, `outils/zips-projet-modele.mjs`) ; jamais dans `projet-vision-mise-a-jour.zip`.
+  - **Textes** : ceux du § 7 du référentiel sont validés par Pascal mot pour mot ; ils sont portés par `TEXTES_CODES_FRT` et `messageCodesForetsReussi` (`plugin/vision-logique.mjs`), non recopiés ici. **Trois textes ajoutés restent « À valider »** (repérés par ce commentaire dans le code) : ligne à trop de colonnes, identifiant vide, plusieurs CSV de codes dans un même zip.
+  - **Mode ancien** (ancien `vision.qgz`, sans la couche-table) : l'identifiant reste affiché, aucun texte neuf ; la copie du nouveau `vision.qgz` règle cela (consigne de mise à jour ci-dessus).
+  - **Non prouvé (Samsung, QField 4.3.8)** : `get_feature` affiché à l'écran et son temps de dessin ; `saveVectorLayerAs` d'une table sans géométrie (le **repli GML sans géométrie n'est pas codé**) ; ouverture d'un CSV par `LayerUtils.loadVectorLayer` et lecture du CSV réel de 1,4 Mo ; couche-table hors de l'arbre dans QField ; casse réelle de `iidtn_frt` (l'expression compare `upper(...)`). Les tests sont des tests de logique sur un faux QField : un vert ne prouve rien sur l'appareil.
 
 ## 4. Contrôles à l'import (ADR 0004)
 
 Dans l'ordre, pour chaque couche du zip ; le premier qui échoue arrête la couche :
+
+*Ajout du 30 novembre 2026 (mission 057, plugin 0.12.0) : un `.csv` reconnu par son en-tête (`ID_NAT_FRT` et `CODE_FRT`, § 3.1) **n'est pas une couche** et ne passe par aucun des contrôles ci-dessous (ni vraisemblance, ni système de coordonnées) ; il a ses propres contrôles, tout ou rien (§ 3.6 : identifiants uniques, codes non vides, lignes complètes), dont les textes sont validés par Pascal (`TEXTES_CODES_FRT`, `plugin/vision-logique.mjs`). Un refus de la table ne fait pas échouer les couches du zip, et inversement.*
 
 1. **Shapefile incomplet** : `.prj` absent → refus « Serre EA/réf/Parcelles.shp : fichier .prj
    manquant, système de coordonnées inconnu » (le nom est le chemin complet dans le zip, voir
@@ -707,7 +724,7 @@ autres résultats (Q2 à Q4) tiennent.
    couches »), sans effet sur l'appareil. **Mission à proposer à Pascal** (seule voie lue : `addMapLayer` puis `removeMapLayer`, non
    essayée). *À trancher par Pascal.*
 10. **Couches ONF : essais restants (mission 053)** : flèches SVG du style des points, tenue d'une zone proche des plafonds (20 km, 5 000
-    objets), fond embarqué qui peut passer au-dessus du cache en mode ancien
+    objets ; *30 novembre 2026 : désormais 30 km et 15 000 objets, mission 056, non prouvé*), fond embarqué qui peut passer au-dessus du cache en mode ancien
     (§ 3.4). Résultats attendus de Pascal. *Closes le 26 novembre 2026 : `.qml` voisin du cache en mode ancien (point C du temps 4 : accepté, transitoire, sans recherche de plus, Pascal) ; affichage des couches WFS du projet (WFS retiré) ; rangement du cache dans
     un groupe (voie C4 prouvée, groupe « ONF Cache ») ; seuil des forêts du cache (toutes échelles) ; double affichage cache + WFS (sans objet).*
 11. **Annulation du cache** : le cache n'a pas de bouton d'annulation (texte non validé) ; l'écran reste figé le temps de

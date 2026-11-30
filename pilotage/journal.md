@@ -559,3 +559,5 @@
 2026-11-26 · Pascal · « fusionne la PR #69 » : bilan n° 2 et mémoire corrigée fusionnés sur main par l'orchestrateur.
 2026-11-26 · Pascal · 053 · « oui, j'ai autorisé le ménage du téléphone » : le ménage par adb du 25 novembre (ancien dossier cerf d'Imported Datasets, cinq zips d'essai de Download) était autorisé ; point ouvert du bilan n° 2 clos.
 2026-11-26 · Pascal · bilan n° 2 · question du harnais : « L'IA m'a fait gagner de la robustesse » ; à quoi le temps a été consacré : non dit. Pascal : « ouvre la PR de pilotage et fusionne ».
+2026-11-30 · Pascal · 056 · demande : cache ONF sur « 30 km autour du centre de la vue quel que soit le zoom » ; précisé : carré de 30 km de côté, plafond monté de 5 000 à 15 000 objets par couche. Lève pour ce point le gel du bilan n° 2. Fiche 056 rédigée par l'orchestrateur.
+2026-11-30 · Pascal · 057 · demande : afficher le ccod_frt sur la couche forêts de l'ONF par lien id_nat_frt → ccod_frt (Export_forets_actives.csv, 17 709 forêts) et pouvoir le mettre à jour ; décision : le CSV n'entre pas dans le dépôt public, il est posé sur le téléphone dans un zip. Fiche 057 rédigée (temps 1 : preuve avant code).

@@ -125,3 +125,23 @@ contredit la règle « un seul `vision.qgz` par appareil » (spec § 3.3) : le c
 des plafonds. **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : le `.qml` voisin en mode ancien (point C du temps 4) ; l'essai des couches WFS du projet n'a plus d'objet.
 
 **Pièces** : `docs/referentiels/brut/onf/essai-c4-2026-11-26/` (tests 1 à 6), `docs/referentiels/brut/onf/essai-temps4-2026-11-26/` (points A et B).
+
+## Amendement du 30 novembre 2026 : carré de 30 km centré sur la carte, 15 000 objets (mission 056)
+
+Ajout daté, sur décision de Pascal (30 novembre 2026) ; il corrige, sans les effacer, la décision n° 2 (« emprise visible de 20 km de côté au plus, 5 000 objets par couche »), la ligne « Anticiper » (« zone plus grande que 20 km »), la valeur sacrifiée « une seule zone de 20 km au plus » et le « reste à prouver » (« zone proche des plafonds (20 km, 5 000 objets) »).
+
+- **Décision** : le bouton du cache prend **toujours un carré de 30 km de côté centré sur le centre de la carte**, quel que soit le zoom (`screenToCoordinate` du centre de l'écran, repli centre de `visibleExtent`, reprojeté en EPSG:2154). Plus de refus « zone trop grande ». **Plafond de 15 000 objets par couche** (`MAXFEATURES` = 15 001). Plugin 0.11.0. Les forêts du cache restent visibles à toutes les échelles (le « 20 km au plus » du point 1 devient 30 km).
+- **Tranché par Pascal le 30 novembre 2026** : le texte « trop d'objets » de la fiche 056 est validé ; un carré qui déborde de la France est réduit à l'intersection avec `EMPRISE_VRAISEMBLANCE` (BBOX et registre portent l'emprise réduite), refusé « hors France » seulement si le centre est hors de l'emprise ou sur son bord.
+- **Non prouvé** : `screenToCoordinate` du centre sur le Samsung ; temps de téléchargement et mémoire à 15 000 objets par couche.
+- Références : `pilotage/missions/056-cache-onf-30-km.md`, `docs/spec.md` § 3.6.
+
+## Amendement du 30 novembre 2026 : table des codes des forêts à côté du cache (mission 057)
+
+Ajout daté, sur décision de Pascal (30 novembre 2026). **Pas d'ADR neuve** : la décision ne change ni le service, ni le cache de zone, ni le groupe « ONF Cache » ; elle ajoute **une table de correspondance voisine** dans le même dossier réservé, avec les mêmes mécanismes (chemin fixe déclaré dans `vision.qgz`, bascule par renommage, `reload()`). Elle n'efface rien de ce qui précède.
+
+- **Décision** : le code court des forêts (`CODE_FRT`) est affiché par l'étiquette `coalesce(attribute(get_feature('codes_forets','ID_NAT_FRT',upper("iidtn_frt")),'CODE_FRT'),"iidtn_frt")` de la couche « Forêts publiques (© ONF) » de `vision.qgz`. La table `codes_forets` (`ID_NAT_FRT`, `CODE_FRT`) est un GeoPackage **sans géométrie** à `vision-imports/_cache-onf/actuel/codes_forets.gpkg`, déclarée **hors de l'arbre** de la légende. Pas de jointure vectorielle.
+- **Alimentation** : un CSV de l'ONF reconnu **par son en-tête** dans un zip importé ; **jamais dans le dépôt** (données de l'ONF) ; contrôle tout ou rien ; bascule par renommage ; l'étiquette suit sans rouvrir le projet. **Indépendante du cache** : ni le cache ONF (bouton) ni « Vider le cache ONF » (mission 054) ne la touchent ; seul un import de zip la remplace. Table vide créée à l'ouverture et livrée dans le zip de première installation. Mode ancien : identifiant gardé. Plugin 0.12.0.
+- **Ce que cet amendement précise, sans rien effacer** : partout où le texte de l'ADR ou de la spec (§ 3.3, § 3.6) décrit `actuel/` comme portant les trois GeoPackage du cache (« noms fixes »), lire désormais **une quatrième entrée**, `codes_forets.gpkg`, hors registre, protégée par sa garde propre (`peutToucherCodes`) ; les gardes du cache ne la reconnaissent pas.
+- **Valeur sacrifiée** : le dépôt public ne porte pas la table (la mise à jour des codes dépend d'un zip posé sur le téléphone par JFC ou Pascal) ; l'étiquette dépend de `get_feature`, **non prouvé à l'écran sous QField 4.3.8**.
+- **Non prouvé** : `get_feature` affiché sur le Samsung ; `saveVectorLayerAs` d'une table sans géométrie (repli GML non codé) ; lecture du CSV réel de 1,4 Mo ; casse de `iidtn_frt`.
+- Références : `docs/referentiels/codes-forets-onf.md` (§§ 1-10), `docs/spec.md` § 3.1, § 3.3, § 3.6, `pilotage/missions/057-codes-forets-onf.md`.
