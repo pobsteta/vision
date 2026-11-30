@@ -1439,7 +1439,9 @@ export function demarrerProjet(ctx) {
   const reprise = reprendreBascule(ctxCache);
   const creation = creerCachesVides(ctxCache);
   // Mission 057 : table des codes des forêts, vide si elle manque (notes seulement : jamais un texte à l'agent).
-  const raisonCodes = creerCodesForetsVide(ctxCache);
+  const repriseCodes = reprendreCodesForets(ctxCache);
+  creation.notes = creation.notes.concat(repriseCodes.notes);
+  const raisonCodes = repriseCodes.bloque ? 'fichier déjà présent' : creerCodesForetsVide(ctxCache);
   const attendues = ['', 'fichier déjà présent'];
   if (attendues.indexOf(raisonCodes) < 0 && raisonCodes.indexOf('service absent') !== 0) creation.notes.push('codes des forêts : table vide non créée (' + raisonCodes + ')');
   creation.notes = reprise.notes.concat(creation.notes);
@@ -1474,6 +1476,7 @@ export function demarrerProjet(ctx) {
   }
   if (fondEmbarque === 'illisible') lignes.push(MESSAGE_FOND_ILLISIBLE);
   if (cache.manquantes.length > 0) lignes.push(TEXTES_CACHE_ONF.cacheIllisible);
+  if (repriseCodes.echec) lignes.push(TEXTES_CODES_FRT.echecLocal);
   return {
     actif: true, boutonVisible: true, visionId, rechargees, absentes, illisibles, douteuses, fondEmbarque, cache,
     message: lignes.join('\n'),
@@ -2721,7 +2724,8 @@ export const CODES_FRT = {
   champForets: 'iidtn_frt', // champ de FOR_PUBL_FR (CACHE_ONF.couches)
 };
 
-// Textes validés par Pascal le 30 novembre 2026 (§ 7 du référentiel), mot pour mot, sauf les trois marqués « à valider ».
+// Textes validés par Pascal le 30 novembre 2026 (§ 7 du référentiel), mot pour mot, y compris les trois ajoutés au temps 2 (trop de colonnes,
+// identifiant vide, plusieurs CSV de codes dans un zip : validés par Pascal le 30 novembre 2026).
 const FIN_REFUS_CODES = ' La table précédente est gardée.';
 export const TEXTES_CODES_FRT = {
   echecLocal: 'Codes des forêts ONF : enregistrement impossible.' + FIN_REFUS_CODES,
@@ -2846,11 +2850,11 @@ export function analyserCodesForets(texte, nomFichier) {
   for (let i = 1; i < e.recs.length; i++) {
     const r = e.recs[i];
     if (r.ouvert || r.champs.length < attendu) return refusCodes('ligne', 'ligne ' + r.ligne + ' incomplète (' + pluriel1(r.champs.length, 'colonne', 'colonnes') + ' au lieu de ' + attendu + ').');
-    // À valider par Pascal : trop de colonnes (texte non prévu au § 7).
+    // Trop de colonnes (texte validé par Pascal le 30 novembre 2026).
     if (r.champs.length > attendu) return refusCodes('trop', 'ligne ' + r.ligne + ' inattendue (' + pluriel1(r.champs.length, 'colonne', 'colonnes') + ' au lieu de ' + attendu + ').');
     const id = r.champs[iId].trim().toUpperCase();
     const code = r.champs[iCode].trim();
-    // À valider par Pascal : identifiant vide (texte non prévu au § 7, calqué sur « code vide »).
+    // Identifiant vide (texte validé par Pascal le 30 novembre 2026).
     if (id === '') return refusCodes('identifiant', 'ligne ' + r.ligne + ', l\'identifiant ' + CODES_FRT.colonnes[0] + ' est vide.');
     if (code === '') return refusCodes('code', 'ligne ' + r.ligne + ', le code ' + CODES_FRT.colonnes[1] + ' est vide.');
     if (vus[id] !== undefined) return refusCodes('doublon', 'l\'identifiant ' + id + ' apparaît deux fois (lignes ' + vus[id] + ' et ' + r.ligne + ').');
@@ -2955,6 +2959,8 @@ function fabriquerTableCodes(ctx, p, entrees, cible, relire) {
   let ecrit = false;
   try { ecrit = ctx.ecrireFichier(p.csv, csvCodesForets(entrees)) === true; } catch (e) { ecrit = false; }
   if (!ecrit) return { raison: 'écriture du CSV refusée', etape: 'CSV de travail' };
+  // Couches de travail (CSV, puis GeoPackage relu) : jamais libérées, comme celles du cache ONF (Qt 6.10.3 cache deleteLater à QML et destroy()
+  // refuse une couche en CppOwnership : cache-zone-qfield.md § 10) ; fuite bornée, deux couches par import, jusqu'à la fermeture de QField.
   let g = null;
   try { g = ctx.ouvrirCouche(p.csv, CODES_FRT.table, 'csv'); } catch (e) { g = null; }
   const r1 = controlerTableCodes(ctx, g, n);
@@ -3021,8 +3027,9 @@ function importerCodesForetsSuivi(ctx, echec) {
   const abandon = (raison, etape) => {
     const retour = defaire();
     if (valide) { try { ctx.recharger(couche); } catch (e) { /* contrôlé à la réouverture */ } }
-    // Retour incomplet : rien n'est effacé de ce qui porte l'ancienne table (sauvegarde comprise).
-    if (retour) nettoyer(); else effacerCodes(ctx, p.csv);
+    // Retour incomplet : rien n'est effacé de ce qui porte l'ancienne table (sauvegarde comprise), et une note de reprise est gardée
+    // (comme le cache ONF, noterReprise) : à l'ouverture suivante reprendreCodesForets remet la sauvegarde à actuel/.
+    if (retour) nettoyer(); else { effacerCodes(ctx, p.csv); noterRepriseCodes(ctx, ctx.horodatage); }
     return echec(raison + (retour ? '' : ' ; retour arrière incomplet'), etape, { chemins: p });
   };
   if (presentSur(ctx, p.actuel)) {
@@ -3041,6 +3048,48 @@ function importerCodesForetsSuivi(ctx, echec) {
   effacerCodes(ctx, p.sauvegarde);
   effacerCodes(ctx, p.csv);
   return { ok: true, message: messageCodesForetsReussi(a.nombre, date, precedente), nombre: a.nombre, precedente: precedente, raison: '', etape: 'importée', details: null };
+}
+
+// Note de reprise de la table des codes (réglages, clé du registre + '/reprise-codes') : la génération qui porte codes_forets.avant.gpkg.
+function cleRepriseCodes(visionId) {
+  return cleRegistre(visionId) + '/reprise-codes';
+}
+
+function noterRepriseCodes(ctx, horodatage) {
+  try { ctx.reglages.setValue(cleRepriseCodes(ctx.visionId), JSON.stringify({ horodatage: horodatage })); } catch (e) { /* l'échec est dit ; sans note, la table revient en la réimportant */ }
+}
+
+// À l'ouverture, AVANT toute création de table vide : reprend la sauvegarde d'une bascule dont le retour arrière a échoué (même principe que
+// reprendreBascule du cache ONF). Rend { ouverte, bloque (la sauvegarde n'a pas pu revenir : ne rien créer à actuel/), echec (à dire : texte
+// validé « enregistrement impossible »), notes }. La note est close dès que rien d'autre n'est à faire.
+function reprendreCodesForets(ctx) {
+  const r = { ouverte: false, bloque: false, echec: false, notes: [] };
+  if (!ctx || !ctx.reglages || typeof ctx.reglages.value !== 'function') return r;
+  let brut = '';
+  try { brut = ctx.reglages.value(cleRepriseCodes(ctx.visionId), ''); } catch (e) { brut = ''; }
+  if (brut === undefined || brut === null || brut === '') return r;
+  r.ouverte = true;
+  const clore = () => { try { ctx.reglages.setValue(cleRepriseCodes(ctx.visionId), ''); } catch (e) { /* sans effet */ } };
+  let m = null;
+  try { m = JSON.parse(String(brut)); } catch (e) { m = null; }
+  if (!m || !MOTIF_HORODATAGE.test(String(m.horodatage)) || typeof ctx.renommer !== 'function' || typeof ctx.existe !== 'function') {
+    r.notes.push('codes des forêts, reprise : note illisible ou services absents');
+    clore();
+    return r;
+  }
+  const p = codesForetsChemins(ctx.dossierProjet, m.horodatage);
+  if (p === null) { r.notes.push('codes des forêts, reprise : chemins'); clore(); return r; }
+  if (presentSur(ctx, p.actuel)) { r.notes.push('codes des forêts, reprise : actuel présent' + (presentSur(ctx, p.sauvegarde) ? ' ET sauvegarde présente (' + p.sauvegarde + ')' : '')); clore(); return r; }
+  if (!presentSur(ctx, p.sauvegarde)) { r.notes.push('codes des forêts, reprise : ni actuel ni sauvegarde'); clore(); return r; }
+  if (renommerCodes(ctx, p.sauvegarde, p.actuel)) {
+    r.notes.push('codes des forêts, reprise : sauvegarde remise à actuel/ (la couche du projet la lit à la réouverture)');
+    clore();
+  } else {
+    r.notes.push('codes des forêts, reprise : renommage de la sauvegarde refusé');
+    r.bloque = true;
+    r.echec = true;
+  }
+  return r;
 }
 
 // À toute ouverture d'un projet Vision (§ 14.3 du référentiel du cache) : crée la table VIDE absente, à son chemin fixe, pour que le nouveau
@@ -3092,7 +3141,7 @@ function csvDeCodesDuZip(ctx) {
 // Traite la table des codes d'un zip : rend le résultat de importerCodesForets (ou un refus « plusieurs fichiers »).
 function traiterCodesDuZip(ctx, trouves) {
   if (trouves.fichiers.length > 1) {
-    // À valider par Pascal : plusieurs CSV de codes dans un même zip (texte non prévu au § 7).
+    // Plusieurs CSV de codes dans un même zip (texte validé par Pascal le 30 novembre 2026).
     const liste = trouves.fichiers.map((x) => '« ' + nomCsvCodes(x.entree) + ' »').join(', ');
     return { ok: false, message: 'Codes des forêts ONF : plusieurs fichiers de codes dans le zip (' + liste + ').' + FIN_REFUS_CODES, nombre: 0, precedente: 0, raison: 'plusieurs', etape: 'zip', details: null };
   }

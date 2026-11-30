@@ -186,7 +186,7 @@ test('confirmation : refermée seule au bout de 15 secondes (constante)', () => 
   assert.equal(L.VIDER_CONFIRMATION_DELAI_MS, 15000);
 });
 
-test('version du plugin : 0.10.0 (mission 054), constante et metadata.txt', () => {
+test('version du plugin : 0.12.0 (mission 054), constante et metadata.txt', () => {
   assert.equal(L.VERSION, '0.12.0');
   assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0\s*$/m);
 });

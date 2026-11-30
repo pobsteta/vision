@@ -7,7 +7,7 @@
 
 ## 0. Les données et ce qu'elles imposent
 
-- CSV `ID_NAT_FRT;CODE_FRT;LIBELLE_STRICT;LIBELLE_USAGE;REGIME`, UTF-8 **avec BOM**, CRLF, `;`, 17 709 lignes, `CODE_FRT` pouvant contenir `&` (`MASDOR&A`) (fiche). **Le champ du service est `iidtn_frt`, en minuscules** (`plugin/vision-logique.mjs` l. 1564) ; la clé du CSV est `ID_NAT_FRT` en majuscules. La **casse des valeurs** (`F01101I` côté service ?) n'est pas lue dans le dépôt : **non prouvé**. Les deux voies de comparaison ci-dessous comparent des chaînes **exactement** (voir 1.2 et 3.2) : la clé du côté forêts doit donc passer par `upper(...)`.
+- CSV `ID_NAT_FRT;CODE_FRT;LIBELLE_STRICT;LIBELLE_USAGE;REGIME`, UTF-8 **avec BOM**, CRLF, `;`, 17 709 lignes, `CODE_FRT` pouvant contenir `&` (`ESSAI&B`) (fiche). **Le champ du service est `iidtn_frt`, en minuscules** (`plugin/vision-logique.mjs` l. 1564) ; la clé du CSV est `ID_NAT_FRT` en majuscules. La **casse des valeurs** (`F99999Z` côté service ?) n'est pas lue dans le dépôt : **non prouvé**. Les deux voies de comparaison ci-dessous comparent des chaînes **exactement** (voir 1.2 et 3.2) : la clé du côté forêts doit donc passer par `upper(...)`.
 - Le style actuel étiquette déjà par une **expression** (`isExpression="1"`, `plugin/styles/RDF_FRT.qml` l. 229) dont le texte est le nom de champ ; `plugin/empaqueter.mjs` l. 110 le remplace par `iidtn_frt`. Étiquettes visibles seulement à 1:50 000 et plus fin (`scaleMin="50000"`, `scaleVisibility="1"`, même fichier) : peu de forêts à l'écran quand l'étiquette est calculée.
 - Lire un texte dans un zip du projet existe déjà : `Vision.qml` l. 148-155 (`FileUtils.readFileContent("/vsizip/…")`), écrire un fichier l. 165-170, réécrire une couche en GeoPackage l. 158-163 (`LayerUtils.saveVectorLayerAs`, `QF src/core/utils/qflayerutils.cpp` l. 675-731 : nom de table = nom du fichier, `CreateOrOverwriteFile`, **sans** contrôle de chemin). Bascule par `renameFile` et `reload()` : `cache-zone-qfield.md` §§ 14.1-14.2 (prouvé sur le Samsung, § 15 bis).
 
@@ -101,7 +101,7 @@ Montage proposé pour le temps 2 :
 - Couche-table sans géométrie dans `vision.qgz` : visible ou non dans la légende de QField ; page « Unable to load some layers » absente tant que le fichier existe (même mécanisme que § 14.3, prouvé pour le cache).
 - Rien sur la version de GDAL de QField 4.3.8.
 
-## 7. Textes proposés (à valider par Pascal mot pour mot ; aucun n'est affiché avant)
+## 7. Textes (validés par Pascal le 30 novembre 2026, mot pour mot)
 
 Réussite (date = date de l'import : le CSV ne porte pas de date) :
 - Première table : « Codes des forêts ONF : 17 709 forêts (table du 30/11/2026). »
@@ -112,8 +112,12 @@ CSV illisible ou incomplet (rien n'est changé ; la table précédente est gard�
 - Fichier vide ou sans forêt : « Codes des forêts ONF : « Export.csv » ne contient aucune forêt. La table précédente est gardée. »
 - Ligne tronquée : « Codes des forêts ONF : ligne 12 incomplète (3 colonnes au lieu de 5). La table précédente est gardée. »
 - Code vide : « Codes des forêts ONF : ligne 12, le code CODE_FRT est vide. La table précédente est gardée. »
-- Identifiant en double : « Codes des forêts ONF : l'identifiant F01101I apparaît deux fois (lignes 12 et 40). La table précédente est gardée. »
+- Identifiant en double : « Codes des forêts ONF : l'identifiant F99999Z apparaît deux fois (lignes 12 et 40). La table précédente est gardée. »
 - Écriture impossible : « Codes des forêts ONF : enregistrement impossible. La table précédente est gardée. »
+- Trop de colonnes (texte ajouté au temps 2, validé par Pascal le 30 novembre 2026) : « Codes des forêts ONF : ligne 12 inattendue (7 colonnes au lieu de 5). La table précédente est gardée. »
+- Identifiant vide (idem) : « Codes des forêts ONF : ligne 12, l'identifiant ID_NAT_FRT est vide. La table précédente est gardée. »
+- Plusieurs CSV de codes dans un zip (idem) : « Codes des forêts ONF : plusieurs fichiers de codes dans le zip (« a.csv », « b.csv »). La table précédente est gardée. »
+- Retour arrière incomplet, à l'ouverture suivante si la sauvegarde ne peut toujours pas revenir : le texte « enregistrement impossible » ci-dessus (déjà validé, aucun texte neuf) ; si elle revient, aucun texte. Note de reprise : réglages, clé du registre + `/reprise-codes`.
 
 (Un seul motif est dit : le premier trouvé ; au plus un numéro de ligne.)
 

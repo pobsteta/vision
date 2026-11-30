@@ -31,7 +31,7 @@ Tout autre fichier est ignoré sans message (`.qmd`, `__MACOSX`, fichiers `._*`)
 - Le plugin le reconnaît **à sa première ligne**, qui doit contenir les colonnes `ID_NAT_FRT` et `CODE_FRT` (casse libre, autres colonnes admises), **pas à son nom** : `Export_forets_actives.csv` ou un autre nom, peu importe. Tout autre `.csv` est ignoré sans message ; un `.csv` qui n'a qu'une des deux colonnes est refusé (« la colonne … manque »).
 - **Un seul CSV de codes par zip** (sinon refus, et la table précédente est gardée).
 - Chaque forêt doit avoir un identifiant et un code, sans doublon d'identifiant. Au moindre défaut, **rien n'est changé** : le message dit la ligne, et la table précédente est gardée (ou, s'il n'y en a pas, les forêts gardent leur identifiant).
-- Importe le zip **sans réseau**, comme les autres : le message « Codes des forêts ONF : … forêts (table du JJ/MM/AAAA). » dit que c'est fait ; les étiquettes changent sans rouvrir le projet. Marche à suivre complète : [README](../README.md) § 3, « Mettre à jour les codes des forêts ».
+- Importe le zip **sans réseau**, comme les autres : le message « Codes des forêts ONF : … forêts (table du JJ/MM/AAAA). » dit que c'est fait ; les étiquettes changent sans rouvrir le projet. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors. Marche à suivre complète : [README](../README.md) § 3, « Mettre à jour les codes des forêts ».
 - **Ce fichier est une donnée de l'ONF : ne le dépose jamais dans le dépôt Vision**, il voyage dans un zip.
 
 ### Shapefile : tous les fichiers, même dossier, même nom

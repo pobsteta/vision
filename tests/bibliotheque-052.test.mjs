@@ -263,7 +263,7 @@ test('Vision.qml importe la bibliothèque et la passe à importerZip ; elle ne l
   assert.ok(!/plugin\/styles|resolvedUrl\("styles/.test(qml));
 });
 
-test('version 0.10.0 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
+test('version 0.12.0 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
   assert.equal(L.VERSION, '0.12.0');
   assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
   const wf = lire('.github/workflows/release-plugin.yml');
