@@ -2824,8 +2824,14 @@ function enteteCsv(texte) {
 // Un fichier .csv d'un zip est-il la table des forêts de l'ONF ? Reconnu par son en-tête (sans casse, BOM tolérés), pas par son nom :
 // 'table' (ID_NAT_FRT et CODE_FRT), 'incomplet' (l'une des deux seulement : refus clair), sinon null (un autre CSV, ignoré).
 export function reconnaitreCodesForets(texte) {
+  // Première ligne seulement (le fichier n'est pas analysé en entier : tout .csv d'un zip passe ici) : BOM et lignes vides en tête tolérés ;
+  // un en-tête dont un guillemet reste ouvert sur la première ligne n'est pas reconnu (null).
   let e = null;
-  try { e = enteteCsv(texte); } catch (x) { e = null; }
+  try {
+    const t = sansBom(texte).replace(/^[\r\n]+/, '');
+    const fin = t.search(/[\r\n]/);
+    e = enteteCsv(fin < 0 ? t : t.substring(0, fin));
+  } catch (x) { e = null; }
   if (e === null) return null;
   const id = e.noms.indexOf(CODES_FRT.colonnes[0]) >= 0;
   const code = e.noms.indexOf(CODES_FRT.colonnes[1]) >= 0;
