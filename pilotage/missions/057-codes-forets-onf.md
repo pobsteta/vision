@@ -14,8 +14,8 @@ avec un nouveau CSV remplace l'ancienne table.
 ## Données (lues par l'orchestrateur, aucune copie dans le dépôt)
 
 - `Export_forets_actives.csv` : UTF-8 **avec BOM**, fins de ligne **CRLF**, séparateur `;`, 17 709 lignes + en-tête
-  `ID_NAT_FRT;CODE_FRT;LIBELLE_STRICT;LIBELLE_USAGE;REGIME`. `ID_NAT_FRT` unique (ex. `F01101I`), `CODE_FRT` jamais vide, peut contenir `&`
-  (ex. `MASDOR&A`). Régimes : AS, DO, PR.
+  `ID_NAT_FRT;CODE_FRT;LIBELLE_STRICT;LIBELLE_USAGE;REGIME`. `ID_NAT_FRT` unique (ex. inventé `F99999Z`), `CODE_FRT` jamais vide, peut contenir `&`
+  (ex. inventé `ESSAI&B`). Régimes : AS, DO, PR.
 - La couche `FOR_PUBL_FR` du cache porte `iidtn_frt` (même forme que `ID_NAT_FRT`, à vérifier sans casse) ; le style d'origine `RDF_FRT.qml`
   étiquetait `CCOD_FRT`, champ absent du service (spec § 3.6, `docs/referentiels/onf-wfs.md`).
 - **Aucune donnée réelle dans le dépôt** : les tests utilisent un petit CSV inventé (même forme : BOM, CRLF, `&`).
