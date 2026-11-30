@@ -297,7 +297,7 @@ test('Vision.qml : libererCouche (deleteLater) est passé à importerZip et à d
 });
 
 test('version 0.10.0 (constante, metadata.txt) et préversion : branche de la mission 050', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(readFileSync(resolve(RACINE, 'plugin/metadata.txt'), 'utf8'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(readFileSync(resolve(RACINE, 'plugin/metadata.txt'), 'utf8'), /^version=0\.12\.0$/m);
   assert.match(readFileSync(resolve(RACINE, '.github/workflows/release-plugin.yml'), 'utf8'), /'mission\/050-vision'/);
 });

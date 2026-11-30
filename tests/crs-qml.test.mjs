@@ -106,7 +106,7 @@ test('forme : vision-logique.mjs sans ?., ?? ni import', () => {
   assert.doesNotMatch(code, /\?\./); assert.doesNotMatch(code, /\?\?/); assert.doesNotMatch(code, /^\s*import\s/m);
 });
 test('version et préversion : 0.10.0, branche de la mission dans release-plugin.yml', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('metadata.txt'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('metadata.txt'), /^version=0\.12\.0$/m);
   assert.match(readFileSync(resolve(PLUGIN, '../.github/workflows/release-plugin.yml'), 'utf8'), /'mission\/050-vision'/);
 });

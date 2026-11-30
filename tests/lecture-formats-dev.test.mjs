@@ -381,7 +381,7 @@ test('Vision.qml : aucune lecture de featureCount, isEmpty ni isValid() appelé 
 // ============================================================================ version
 
 test('version et préversion : 0.10.0, branche de la mission 050 dans release-plugin.yml', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
   assert.match(lire('.github/workflows/release-plugin.yml'), /'mission\/050-vision'/);
 });

@@ -194,7 +194,7 @@ test('retours « vides » (projet non Vision) portent aussi ecartees: []', () =>
 });
 
 test('version 0.10.0 et préversion : branche de la mission 050 dans release-plugin.yml', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(readFileSync(resolve(RACINE, 'plugin/metadata.txt'), 'utf8'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(readFileSync(resolve(RACINE, 'plugin/metadata.txt'), 'utf8'), /^version=0\.12\.0$/m);
   assert.match(readFileSync(resolve(RACINE, '.github/workflows/release-plugin.yml'), 'utf8'), /'mission\/050-vision'/);
 });

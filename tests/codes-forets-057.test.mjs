@@ -219,7 +219,7 @@ function faux({ panne = {}, table = null, projet = 'valide' } = {}) {
   const journal = [];
   if (table !== null) disque.set(ACTUEL, { n: table, champs: ['ID_NAT_FRT', 'CODE_FRT'] });
   const couche = projet === 'absente' ? null : {
-    isValid: projet === 'valide' && table !== null, n: table || 0, rechargements: 0, fichier: ACTUEL,
+    isValid: projet === 'valide' && table !== null, n: table || 0, rechargements: 0, fichier: ACTUEL, fields: { names: ['fid', 'ID_NAT_FRT', 'CODE_FRT'] },
     reload() {
       this.rechargements++;
       if (!this.isValid) return;
@@ -364,7 +364,7 @@ test('bascule : premier renommage refusé (actuel mis de côté) : rien n\'a cha
 });
 
 test('bascule : second renommage refusé : renommage inverse, l\'ancienne table est remise à actuel/', () => {
-  const f = faux({ table: 3, panne: { renommerRate: [ACTUEL] } });
+  const f = faux({ table: 3 });
   // le refus ne vise que le renommage « nouveau -> actuel » : le retour (sauvegarde -> actuel) est aussi vers actuel, on le laisse passer après le premier refus
   let refuse = true;
   const rn = f.ctx.renommer;

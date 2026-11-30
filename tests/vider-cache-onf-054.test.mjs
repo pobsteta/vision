@@ -187,8 +187,8 @@ test('confirmation : refermée seule au bout de 15 secondes (constante)', () => 
 });
 
 test('version du plugin : 0.10.0 (mission 054), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.10\.0\s*$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0\s*$/m);
 });
 
 test('bouton visible seulement quand un cache ONF est inscrit au registre (jamais pour les seuls zips, un cache incomplet ou un registre vide)', () => {

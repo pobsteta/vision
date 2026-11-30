@@ -134,7 +134,7 @@ test('Vision.qml : chargeur du fond (loadRasterLayer, marque, libération si inv
 });
 
 test('version 0.10.0 (constante, metadata.txt) et préversion : branche de la mission 050', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
   assert.match(lire('.github/workflows/release-plugin.yml'), /'mission\/050-vision'/);
 });

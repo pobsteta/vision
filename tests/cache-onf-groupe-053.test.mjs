@@ -431,7 +431,7 @@ test('ouverture, fichiers présents : rien à charger (QGIS lit le projet), aucu
   assert.equal(r.message, '');
   assert.equal(f.registre().length, 3);
   sansSurprise(f);
-  assert.ok(!f.journal.some((x) => /^(écrit|renommé|réécrit|effacé)/.test(x)), 'rien n\'est touché');
+  assert.ok(!f.journal.filter((x) => !/codes_forets/.test(x)).some((x) => /^(écrit|renommé|réécrit|effacé)/.test(x)), 'rien n\'est touché (hors la table des codes des forêts, mission 057, créée si elle manque)');
 });
 
 test('ouverture, fichiers manquants (appareil déjà en service) : créés par la voie prouvée (GML vide + .gfs, saveVectorLayerAs) à actuel/, jamais écrasés', () => {
@@ -582,7 +582,7 @@ test('I2 (reprise, simple) : actuel absent + sauvegarde présente : reprise par 
   f.ctx.reglages.setValue(L.cleRegistre(ID), '[]');
   const { r } = rouvrir(f);
   for (const c of CODES) assert.equal(f.disque.get(`${ACTUEL}/${c}.gpkg`).n, { FOR_PUBL_FR: 2, PARC_PUBL_FR: 7, PRS_FR: 0 }[c], c);
-  assert.ok(!f.journal.some((x) => /^(écrit|réécrit)/.test(x)), 'aucun fichier vide créé à la place');
+  assert.ok(!f.journal.filter((x) => !/codes_forets/.test(x)).some((x) => /^(écrit|réécrit)/.test(x)), 'aucun fichier vide créé à la place (hors la table des codes des forêts, mission 057)');
   assert.deepEqual(JSON.parse(f.ctx.reglages.value(L.cleRegistre(ID), '')).map((e) => e.chemin), CODES.map((c) => `actuel/${c}.gpkg`));
   assert.equal(f.ctx.reglages.value(L.cleRegistre(ID) + '/reprise', 'x'), '', 'reprise terminée');
   assert.ok(r.message.includes(L.TEXTES_CACHE_ONF.cacheIllisible), 'les couches du projet sont invalides jusqu\'à la réouverture : dit');
@@ -668,8 +668,8 @@ test('Panneau.qml : un seul bouton de cache, plus de bouton d\'essai ni de texte
 });
 
 test('version du plugin : 0.10.0 (mission 014)', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /version=0\.10\.0/);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('plugin/metadata.txt'), /version=0\.12\.0/);
 });
 
 test('plugin/PLAN.md § 5 : bascule par renommage, couches du projet et GeoPackage vide, avec ce qui est prouvé et ce qui ne l\'est pas', () => {

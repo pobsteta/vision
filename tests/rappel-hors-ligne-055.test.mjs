@@ -89,6 +89,6 @@ test('panneau : ligne permanente sous le bouton du cache, ligne conditionnelle, 
 });
 
 test('version du plugin : 0.10.0 (mission 014, après la 055), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.10.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.10\.0$/m);
+  assert.equal(L.VERSION, '0.12.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
 });

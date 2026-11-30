@@ -433,6 +433,11 @@ Item {
       effacerFichier: effacerFichier,
       existe: function (chemin) { return FileUtils.fileExists(chemin); },
       ouvrirCouche: ouvrirCouche,
+      // Mission 057 : table des codes des forêts (CSV de l'ONF dans le zip) : mêmes services que la bascule du cache ONF (servicesCache).
+      creerIterateur: function (l) { return LayerUtils.createFeatureIterator(l); },
+      renommer: function (de, vers) { return !!platformUtilities.renameFile(de, vers, true); },
+      recharger: function (l) { l.reload(); l.triggerRepaint(); },
+      coucheCodes: coucheDesCodes,
       libererCouche: libererCouche,
       coucheDuProjet: coucheDuProjet,
       tablesGpkg: tablesGpkg,
@@ -521,6 +526,22 @@ Item {
       // Repli (lecture des propriétés d'une couche CHARGÉE PAR LE PROJET non prouvée sur l'appareil) : l'identifiant que vision.qgz
       // donne à la couche du groupe, « ONF_Cache_<couche>_<empreinte> » (outils/projet-modele.mjs, idCache).
       if (String(l.id).indexOf("ONF_Cache_" + nomCouche + "_") === 0) return l;
+    }
+    return null;
+  }
+
+  // Mission 057 (docs/referentiels/codes-forets-onf.md § 6) : la couche-table « codes_forets » du projet (vision.qgz, hors de l'arbre), trouvée par sa
+  // marque vision/codes=forets ; repli (lecture des propriétés d'une couche chargée par le projet non prouvée sur l'appareil) : l'identifiant que
+  // vision.qgz lui donne, « Codes_codes_forets_<empreinte> » (outils/projet-modele.mjs, idCodes). Valide ou non : la logique juge. null si le projet
+  // n'en porte pas (ancien vision.qgz). Le plugin ne l'ajoute ni ne la retire jamais de la carte (bascule : renommer, recharger).
+  function coucheDesCodes() {
+    if (!qgisProject) return null;
+    const couches = ProjectUtils.mapLayers(qgisProject);
+    for (const id in couches) {
+      const l = couches[id];
+      if (!l || typeof l.customProperty !== "function") continue;
+      if (String(l.customProperty("vision/codes", "")) === "forets") return l;
+      if (String(l.id).indexOf("Codes_codes_forets_") === 0) return l;
     }
     return null;
   }
@@ -736,6 +757,7 @@ Item {
       vraisemblance: Controles.EMPRISE_VRAISEMBLANCE,
       maintenant: function () { return new Date(); },
       coucheDuGroupe: coucheDuGroupe,
+      coucheCodes: coucheDesCodes,
       renommer: function (de, vers) { return !!platformUtilities.renameFile(de, vers, true); },
       recharger: function (l) { l.reload(); l.triggerRepaint(); },
       retirerCacheDeLaCarte: retirerCacheDeLaCarte,
