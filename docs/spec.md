@@ -286,6 +286,7 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
 - **GeoPackage vides** : `projet-vision.zip` (première installation) en contient trois, vides, aux champs réels du service ; la mise à jour
   (`projet-vision-mise-a-jour.zip`) reste `vision.qgz` seul (garde-fou testé). Le plugin crée ceux qui manquent à l'ouverture de tout projet Vision.
 - **Cache de zone** : bouton du panneau « Mettre en cache les couches ONF de cette zone ».
+  - *Amendement du 30 novembre 2026 (mission 056, plugin 0.11.0, décision de Pascal) : la zone n'est plus l'emprise visible mais **un carré de 30 km de côté centré sur le centre de la carte, quel que soit le zoom** (`screenToCoordinate` du centre de l'écran, repli centre de `visibleExtent`, reprojeté en EPSG:2154) ; plus de refus « zone trop grande » (`coteMax` et `zoneTropGrande` retirés) ; plafond **15 000 objets par couche** (`MAXFEATURES` = 15 001), contrôle de complétude inchangé (≤ 15 000). Les lignes ci-dessous (« quatre coins », 20 km, 5 000) sont l'état du 25 novembre 2026. **À trancher par Pascal** : le texte « trop d'objets » (proposé : « Trop d'objets dans cette zone (plus de 15 000 parcelles) : le cache ONF n'est pas mis à jour, l'ancien est gardé. ») ; le débord de frontière (règle actuelle : refus « hors France », trompeur près de Dunkerque ou d'Ouessant, car `EMPRISE_VRAISEMBLANCE.ymax` = 7 120 480). **Non prouvé** : `screenToCoordinate` du centre sur le Samsung ; temps et mémoire à 15 000 objets.*
   - **Zone** : l'emprise visible de la carte (quatre coins, carte tournée comprise), reprojetée en EPSG:2154. **Plafonds (Pascal, 25 novembre 2026)** :
     **20 km de côté au plus** (`coteMax`) et **5 000 objets par couche au plus** (`objetsMax`) ; au-delà, refus avec demande de zoomer, jamais de zone
     rognée. Une emprise hors de France métropolitaine ou illisible est refusée.
@@ -348,7 +349,7 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
   le cache de l'un remplace celui de l'autre. C'est contraire à la règle « un seul `vision.qgz` par appareil » (§ 3.3) : la règle est tenue par
   consigne, rien dans le code ne l'impose. Voir § 11 n° 12.
 - **Non prouvé à ce jour** : les flèches SVG (`arrows/Arrow_01.svg`) du style des points ; la tenue d'une zone proche des plafonds (20 km, 5 000
-  objets). **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : styles du cache absents en mode ancien (point C du temps 4). Voir § 11 n° 10.
+  objets ; *30 novembre 2026 : plafonds remplacés par 30 km et 15 000 objets, mission 056 : temps et mémoire à 15 000 objets non prouvés*). **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : styles du cache absents en mode ancien (point C du temps 4). Voir § 11 n° 10.
 
 ## 4. Contrôles à l'import (ADR 0004)
 
@@ -707,7 +708,7 @@ autres résultats (Q2 à Q4) tiennent.
    couches »), sans effet sur l'appareil. **Mission à proposer à Pascal** (seule voie lue : `addMapLayer` puis `removeMapLayer`, non
    essayée). *À trancher par Pascal.*
 10. **Couches ONF : essais restants (mission 053)** : flèches SVG du style des points, tenue d'une zone proche des plafonds (20 km, 5 000
-    objets), fond embarqué qui peut passer au-dessus du cache en mode ancien
+    objets ; *30 novembre 2026 : désormais 30 km et 15 000 objets, mission 056, non prouvé*), fond embarqué qui peut passer au-dessus du cache en mode ancien
     (§ 3.4). Résultats attendus de Pascal. *Closes le 26 novembre 2026 : `.qml` voisin du cache en mode ancien (point C du temps 4 : accepté, transitoire, sans recherche de plus, Pascal) ; affichage des couches WFS du projet (WFS retiré) ; rangement du cache dans
     un groupe (voie C4 prouvée, groupe « ONF Cache ») ; seuil des forêts du cache (toutes échelles) ; double affichage cache + WFS (sans objet).*
 11. **Annulation du cache** : le cache n'a pas de bouton d'annulation (texte non validé) ; l'écran reste figé le temps de

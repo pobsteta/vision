@@ -103,7 +103,7 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.10.0 (sur `main`) fait ce qui suit. Pas plus.
+Le plugin 0.11.0 (sur `main`) fait ce qui suit. *(Texte posé avec la mission 056 : à relire à la fusion de sa PR ; la 0.10.0 reste la version de `main` jusque-là.)* Pas plus.
 
 ### Ce que le plugin lit aujourd'hui
 
@@ -174,7 +174,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 
 - **Prépare ta zone avant de partir.** Avec réseau, cadre ta zone du jour, touche le bouton Vision, puis **« Mettre en cache les couches ONF de cette zone »**. Le plugin enregistre sur le téléphone les trois couches de cette zone ; elles s'affichent dans le groupe « ONF Cache » et reviennent à chaque ouverture du projet, même en mode avion. Le panneau affiche « Cache ONF du JJ/MM/AAAA : … » (les nombres d'objets). Tant que le cache n'est pas fait, le groupe est vide.
 - **Zoom** : les parcelles et les points de secours n'apparaissent qu'en zoomant (en deçà du 1:50 000) ; les forêts sont visibles à toutes les échelles.
-- **Une zone de 20 km de côté au plus** (et 5 000 objets par couche au plus) : au-delà, le plugin refuse et demande de zoomer.
+- **Un carré de 30 km de côté, centré sur le centre de la carte, quel que soit le zoom** (plugin 0.11.0, décision de Pascal du 30 novembre 2026, mission 056) : plus besoin de choisir le zoom, plus de refus « zone trop grande ». **15 000 objets par couche au plus** ; au-delà, le plugin refuse et garde l'ancien cache (texte du refus : proposé, à valider par Pascal). Une zone hors de France métropolitaine est refusée, y compris un carré qui déborde de la frontière ou du littoral (règle à confirmer par Pascal). **Non prouvé** : le centre de la carte sur le Samsung ; le temps et la mémoire à 15 000 objets. Détail : [spec § 3.6](docs/spec.md).
 - **Une seule zone à la fois** : un nouveau cache remplace l'ancien, mais seulement s'il réussit en entier ; sinon l'ancien est gardé et un message le dit. Si le message est « Cache ONF prêt : fermez puis rouvrez le projet pour l'afficher. », ferme puis rouvre le projet.
 - **Vider le cache** (plugin 0.10.0, mission 054, 26 novembre 2026) : bouton Vision, puis **« Vider le cache ONF »** (visible seulement quand un cache existe), puis **« Oui, vider »** (la question se referme seule après 15 secondes). Les trois couches restent dans la légende, vides ; les zips importés et la saisie ne sont pas touchés ; il faudra du réseau pour refaire un cache. Détail : [spec § 3.6](docs/spec.md).
 - **Ces couches sont en lecture seule.** Un zip nommé `_cache-onf.zip` est refusé : nom réservé par Vision.

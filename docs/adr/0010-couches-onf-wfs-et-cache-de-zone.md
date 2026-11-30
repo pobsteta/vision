@@ -125,3 +125,12 @@ contredit la règle « un seul `vision.qgz` par appareil » (spec § 3.3) : le c
 des plafonds. **Limite acceptée, non diagnostiquée, aucun essai attendu** (Pascal, 26 novembre 2026) : le `.qml` voisin en mode ancien (point C du temps 4) ; l'essai des couches WFS du projet n'a plus d'objet.
 
 **Pièces** : `docs/referentiels/brut/onf/essai-c4-2026-11-26/` (tests 1 à 6), `docs/referentiels/brut/onf/essai-temps4-2026-11-26/` (points A et B).
+
+## Amendement du 30 novembre 2026 : carré de 30 km centré sur la carte, 15 000 objets (mission 056)
+
+Ajout daté, sur décision de Pascal (30 novembre 2026) ; il corrige, sans les effacer, la décision n° 2 (« emprise visible de 20 km de côté au plus, 5 000 objets par couche »), la ligne « Anticiper » (« zone plus grande que 20 km »), la valeur sacrifiée « une seule zone de 20 km au plus » et le « reste à prouver » (« zone proche des plafonds (20 km, 5 000 objets) »).
+
+- **Décision** : le bouton du cache prend **toujours un carré de 30 km de côté centré sur le centre de la carte**, quel que soit le zoom (`screenToCoordinate` du centre de l'écran, repli centre de `visibleExtent`, reprojeté en EPSG:2154). Plus de refus « zone trop grande ». **Plafond de 15 000 objets par couche** (`MAXFEATURES` = 15 001). Plugin 0.11.0. Les forêts du cache restent visibles à toutes les échelles (le « 20 km au plus » du point 1 devient 30 km).
+- **Encore à trancher par Pascal** : le texte « trop d'objets » (proposé dans la fiche 056) ; le débord de frontière (règle actuelle : refus « hors France », trompeur près de Dunkerque ou d'Ouessant, car `EMPRISE_VRAISEMBLANCE.ymax` = 7 120 480).
+- **Non prouvé** : `screenToCoordinate` du centre sur le Samsung ; temps de téléchargement et mémoire à 15 000 objets par couche.
+- Références : `pilotage/missions/056-cache-onf-30-km.md`, `docs/spec.md` § 3.6.
