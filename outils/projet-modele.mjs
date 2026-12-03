@@ -122,13 +122,13 @@ function maplayer(f) {
 // plugin (GetFeature lui-même, sans passer par le projet), est la seule source ONF du projet. Aucune couche WFS ici (garde de test).
 export const GROUPE_ONF_CACHE = CACHE_ONF.groupe;
 export const ATTRIBUTION_ONF = '© ONF';
-// Du dessus au dessous : les points au-dessus des parcelles, elles-mêmes au-dessus des forêts. Emprises : mesure n° 1 (EPSG:2154, ordre x puis y).
+// Du dessus au dessous : les points au-dessus des forêts, elles-mêmes au-dessus des parcelles (Pascal, 3 décembre 2026, mission 058). Emprises : mesure n° 1 (EPSG:2154, ordre x puis y).
 // Seuils : parcelles et points en deçà du 1:50 000 (posé dans le style adapté) ; forêts visibles à toutes les échelles (Pascal, 26 novembre 2026) ;
 // toutes cochées.
 export const COUCHES_ONF = [
   { couche: 'PRS_FR', nom: 'Points de secours (© ONF)', geometrie: 'Point', emprise: [140481.019, 6092810.07075, 1225571.643, 7083465], visible: true },
-  { couche: 'PARC_PUBL_FR', nom: 'Parcelles forestières (© ONF)', geometrie: 'Polygon', emprise: [126014.2, 6137906.3, 1206122.9, 7085843.4], visible: true },
   { couche: 'FOR_PUBL_FR', nom: 'Forêts publiques (© ONF)', geometrie: 'Polygon', emprise: [126014.2, 6061982.5, 1239155.4, 7085843.4], visible: true },
+  { couche: 'PARC_PUBL_FR', nom: 'Parcelles forestières (© ONF)', geometrie: 'Polygon', emprise: [126014.2, 6137906.3, 1206122.9, 7085843.4], visible: true },
 ];
 const idCache = (c) => idCouche({ nom: 'ONF Cache ' + c.couche });
 
