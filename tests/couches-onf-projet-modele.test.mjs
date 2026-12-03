@@ -25,7 +25,7 @@ test('arbre : « ONF Cache » seul groupe ONF, coché et déplié, entre « Sais
   assert.equal(GROUPE_ONF_CACHE, 'ONF Cache');
   const arbre = QGS.match(/<layer-tree-group>([\s\S]*?)<\/layer-tree-group>\s*<snapping/)[1];
   const ordre = [...arbre.matchAll(/<layer-tree-(?:group name="([^"]*)"|layer id="[^"]*" name="([^"]*)")/g)].map((m) => m[1] ?? m[2]);
-  assert.deepEqual(ordre.slice(0, 5), ['Saisie terrain', 'ONF Cache', 'Points de secours (© ONF)', 'Parcelles forestières (© ONF)', 'Forêts publiques (© ONF)']);
+  assert.deepEqual(ordre.slice(0, 5), ['Saisie terrain', 'ONF Cache', 'Points de secours (© ONF)', 'Forêts publiques (© ONF)', 'Parcelles forestières (© ONF)']);
   assert.equal(ordre[5], 'Fonds de carte');
   assert.ok(!ordre.includes('ONF') && !ordre.includes('ONF WFS'), 'plus de groupe WFS');
   const g = arbre.match(/<layer-tree-group name="ONF Cache" ([^>]*)>([\s\S]*?)<\/layer-tree-group>/);
@@ -59,10 +59,10 @@ test('noms exacts : ceux du cache du plugin (Pascal, 25 novembre 2026), une seul
   assert.doesNotMatch(QGS, /en ligne/);
 });
 
-test('ordre de rendu et ordre personnalisé : Saisie, ONF Cache (points, parcelles, forêts), puis les fonds', () => {
+test('ordre de rendu et ordre personnalisé : Saisie, ONF Cache (points, forêts, parcelles), puis les fonds', () => {
   const ordre = [...QGS.match(/<layerorder>([\s\S]*?)<\/layerorder>/)[1].matchAll(/<layer id="([^"]*)"/g)].map((m) => m[1]);
   const noms = ordre.map((id) => QGS.match(new RegExp(`<id>${id}</id>[\\s\\S]*?<layername>([^<]*)</layername>`))[1]);
-  assert.deepEqual(noms.slice(0, 4), ['Saisie terrain', NOMS.PRS_FR, NOMS.PARC_PUBL_FR, NOMS.FOR_PUBL_FR]);
+  assert.deepEqual(noms.slice(0, 4), ['Saisie terrain', NOMS.PRS_FR, NOMS.FOR_PUBL_FR, NOMS.PARC_PUBL_FR]);
   assert.ok(ordre.slice(1, 4).every((id) => id.includes('Cache')));
   assert.equal(noms.length, 9);
   assert.equal(new Set(ordre).size, 9, 'identifiants de couche distincts');
