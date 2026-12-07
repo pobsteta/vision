@@ -27,6 +27,10 @@ const HISTORIQUE = [
   /^tests\/protocole-prototype(-boutons|-retouches)?\.test\.mjs$/,
   /^plugin\/PLAN-012\.md$/, // plans de missions passées (012, 021)
   /^outils\/PLAN-021\.md$/,
+  // Mission 060 : la table publique des codes des forêts (données de l'ONF, versées telles quelles) et son module généré contiennent par hasard
+  // de la langue le mot de l'ancien nom dans des codes de forêts : pas un reste de l'ancien nom (faux ami, comme effacerFichier ci-dessous).
+  /^plugin\/donnees\/codes_forets_onf\.csv$/,
+  /^plugin\/vision-codes-forets\.mjs$/,
 ];
 // « effacerFichier » (RemoveFile de QField) contient l'ancien nom (casse mêlée) par hasard de la langue : pas un reste de l'ancien nom.
 const sansFauxAmis = (t) => t.replace(/effacerFichier/g, '');

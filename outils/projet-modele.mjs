@@ -370,11 +370,21 @@ export function ecrireGpkgCacheVide(chemin, couche) {
 }
 
 // Mission 057 : GeoPackage VIDE de la table des codes des forêts (livré dans projet-vision.zip seulement, à vision-imports/_cache-onf/actuel/ ;
-// jamais dans la mise à jour). Table d'attributs « codes_forets » : ID_NAT_FRT, CODE_FRT (texte), aucune ligne.
-export function ecrireGpkgCodesVide(chemin) {
+// jamais dans la mise à jour). Table d'attributs « codes_forets » : ID_NAT_FRT, CODE_FRT (texte). Mission 060 : `entrees` ([{ id, code }], rendues par
+// analyserCodesForets) la remplit (projet-vision.zip livre la table publique des forêts) ; sans entrée, table vide.
+export function ecrireGpkgCodes(chemin, entrees = []) {
   const colonnes = CODES_FRT.colonnes.map((c) => `"${c}" TEXT`).join(', ');
   ecrireGpkgVide(chemin, CODES_FRT.table, `CREATE TABLE "${CODES_FRT.table}" (fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, ${colonnes})`, null);
+  if (entrees.length === 0) return;
+  const db = new DatabaseSync(chemin);
+  try {
+    const ins = db.prepare(`INSERT INTO "${CODES_FRT.table}" (${CODES_FRT.colonnes.map((c) => `"${c}"`).join(', ')}) VALUES (?, ?)`);
+    db.exec('BEGIN');
+    for (const e of entrees) ins.run(e.id, e.code);
+    db.exec('COMMIT');
+  } finally { db.close(); }
 }
+export const ecrireGpkgCodesVide = (chemin) => ecrireGpkgCodes(chemin, []);
 
 export function ecrireQgs(visionId = VISION_ID_PAR_DEFAUT) {
   if (!UUID.test(visionId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(visionId)) throw new Error(`vision_id « ${visionId} » : UUID valide et non nul attendu`);

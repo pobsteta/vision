@@ -12,7 +12,7 @@
 // Aucune fonction ne touche QField : tout passe par les objets reçus (réglages, chargerCouche,
 // existe, platformUtilities), que Vision.qml branche sur l'API de QField (plugin/PLAN.md § 5).
 
-export const VERSION = '0.12.0';
+export const VERSION = '0.13.0';
 
 // Mission 038 : comptage des entités par itérateur. Dans QGIS 3a92eb3, `featureCount()` (qgsvectorlayer.h l. 1701,
 // `long long featureCount() const final;`) n'est ni Q_PROPERTY ni Q_INVOKABLE : QML ne peut pas l'appeler. QField v4.3.7
@@ -1441,7 +1441,10 @@ export function demarrerProjet(ctx) {
   // Mission 057 : table des codes des forêts, vide si elle manque (notes seulement : jamais un texte à l'agent).
   const repriseCodes = reprendreCodesForets(ctxCache);
   creation.notes = creation.notes.concat(repriseCodes.notes);
-  const raisonCodes = repriseCodes.bloque ? 'fichier déjà présent' : creerCodesForetsVide(ctxCache);
+  // Mission 060 : table livrée avec le plugin (ctx.codesEmbarques), écrite si la table est absente ou vide ; sans texte pour l'agent.
+  const remplissageCodes = repriseCodes.bloque ? { rempli: false, nombre: 0, raison: 'reprise en cours' } : remplirCodesForets(ctxCache);
+  if (remplissageCodes.note !== '') creation.notes.push(remplissageCodes.note);
+  const raisonCodes = repriseCodes.bloque ? 'fichier déjà présent' : (remplissageCodes.rempli ? '' : creerCodesForetsVide(ctxCache));
   const attendues = ['', 'fichier déjà présent'];
   if (attendues.indexOf(raisonCodes) < 0 && raisonCodes.indexOf('service absent') !== 0) creation.notes.push('codes des forêts : table vide non créée (' + raisonCodes + ')');
   creation.notes = reprise.notes.concat(creation.notes);
@@ -1478,7 +1481,7 @@ export function demarrerProjet(ctx) {
   if (cache.manquantes.length > 0) lignes.push(TEXTES_CACHE_ONF.cacheIllisible);
   if (repriseCodes.echec) lignes.push(TEXTES_CODES_FRT.echecLocal);
   return {
-    actif: true, boutonVisible: true, visionId, rechargees, absentes, illisibles, douteuses, fondEmbarque, cache,
+    actif: true, boutonVisible: true, visionId, rechargees, absentes, illisibles, douteuses, fondEmbarque, cache, codes: remplissageCodes,
     message: lignes.join('\n'),
   };
 }
@@ -2928,13 +2931,13 @@ function effacerCodes(ctx, chemin) {
 }
 
 // Comptage complet par itérateur (sans le plafond du cache : 17 709 forêts). -1 si illisible.
-function compterTous(couche, creerIterateur) {
+function compterTous(couche, creerIterateur, plafond) {
   let it = null;
   let n = 0;
   try {
     it = creerIterateur(couche);
     if (!it) throw new Error('itérateur absent');
-    while (it.hasNext()) { it.next(); n++; }
+    while (it.hasNext() && (plafond === undefined || n < plafond)) { it.next(); n++; }
   } catch (e) {
     n = -1;
   }
@@ -3118,6 +3121,41 @@ export function creerCodesForetsVide(ctx) {
     }
   } catch (e) {
     return 'exception : ' + texteException(e);
+  }
+}
+
+// Mission 060 (décision de Pascal du 7 décembre 2026) : à l'ouverture d'un projet Vision, si la table des codes est ABSENTE ou VIDE et que le
+// plugin porte la table publique (ctx.codesEmbarques : texte du CSV, vision-codes-forets.mjs), elle y est écrite par le MÊME chemin que l'import
+// d'un CSV de zip (importerCodesForets : contrôles, tout ou rien, bascule par renommage, rechargement de la couche du projet). Une table
+// NON vide n'est jamais touchée (elle peut venir d'un zip plus récent) ; le contrôle est léger (un seul objet lu, sur la couche déjà ouverte
+// par le projet quand elle est valide). Aucun texte pour l'agent : rend { rempli, nombre, raison, note } (note : ligne de diagnostic, '' si rien).
+// Ne lève jamais.
+export function remplirCodesForets(ctx) {
+  const rien = (raison, note) => ({ rempli: false, nombre: 0, raison: raison, note: note || '' });
+  try {
+    if (!ctx || typeof ctx.codesEmbarques !== 'string' || ctx.codesEmbarques === '') return rien('aucune table embarquée');
+    for (const s of SERVICES_CODES.concat(['renommer', 'recharger'])) if (typeof ctx[s] !== 'function') return rien('service absent : ' + s);
+    const p = codesForetsChemins(ctx.dossierProjet, MOTIF_HORODATAGE.test(String(ctx.horodatage)) ? ctx.horodatage : cacheHorodatage(typeof ctx.maintenant === 'function' ? ctx.maintenant() : new Date()));
+    if (p === null) return rien('chemins');
+    if (presentSur(ctx, p.actuel)) {
+      // Table présente : pleine, on n'y touche pas. Couche du projet valide : un objet lu dessus ; sinon (ancien vision.qgz, fichier créé après
+      // le chargement du projet) : lecture du fichier lui-même.
+      let couche = null;
+      try { couche = typeof ctx.coucheCodes === 'function' ? ctx.coucheCodes() : null; } catch (e) { couche = null; }
+      let valide = false;
+      try { valide = !!couche && couche.isValid === true; } catch (e) { valide = false; }
+      if (!valide) { try { couche = ctx.ouvrirCouche(p.actuel + '|layername=' + CODES_FRT.table, CODES_FRT.table); } catch (e) { couche = null; } }
+      let ouvert = false;
+      try { ouvert = !!couche && couche.isValid === true; } catch (e) { ouvert = false; }
+      if (!ouvert) return rien('table présente mais illisible : laissée telle quelle');
+      if (compterTous(couche, ctx.creerIterateur, 1) !== 0) return rien('table non vide');
+    }
+    const maintenant = typeof ctx.maintenant === 'function' ? ctx.maintenant() : new Date();
+    const r = importerCodesForets(Object.assign({}, ctx, { texte: ctx.codesEmbarques, nomFichier: 'codes_forets_onf.csv', horodatage: cacheHorodatage(maintenant), date: maintenant }));
+    if (r.ok) return { rempli: true, nombre: r.nombre, raison: '', note: '' };
+    return rien(r.raison, 'codes des forêts : table embarquée non écrite (' + r.etape + ' : ' + r.raison + ')');
+  } catch (e) {
+    return rien('exception : ' + texteException(e), 'codes des forêts : table embarquée non écrite (exception : ' + texteException(e) + ')');
   }
 }
 

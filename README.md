@@ -103,7 +103,7 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.12.0 (sur `main`) fait ce qui suit. *(Texte posé avec la mission 057 (0.12.0), qui contient la 056 (0.11.0) : à relire à la fusion de leurs PR ; la 0.10.0 reste la version de `main` jusque-là.)* Pas plus.
+Le plugin 0.13.0 (sur `main`) fait ce qui suit. *(Texte posé avec la mission 057 (0.12.0), qui contient la 056 (0.11.0) : à relire à la fusion de leurs PR ; la 0.10.0 reste la version de `main` jusque-là.)* Pas plus.
 
 ### Ce que le plugin lit aujourd'hui
 

@@ -188,11 +188,11 @@ test('ouverture, table vide mais couche du projet absente (ancien vision.qgz) : 
   assert.equal(f.disque.get(ACTUEL).n, 3);
 });
 
-test('ouverture, table NON vide : jamais écrasée, rien n\'est écrit, renommé ni ouvert (ouverture non ralentie)', () => {
+test('ouverture, table NON vide : jamais écrasée, rien n\'est écrit, renommé ni ouvert pour elle (ouverture non ralentie)', () => {
   const f = faux({ table: 7 });
   const r = demarrer(f);
   assert.equal(f.disque.get(ACTUEL).n, 7);
-  assert.deepEqual(f.journal, []);
+  assert.deepEqual(f.journal.filter((x) => x.includes('codes_forets')), []);
   assert.equal(r.codes.rempli, false);
 });
 
@@ -200,7 +200,7 @@ test('ouverture, table non vide et couche du projet absente : lue une fois pour 
   const f = faux({ table: 7, projet: 'absente' });
   demarrer(f);
   assert.equal(f.disque.get(ACTUEL).n, 7);
-  assert.ok(!f.journal.some((x) => /^(écrit|renommé|réécrit|effacé)/.test(x)), f.journal.join(' | '));
+  assert.ok(!f.journal.some((x) => /^(écrit|renommé|réécrit|effacé)/.test(x) && x.includes('codes_forets')), f.journal.join(' | '));
 });
 
 test('ouverture, table issue d\'un zip plus récent (autre nombre de lignes) : gardée telle quelle', () => {

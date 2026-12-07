@@ -16,7 +16,7 @@ import { CACHE_ONF } from './vision-logique.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 
-export const FICHIERS_PLUGIN = ['main.qml', 'Vision.qml', 'Panneau.qml', 'vision-logique.mjs', 'vision-controles.mjs', 'vision-styles.mjs', 'vision-bibliotheque.mjs', 'vision-styles-onf.mjs', 'metadata.txt', 'icon.svg'];
+export const FICHIERS_PLUGIN = ['main.qml', 'Vision.qml', 'Panneau.qml', 'vision-logique.mjs', 'vision-controles.mjs', 'vision-styles.mjs', 'vision-bibliotheque.mjs', 'vision-styles-onf.mjs', 'vision-codes-forets.mjs', 'metadata.txt', 'icon.svg'];
 
 const entree = (nom) => ({ nom: Buffer.from(nom, 'utf8'), donnees: readFileSync(join(ici, nom)), stocke: false, utf8: true });
 
@@ -146,7 +146,22 @@ ${lignes.join('\n')}
 `;
 }
 
-const GENERES = { 'vision-bibliotheque.mjs': genererBibliotheque, 'vision-styles-onf.mjs': genererStylesOnf };
+// Mission 060 : table publique des codes des forêts (ID_NAT_FRT;CODE_FRT, forêts AS et DO, décision de Pascal du 7 décembre 2026), embarquée
+// comme la bibliothèque : QField ne laisse pas un plugin lire un fichier de son dossier. Le texte du CSV (BOM et CRLF compris) est livré tel
+// quel : le plugin le remplit dans codes_forets.gpkg par le même chemin que l'import d'un CSV de zip. Régénérer : node plugin/empaqueter.mjs --codes-forets
+export function genererCodesForets() {
+  const echapper = (t) => JSON.stringify(t).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/\uFEFF/g, '\\uFEFF');
+  const csv = readFileSync(join(ici, 'donnees', 'codes_forets_onf.csv'), 'utf8');
+  return `// SPDX-License-Identifier: GPL-3.0-or-later
+// Vision, plugin QField d'application (mission 060) : table publique des codes courts des forêts (ID_NAT_FRT;CODE_FRT).
+// FICHIER GÉNÉRÉ par plugin/empaqueter.mjs depuis plugin/donnees/codes_forets_onf.csv : ne pas le modifier à la main
+// (node plugin/empaqueter.mjs --codes-forets le régénère ; un test le compare au CSV).
+// Module pur, sans import : le texte du CSV, tel quel.
+export const CODES_FORETS_ONF = ${echapper(csv)};
+`;
+}
+
+const GENERES = { 'vision-bibliotheque.mjs': genererBibliotheque, 'vision-styles-onf.mjs': genererStylesOnf, 'vision-codes-forets.mjs': genererCodesForets };
 const fichierPlugin = (nom) => (Object.prototype.hasOwnProperty.call(GENERES, nom)
   ? { nom: Buffer.from(nom, 'utf8'), donnees: Buffer.from(GENERES[nom](), 'utf8'), stocke: false, utf8: true }
   : entree(nom));
@@ -169,8 +184,13 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log('écrit : plugin/vision-styles-onf.mjs');
     process.exit(0);
   }
+  if (process.argv[2] === '--codes-forets') {
+    writeFileSync(join(ici, 'vision-codes-forets.mjs'), genererCodesForets());
+    console.log('écrit : plugin/vision-codes-forets.mjs');
+    process.exit(0);
+  }
   if (!process.argv[2]) {
-    console.error('usage : node plugin/empaqueter.mjs <dossier-de-sortie>   |   node plugin/empaqueter.mjs --bibliotheque   |   node plugin/empaqueter.mjs --styles-onf');
+    console.error('usage : node plugin/empaqueter.mjs <dossier-de-sortie>   |   node plugin/empaqueter.mjs --bibliotheque   |   node plugin/empaqueter.mjs --styles-onf   |   node plugin/empaqueter.mjs --codes-forets');
     process.exit(2);
   }
   const r = empaqueter(process.argv[2]);
