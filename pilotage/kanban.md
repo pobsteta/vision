@@ -31,6 +31,15 @@ _Modèle de carte :_
 
 ## Validé
 
+- [059-masquer-fid-saisie](missions/059-masquer-fid-saisie.md) · depuis le cycle 7 · en relecture (7 décembre 2026) : réalisée (311d03f), PR vers `main` à valider par Pascal ; essai Samsung à faire
+  - Homme : `dev`, puis `relecteur`
+  - Mission : masquer le `fid` de « Saisie terrain » dans le formulaire (widget `Hidden`)
+  - Moyens : `outils/projet-modele.mjs`, `vision.qgz`, spec § 5
+- [060-codes-forets-livres](missions/060-codes-forets-livres.md) · depuis le cycle 7 · en relecture (7 décembre 2026) : réalisée (dd39330), plugin 0.13.0 ; mémoire à jour ; PR à valider par Pascal ; essai Samsung à faire
+  - Homme : `dev`, puis `archiviste`, puis `relecteur`
+  - Mission : codes des forêts publiques (AS et DO) livrés avec le plugin et le projet, sans zip
+  - Moyens : `plugin/donnees/codes_forets_onf.csv`, spec § 3.6, ADR 0010 (amendement du 7 décembre 2026)
+
 
 
 ## Planifié

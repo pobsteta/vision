@@ -145,3 +145,14 @@ Ajout daté, sur décision de Pascal (30 novembre 2026). **Pas d'ADR neuve** : l
 - **Valeur sacrifiée** : le dépôt public ne porte pas la table (la mise à jour des codes dépend d'un zip posé sur le téléphone par JFC ou Pascal) ; l'étiquette dépend de `get_feature`, **non prouvé à l'écran sous QField 4.3.8**.
 - **Non prouvé** : `get_feature` affiché sur le Samsung ; `saveVectorLayerAs` d'une table sans géométrie (repli GML non codé) ; lecture du CSV réel de 1,4 Mo ; casse de `iidtn_frt`.
 - Références : `docs/referentiels/codes-forets-onf.md` (§§ 1-10), `docs/spec.md` § 3.1, § 3.3, § 3.6, `pilotage/missions/057-codes-forets-onf.md`.
+
+## Amendement du 7 décembre 2026 : la table des codes des forêts publiques est livrée avec le plugin et le projet (mission 060)
+
+Ajout daté, sur décision de Pascal (7 décembre 2026). **Pas d'ADR neuve** : le service, le cache de zone, le groupe « ONF Cache » et la voie (c) de l'amendement du 30 novembre 2026 ne changent pas. **Il corrige, sans l'effacer, la décision « jamais dans le dépôt » et la « valeur sacrifiée » de l'amendement du 30 novembre 2026.**
+
+- **Décision** : le dépôt public porte la table `ID_NAT_FRT;CODE_FRT` des forêts de régime **AS et DO** seulement (17 125 lignes, `plugin/donnees/codes_forets_onf.csv`). Les forêts de régime PR et les colonnes de libellés et de régime sont **exclues** : le dépôt est public et ces libellés portent des noms de particuliers.
+- **Livraison** : le plugin (0.13.0) embarque la table dans un module généré (`plugin/vision-codes-forets.mjs`, `node plugin/empaqueter.mjs --codes-forets`) et **remplit `codes_forets.gpkg` à l'ouverture s'il est absent ou vide**, par le même chemin que l'import d'un CSV de zip, sans texte pour l'agent ; `projet-vision.zip` la livre remplie. Une table non vide n'est jamais écrasée ; **un zip avec un CSV de codes la remplace toujours**.
+- **Remplacer le CSV versé** exige de régénérer le module et de mettre à jour l'empreinte sha256 figée dans `tests/codes-forets-livres-060.test.mjs`.
+- **Valeur sacrifiée** : la table du dépôt vieillit comme tout export (les forêts créées ou renommées après l'export ne sont à jour que par un zip ou une nouvelle version du plugin) ; les forêts privées gardent leur identifiant.
+- **Non prouvé** : temps de la première ouverture avec remplissage sur le Samsung ; import QML d'un module de 326 Ko ; appareil neuf sans `projet-vision.zip`.
+- Références : `docs/referentiels/codes-forets-onf.md` § 11, `docs/spec.md` § 3.6, `pilotage/missions/060-codes-forets-livres.md`.

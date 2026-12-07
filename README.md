@@ -103,7 +103,7 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.13.0 (sur `main`) fait ce qui suit. *(Texte posé avec la mission 057 (0.12.0), qui contient la 056 (0.11.0) : à relire à la fusion de leurs PR ; la 0.10.0 reste la version de `main` jusque-là.)* Pas plus.
+Le plugin 0.13.0 (sur `main`) fait ce qui suit. *(Correction du 7 décembre 2026, à lire avec la phrase : le test `tests/readme.test.mjs` impose cette formule ; « sur `main` » vaut **à la fusion de la PR de la mission 060, en relecture** ; d'ici là `main` est en 0.12.0 (PR #73, 30 novembre 2026) (l'ancienne mention « la 0.10.0 reste la version de `main` » est retirée). Texte posé avec la mission 057 (0.12.0), qui contient la 056 (0.11.0).)* Pas plus.
 
 ### Ce que le plugin lit aujourd'hui
 
@@ -115,7 +115,7 @@ Extensions sans tenir compte de la casse, à la racine du zip ou dans des dossie
 - **GeoTIFF** (`.tif`, `.tiff`) : lu dans le zip, sans copie, avec le style par défaut de QGIS. Range-le dans le zip **sans compression** (`zip -0`) pour une lecture rapide.
 - Un zip sans aucune couche de ces quatre formats donne le message « Aucune couche GeoJSON, Shapefile, GeoPackage ou GeoTIFF dans <nom du zip>. ».
 - Shapefile, GeoJSON et GeoPackage sont copiés en GeoPackage dans `vision-imports/` : une couche Shapefile apparaît donc comme un GeoPackage.
-- **Un `.csv` dont l'en-tête porte `ID_NAT_FRT` et `CODE_FRT`** (mission 057, plugin 0.12.0) n'est **pas une couche** : c'est la table des codes des forêts de l'ONF (marche à suivre : « Mettre à jour les codes des forêts », plus bas). Un `.csv` qui n'a **qu'une** des deux colonnes est refusé (« la colonne … manque ») ; tout autre `.csv` passe sans message (rien n'est fait).
+- **Un `.csv` dont l'en-tête porte `ID_NAT_FRT` et `CODE_FRT`** (mission 057, plugin 0.12.0) n'est **pas une couche** : c'est la table des codes des forêts de l'ONF (marche à suivre : « Mettre à jour les codes des forêts », plus bas). Un `.csv` qui n'a **qu'une** des deux colonnes est refusé (« la colonne … manque ») ; tout autre `.csv` passe sans message (rien n'est fait). Depuis la 0.13.0 (mission 060), les codes des forêts publiques sont **déjà livrés** par le plugin et le projet : ce CSV n'est plus nécessaire que pour une table plus récente.
 
 ### Combien de couches
 
@@ -198,11 +198,22 @@ Dans un autre ordre (nouveau `vision.qgz` avant le plugin), la page « Impossibl
 - Pas encore prouvé sur le téléphone : les flèches des points de secours, une zone proche des plafonds.
 - Source et mesures du service : [`docs/referentiels/onf-wfs.md`](docs/referentiels/onf-wfs.md).
 
-### Mettre à jour les codes des forêts (plugin 0.12.0, mission 057, décisions de Pascal du 30 novembre 2026)
+### Mettre à jour les codes des forêts (plugin 0.12.0, mission 057, décisions de Pascal du 30 novembre 2026 ; livraison avec le plugin 0.13.0, mission 060, décision du 7 décembre 2026)
 
-La couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt (`CODE_FRT`) à la place de son identifiant. Le plugin le lit dans une table de correspondance (`ID_NAT_FRT`, `CODE_FRT`) gardée sur le téléphone, qui vient d'un fichier CSV de l'ONF. **Ce CSV n'est jamais dans le dépôt** (données de l'ONF) : il voyage dans un zip, de la main de JFC ou de Pascal.
+La couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt (`CODE_FRT`) à la place de son identifiant. Le plugin le lit dans une table de correspondance (`ID_NAT_FRT`, `CODE_FRT`) gardée sur le téléphone, qui vient d'un fichier CSV de l'ONF.
 
-1. **Prépare le zip** : mets le CSV de l'ONF (par exemple `Export_forets_actives.csv`, séparateur `;`, première ligne `ID_NAT_FRT;CODE_FRT;…`) dans un zip. Le plugin reconnaît le fichier **à son en-tête** (les colonnes `ID_NAT_FRT` et `CODE_FRT`), pas à son nom. Un seul CSV de codes par zip ; il peut voyager avec d'autres couches. Voir [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md).
+**Depuis la 0.13.0, aucun zip n'est nécessaire pour les forêts publiques.** *(Corrige, sans l'effacer, « Ce CSV n'est jamais dans le dépôt » de la 0.12.0.)* Le dépôt public porte la table des forêts publiques seulement (régimes AS et DO, colonnes `ID_NAT_FRT;CODE_FRT`, 17 125 lignes : `plugin/donnees/codes_forets_onf.csv` ; forêts privées et libellés exclus, ils portent des noms de particuliers). Le plugin l'embarque et **remplit la table à l'ouverture du projet si elle est vide** (sans message) ; `projet-vision.zip` la livre déjà remplie. Une table non vide n'est jamais écrasée. **Un zip avec un CSV de codes la remplace toujours** : c'est la voie d'une table plus récente (marche à suivre ci-dessous).
+
+**Changer la table livrée dans le dépôt** (nouvel export de l'ONF ; pour le mainteneur, pas pour l'agent) :
+
+1. Ne garde que `ID_NAT_FRT;CODE_FRT` des forêts de régime AS et DO, et remplace `plugin/donnees/codes_forets_onf.csv` (aucune ligne PR, aucun libellé).
+2. Régénère le module embarqué : `node plugin/empaqueter.mjs --codes-forets` (le fichier `plugin/vision-codes-forets.mjs` est généré, ne pas le modifier à la main).
+3. Mets à jour l'**empreinte sha256 figée** dans `tests/codes-forets-livres-060.test.mjs` : le test échoue tant qu'elle n'est pas changée (c'est voulu).
+4. Monte la version du plugin (`plugin/metadata.txt`), lance `node --test`, ouvre une PR. Détail : [`docs/referentiels/codes-forets-onf.md`](docs/referentiels/codes-forets-onf.md) § 11.
+
+**Mettre à jour les codes avec un zip** (table plus récente que celle du plugin, ou forêts hors AS et DO) :
+
+1. **Prépare le zip** : mets le CSV de l'ONF (exemple d'en-tête inventé : `ID_NAT_FRT;CODE_FRT;…`, une ligne `F99999Z;ESSAI&B;…`) (par exemple `Export_forets_actives.csv`, séparateur `;`, première ligne `ID_NAT_FRT;CODE_FRT;…`) dans un zip. Le plugin reconnaît le fichier **à son en-tête** (les colonnes `ID_NAT_FRT` et `CODE_FRT`), pas à son nom. Un seul CSV de codes par zip ; il peut voyager avec d'autres couches. Voir [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md).
 2. **Copie le zip sur le téléphone**, comme n'importe quel zip (section « Étapes » plus haut).
 3. **Importe-le** dans le panneau Vision, **sans réseau** : aucun réseau n'est nécessaire.
 4. **Lis le message** du panneau : « Codes des forêts ONF : 17 709 forêts (table du JJ/MM/AAAA). » (la date est celle de l'import ; avec une table déjà présente : « …, à la place de la précédente (… forêts). »). Les étiquettes des forêts changent **sans rouvrir le projet**. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors.
@@ -212,8 +223,8 @@ La couche « Forêts publiques (© ONF) » affiche le **code court** de chaque f
 
 - Le CSV n'est **pas une couche** : il n'est pas affiché comme couche, ne passe pas par le contrôle d'emprise et n'entre pas au registre.
 - **Ni le cache ONF ni « Vider le cache ONF » ne touchent la table.** Seul un nouvel import la remplace.
-- Sans table, ou pour une forêt absente de la table, la forêt garde son **identifiant** (comme avant). La table vide est créée à l'ouverture du projet et livrée dans le zip de première installation. Avec un **ancien `vision.qgz`**, l'identifiant reste affiché : copie le nouveau `vision.qgz` (consigne de mise à jour plus haut).
-- **Non prouvé sur le Samsung** : l'étiquette (`get_feature`) à l'écran sous QField 4.3.8 ; l'écriture d'une table sans géométrie (le repli GML n'est pas codé) ; la lecture du CSV de 1,4 Mo ; la casse de `iidtn_frt`. Trois textes de refus attendent la validation de Pascal. Détail : [`docs/referentiels/codes-forets-onf.md`](docs/referentiels/codes-forets-onf.md) et [spec § 3.6](docs/spec.md).
+- Sans table, ou pour une forêt absente de la table, la forêt garde son **identifiant** (comme avant). Depuis la 0.13.0 la table est livrée remplie (plugin à l'ouverture si vide, et zip de première installation) ; elle n'est vide que si l'écriture échoue. Avec un **ancien `vision.qgz`**, l'identifiant reste affiché : copie le nouveau `vision.qgz` (consigne de mise à jour plus haut).
+- **Non prouvé sur le Samsung** : l'étiquette (`get_feature`) à l'écran sous QField 4.3.8 ; l'écriture d'une table sans géométrie (le repli GML n'est pas codé) ; la lecture du CSV de 1,4 Mo ; la casse de `iidtn_frt`. Depuis la 0.13.0, non prouvés non plus : le temps de la première ouverture avec remplissage, l'import d'un module de 326 Ko, et un appareil neuf sans `projet-vision.zip` (étiquettes à la réouverture). Trois textes de refus attendent la validation de Pascal. Détail : [`docs/referentiels/codes-forets-onf.md`](docs/referentiels/codes-forets-onf.md) et [spec § 3.6](docs/spec.md).
 
 ### Systèmes de coordonnées
 

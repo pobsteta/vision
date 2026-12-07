@@ -3,11 +3,15 @@
 //   projet-vision-mise-a-jour.zip = vision.qgz seul : MISE À JOUR, par copie de vision.qgz à la main (câble USB)
 //                                 dans le dossier du projet (mission 028 : QField importe un zip dans un dossier
 //                                 neuf, sans les points saisis). Sans saisie.gpkg : ne peut rien écraser.
-//   projet-vision.zip             = vision.qgz + saisie.gpkg vide + trois GeoPackage vides du cache ONF + la table des codes des forêts publiques, REMPLIE (missions 057 et 060) (mission 053, étape 3 :
-//                                 vision-imports/_cache-onf/actuel/<couche>.gpkg, les chemins fixes du groupe « ONF Cache » de
-//                                 vision.qgz, sans quoi QField affiche « Impossible de charger certaines couches ») : PREMIÈRE
-//                                 INSTALLATION, une seule fois par appareil (un saisie.gpkg ou un cache rempli recopié serait perdu).
-//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli (garde : verifierMiseAJour).
+//   projet-vision.zip             = PREMIÈRE INSTALLATION, une seule fois par appareil (un saisie.gpkg ou un cache rempli recopié serait perdu) :
+//                                   - vision.qgz ;
+//                                   - saisie.gpkg vide ;
+//                                   - trois GeoPackage vides du cache ONF, vision-imports/_cache-onf/actuel/<couche>.gpkg, les chemins fixes du
+//                                     groupe « ONF Cache » de vision.qgz (mission 053, étape 3 ; sans eux QField affiche « Impossible de charger
+//                                     certaines couches ») ;
+//                                   - la table des codes des forêts publiques, vision-imports/_cache-onf/actuel/codes_forets.gpkg, REMPLIE depuis
+//                                     plugin/donnees/codes_forets_onf.csv (mission 057 : table vide ; mission 060, 7 décembre 2026 : remplie, AS et DO).
+//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli ou une table plus récente (garde : verifierMiseAJour).
 // Déterministe (dates MS-DOS fixes, ordre fixe). Écrit pour Vision, sans dépendance.
 // Usage : node outils/zips-projet-modele.mjs <dossier-de-sortie> [dossier-des-sources (défaut : racine du dépôt)]
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

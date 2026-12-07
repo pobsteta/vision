@@ -59,3 +59,9 @@
 
 - **Relecteur :** `relecteur`, puis Pascal. Critère d'arrêt : 3 allers-retours.
 - **Qui tranche :** Pascal (texte éventuel, PR).
+
+## Statut (ajout du 7 décembre 2026)
+
+- **En relecture.** Réalisée par le `dev` (tests rouges 64ab3cd, réalisation dd39330) : plugin 0.13.0, module généré `plugin/vision-codes-forets.mjs`, remplissage à l'ouverture si la table est vide, `projet-vision.zip` livré avec la table remplie. 1 240 verts à la réalisation, 2 rouges `pyproj` préexistants.
+- **Mémoire à jour** le 7 décembre 2026 (archiviste) : `docs/spec.md` §§ 3.1, 3.3, 3.6, 4 ; `docs/referentiels/codes-forets-onf.md` § 11 ; README (version 0.13.0, marche à suivre) ; `docs/preparer-son-zip.md` ; ADR 0010 (amendement daté) ; en-tête de `outils/zips-projet-modele.mjs`.
+- **Reste ouvert** : relecture (`relecteur`) puis PR (Pascal) ; validation par Pascal de l'exemption des deux fichiers de données dans `tests/garde-nom-050.test.mjs` ; échantillon terrain sur le Samsung (plugin seul, hors réseau, table vide) ; `release-projet-modele.yml` ne surveille pas `plugin/donnees/` (voir le journal du 7 décembre 2026).
