@@ -219,7 +219,7 @@ function maplayerSaisie() {
   const champ = (nom, type, editable) => ({ nom, type, editable });
   const champs = [champ('fid', 'qlonglong', 0), champ('essence', 'QString', 1), champ('diametre', 'int', 1), champ('remarque', 'QString', 1), champ('date', 'QDateTime', 1)];
   const widget = {
-    fid: '<editWidget type="TextEdit"><config><Option/></config></editWidget>',
+    fid: '<editWidget type="Hidden"><config><Option/></config></editWidget>',
     essence: '<editWidget type="TextEdit"><config><Option/></config></editWidget>',
     diametre: '<editWidget type="TextEdit"><config><Option/></config></editWidget>',
     remarque: '<editWidget type="TextEdit"><config><Option type="Map"><Option name="IsMultiline" value="true" type="bool"/></Option></config></editWidget>',

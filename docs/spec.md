@@ -246,7 +246,7 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
 
   | Champ | Type | Saisie | Remarque |
   |---|---|---|---|
-  | `fid` | entier, clé | automatique | clé du GeoPackage |
+  | `fid` | entier, clé | automatique | clé du GeoPackage ; **masqué dans le formulaire** (widget `Hidden`, mission 059) |
   | `essence` | texte | libre | texte libre en tranche 1 (pas de liste de valeurs sans référentiel ONF ; Pascal, 3 novembre 2026) |
   | `diametre` | entier (cm) | libre, ≥ 0 | centimètres entiers (Pascal, 3 novembre 2026) |
   | `remarque` | texte | libre, facultatif | |
