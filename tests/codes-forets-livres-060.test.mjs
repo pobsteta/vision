@@ -94,7 +94,9 @@ test('version du plugin : 0.13.0 (mission 060), constante et metadata.txt', () =
 test('ecrireGpkgCodes : GeoPackage « attributes », table codes_forets (fid, ID_NAT_FRT, CODE_FRT) remplie dans l\'ordre du CSV', () => {
   const d = mkdtempSync(join(tmpdir(), 'vision-060-'));
   try {
-    const entrees = [{ id: 'F00001A', code: 'ESSAI&B' }, { id: 'F00002B', code: 'AUTRE' }];
+    // Identifiants inventés (forme F99xxxZ), absents de la table publique : aucun vrai identifiant de l'ONF dans les tests.
+    const entrees = [{ id: 'F99001Z', code: 'ESSAI&B' }, { id: 'F99002Z', code: 'AUTRE' }];
+    for (const e of entrees) assert.ok(!CSV.includes(e.id + ';'), e.id + ' est dans le CSV versé');
     const f = join(d, 'codes_forets.gpkg');
     ecrireGpkgCodes(f, entrees);
     const db = new DatabaseSync(f, { readOnly: true });
@@ -268,4 +270,33 @@ test('vrai CSV embarqué : 17 125 forêts écrites à l\'ouverture, temps de la 
   assert.equal(r.codes.nombre, 17125);
   assert.equal(f.disque.get(ACTUEL).n, 17125);
   assert.ok(ms < 5000, ms + ' ms');
+});
+
+// Réserve de relecture : en reprise bloquée, l'objet de remplissage n'a pas de champ `note` ; aucune note « undefined » ne doit entrer au diagnostic.
+test('ouverture, reprise en cours (renommage refusé) : aucune note indéfinie ni vide dans les notes de diagnostic', () => {
+  const f = faux({ table: null });
+  const AVANT = PROJET + '/vision-imports/_cache-onf/' + H + '/codes_forets.avant.gpkg';
+  f.disque.set(AVANT, { n: 3, champs: ['ID_NAT_FRT', 'CODE_FRT'] });
+  const reglages = new Map([[L.cleRegistre(ID) + '/reprise-codes', JSON.stringify({ horodatage: H })]]);
+  const rn = f.ctx.renommer;
+  f.ctx.renommer = (de, vers) => (vers === ACTUEL ? false : rn(de, vers));
+  const r = L.demarrerProjet(Object.assign(f.ctx, {
+    variables: { vision_id: ID }, dossierProjet: PROJET,
+    reglages: { value: (k, d) => (reglages.has(k) ? reglages.get(k) : d), setValue: (k, v) => reglages.set(k, v) },
+    chargerCouche: () => null, maintenant: () => DATE,
+  }));
+  assert.equal(r.codes.raison, 'reprise en cours');
+  assert.ok(r.cache.notes.length > 0);
+  for (const n of r.cache.notes) assert.ok(typeof n === 'string' && n !== '', 'note invalide : ' + String(n));
+});
+
+test('remplirCodesForets, table illisible au comptage : raison exacte (pas « table non vide »), rien n\'est touché', () => {
+  const f = faux({ table: 5 });
+  f.ctx.creerIterateur = () => { throw new Error('iterateur en panne'); };
+  const r = L.remplirCodesForets(Object.assign(f.ctx, { horodatage: H }));
+  assert.equal(r.rempli, false);
+  assert.equal(r.raison, 'table illisible ou non vide : non touchée');
+  assert.equal(r.note, '', 'jamais à l\'écran ni en note');
+  assert.equal(f.disque.get(ACTUEL).n, 5);
+  assert.deepEqual(f.journal.filter((x) => /^(écrit|renommé|réécrit|effacé)/.test(x)), []);
 });

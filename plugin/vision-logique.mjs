@@ -1443,7 +1443,7 @@ export function demarrerProjet(ctx) {
   creation.notes = creation.notes.concat(repriseCodes.notes);
   // Mission 060 : table livrée avec le plugin (ctx.codesEmbarques), écrite si la table est absente ou vide ; sans texte pour l'agent.
   const remplissageCodes = repriseCodes.bloque ? { rempli: false, nombre: 0, raison: 'reprise en cours' } : remplirCodesForets(ctxCache);
-  if (remplissageCodes.note !== '') creation.notes.push(remplissageCodes.note);
+  if (typeof remplissageCodes.note === 'string' && remplissageCodes.note !== '') creation.notes.push(remplissageCodes.note);
   const raisonCodes = repriseCodes.bloque ? 'fichier déjà présent' : (remplissageCodes.rempli ? '' : creerCodesForetsVide(ctxCache));
   const attendues = ['', 'fichier déjà présent'];
   if (attendues.indexOf(raisonCodes) < 0 && raisonCodes.indexOf('service absent') !== 0) creation.notes.push('codes des forêts : table vide non créée (' + raisonCodes + ')');
@@ -3148,7 +3148,9 @@ export function remplirCodesForets(ctx) {
       let ouvert = false;
       try { ouvert = !!couche && couche.isValid === true; } catch (e) { ouvert = false; }
       if (!ouvert) return rien('table présente mais illisible : laissée telle quelle');
-      if (compterTous(couche, ctx.creerIterateur, 1) !== 0) return rien('table non vide');
+      // Comptage : 0 = vide (on remplit), > 0 = non vide, -1 = itérateur en erreur (illisible) ; dans les deux derniers cas on ne touche à rien.
+      const n = compterTous(couche, ctx.creerIterateur, 1);
+      if (n !== 0) return rien(n > 0 ? 'table non vide' : 'table illisible ou non vide : non touchée');
     }
     const maintenant = typeof ctx.maintenant === 'function' ? ctx.maintenant() : new Date();
     const r = importerCodesForets(Object.assign({}, ctx, { texte: ctx.codesEmbarques, nomFichier: 'codes_forets_onf.csv', horodatage: cacheHorodatage(maintenant), date: maintenant }));
