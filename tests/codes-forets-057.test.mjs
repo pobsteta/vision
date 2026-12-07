@@ -582,17 +582,27 @@ test('Vision.qml : services de la table des codes passés à importerZip et à l
   for (const s of ['creerIterateur', 'renommer', 'recharger', 'coucheCodes']) assert.match(corps, new RegExp(s + ':'), s);
 });
 
-test('version du plugin : 0.12.0 (mission 057), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.12.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
+test('version du plugin : 0.13.0 (mission 057), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.13.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.13\.0$/m);
 });
 
-test('aucun CSV ni donnée de l\'ONF dans le dépôt (fichiers suivis)', async () => {
+// Mission 060 (décision de Pascal du 7 décembre 2026, qui revient sur celle du 30 novembre) : le seul CSV de l'ONF versé est la table publique
+// plugin/donnees/codes_forets_onf.csv (deux colonnes, forêts AS et DO) ; l'export d'origine n'entre jamais ; aucune donnée réelle hors de
+// plugin/donnees/ et du module généré plugin/vision-codes-forets.mjs.
+test('aucun CSV ni donnée de l\'ONF dans le dépôt, sauf la table publique plugin/donnees/codes_forets_onf.csv et son module généré', async () => {
   const { execFileSync } = await import('node:child_process');
   const racine = join(ici, '..');
   const fichiers = execFileSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
-  assert.deepEqual(fichiers.filter((x) => /\.csv$/i.test(x) && !x.startsWith('tests/')), []);
+  assert.deepEqual(fichiers.filter((x) => /\.csv$/i.test(x) && !x.startsWith('tests/')), ['plugin/donnees/codes_forets_onf.csv']);
   assert.ok(!fichiers.some((x) => /Export_forets_actives/i.test(x)));
+  // Une donnée réelle (première ligne de la table publique) n'apparaît ailleurs que dans les deux fichiers permis, ni dans le code, ni dans le projet.
+  const permis = ['plugin/donnees/codes_forets_onf.csv', 'plugin/vision-codes-forets.mjs'];
+  const reel = lire('plugin/donnees/codes_forets_onf.csv').split(/\r?\n/)[1].split(';')[0];
+  assert.match(reel, /^F\d{5}[A-Z]$/);
+  for (const f of fichiers.filter((x) => /^(plugin|outils|docs)\//.test(x) && !permis.includes(x) && /\.(mjs|qml|md|txt|xml|yml|js|json)$/.test(x))) {
+    assert.ok(!lire(f).includes(reel), 'donnée réelle de l\'ONF dans ' + f);
+  }
 });
 
 // ---------------------------------------------------------------------------------------------- retour arrière incomplet : note de reprise
