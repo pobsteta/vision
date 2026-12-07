@@ -581,3 +581,29 @@ test('saisie.gpkg existe à côté de vision.qgz', () => {
 });
 for (const [nom, f] of Object.entries(verifsGpkg)) test(`saisie.gpkg : ${nom}`, () => assert.deepEqual(f(lireGpkg(gpkgReel())), []));
 for (const [nom, f] of Object.entries(verifsQgs)) test(`vision.qgz : ${nom}`, () => assert.deepEqual(f(qgsReel()), []));
+
+// =====================================================================================================
+// Mission 059 : le `fid` n'apparaît plus dans le formulaire de saisie (widget Hidden), le reste est inchangé
+// =====================================================================================================
+function widgetsSaisie() {
+  const qgs = qgsDuQgz(readFileSync(CHEMIN_QGZ));
+  const couche = qgs.split('<maplayer ').find((c) => c.includes(`<layername>${NOM_COUCHE}</layername>`));
+  assert.ok(couche, `couche « ${NOM_COUCHE} » absente de vision.qgz`);
+  const conf = couche.slice(couche.indexOf('<fieldConfiguration>'), couche.indexOf('</fieldConfiguration>'));
+  const widgets = {};
+  for (const m of conf.matchAll(/<field [^>]*name="([^"]+)"[^>]*>\s*<editWidget type="(\w+)">/g)) widgets[m[1]] = m[2];
+  return { couche, widgets };
+}
+test('vision.qgz (059) : le widget du champ fid est Hidden', () => {
+  assert.equal(widgetsSaisie().widgets.fid, 'Hidden');
+});
+test('vision.qgz (059) : les autres champs gardent leur widget', () => {
+  assert.deepEqual(widgetsSaisie().widgets, { fid: 'Hidden', essence: 'TextEdit', diametre: 'TextEdit', remarque: 'TextEdit', date: 'DateTime' });
+});
+test('vision.qgz (059) : le fid reste une clé non éditable, contrainte gardée, sans formulaire à glisser-déposer qui le réaffiche', () => {
+  const { couche } = widgetsSaisie();
+  assert.match(couche, /<field name="fid" editable="0"\/>/);
+  assert.match(couche, /<constraint field="fid" constraints="3"/);
+  assert.ok(!couche.includes('<attributeEditorForm'), 'un attributeEditorForm pourrait réafficher le fid');
+  assert.ok(!couche.includes('editorlayout'), 'une disposition de formulaire pourrait réafficher le fid');
+});
