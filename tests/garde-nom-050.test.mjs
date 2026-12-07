@@ -27,11 +27,13 @@ const HISTORIQUE = [
   /^tests\/protocole-prototype(-boutons|-retouches)?\.test\.mjs$/,
   /^plugin\/PLAN-012\.md$/, // plans de missions passées (012, 021)
   /^outils\/PLAN-021\.md$/,
-  // Mission 060 : la table publique des codes des forêts (données de l'ONF, versées telles quelles) et son module généré contiennent par hasard
-  // de la langue le mot de l'ancien nom dans des codes de forêts : pas un reste de l'ancien nom (faux ami, comme effacerFichier ci-dessous).
-  /^plugin\/donnees\/codes_forets_onf\.csv$/,
-  /^plugin\/vision-codes-forets\.mjs$/,
 ];
+// Mission 060 : la table publique des codes des forêts (données de l'ONF, versées telles quelles) et son module généré contiennent par hasard de
+// la langue le mot de l'ancien nom dans UN code de forêt. Exemption étroite : seul cet enregistrement exact (identifiant;code) est toléré, et
+// seulement dans ces deux fichiers ; le reste de ces fichiers (en-tête, autres codes, tout autre texte) reste sous la garde.
+const RECORDS_FORETS = ['F10469Q;' + ['C', 'E', 'R', 'F'].join('') + 'ONT'];
+const FICHIERS_CODES_FORETS = ['plugin/donnees/codes_forets_onf.csv', 'plugin/vision-codes-forets.mjs'];
+const sansRecordForets = (f, t) => (FICHIERS_CODES_FORETS.includes(f) ? RECORDS_FORETS.reduce((x, r) => x.split(r).join(''), t) : t);
 // « effacerFichier » (RemoveFile de QField) contient l'ancien nom (casse mêlée) par hasard de la langue : pas un reste de l'ancien nom.
 const sansFauxAmis = (t) => t.replace(/effacerFichier/g, '');
 
@@ -41,7 +43,7 @@ const PERSONNE = '- **Successeur** : **Jeff ' + ['C', 'e', 'r', 'f'].join('') + 
 const sansPersonne = (t) => t.split('\n').filter((l) => l !== PERSONNE).join('\n');
 const restes = (exclus) => suivis().filter((f) => !exclus.some((re) => re.test(f))).filter((f) => {
   if (ANCIEN.test(sansFauxAmis(f))) return true;
-  let contenu = readFileSync(resolve(RACINE, f)).toString('latin1');
+  let contenu = sansRecordForets(f, readFileSync(resolve(RACINE, f)).toString('latin1'));
   if (f === 'docs/brief.md') contenu = sansPersonne(readFileSync(resolve(RACINE, f), 'utf8')); // seule ligne exemptée, et seulement dans le brief
   return ANCIEN.test(sansFauxAmis(contenu));
 });
@@ -54,4 +56,14 @@ test('garde : l\'exception du nom de personne ne couvre que la ligne du successe
   const brief = readFileSync(resolve(RACINE, 'docs/brief.md'), 'utf8').split('\n');
   assert.equal(brief.filter((l) => l === PERSONNE).length, 1);
   assert.deepEqual(brief.filter((l) => l !== PERSONNE && ANCIEN.test(l)), []);
+});
+
+test('garde : l\'exemption des codes de forêts ne couvre que les enregistrements listés, dans les deux fichiers de données', () => {
+  for (const f of FICHIERS_CODES_FORETS) {
+    const t = readFileSync(resolve(RACINE, f), 'utf8');
+    assert.ok(RECORDS_FORETS.every((r) => t.includes(r)), f + ' : enregistrement listé absent (retirer l\'exemption)');
+    assert.equal(ANCIEN.test(sansRecordForets(f, t)), false, f);
+  }
+  assert.equal(ANCIEN.test(sansRecordForets('plugin/donnees/codes_forets_onf.csv', RECORDS_FORETS[0] + '\r\nF10470R;' + ['c', 'e', 'r', 'f'].join('') + 'X')), true, 'un autre code reste refusé');
+  assert.equal(ANCIEN.test(sansRecordForets('README.md', RECORDS_FORETS[0])), true, 'ailleurs, la garde reste entière');
 });
