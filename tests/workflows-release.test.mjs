@@ -79,3 +79,9 @@ test('mission 060 : le push sur main redéclenche la release quand la table des 
   }
   assert.match(lire('release-projet-modele.yml'), /projet-vision\.zip\s+:.*codes_forets/s);
 });
+
+test('mission 060 : les notes de la release disent que projet-vision.zip contient la table codes_forets remplie', () => {
+  const l = code('release-projet-modele.yml').split('\n').find((x) => /Première installation sur un appareil : projet-vision\.zip/.test(x));
+  assert.ok(l, 'ligne de première installation');
+  assert.match(l, /codes_forets REMPLIE \(codes des forêts publiques, mission 060\)/);
+});

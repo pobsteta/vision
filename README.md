@@ -103,7 +103,7 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.13.0 (sur `main`) fait ce qui suit. *(Correction du 7 décembre 2026, à lire avec la phrase : le test `tests/readme.test.mjs` impose cette formule ; « sur `main` » vaut **à la fusion de la PR de la mission 060, en relecture** ; d'ici là `main` est en 0.12.0 (PR #73, 30 novembre 2026) (l'ancienne mention « la 0.10.0 reste la version de `main` » est retirée). Texte posé avec la mission 057 (0.12.0), qui contient la 056 (0.11.0).)* Pas plus.
+Le plugin 0.13.0 (sur `main`) fait ce qui suit. Pas plus.
 
 ### Ce que le plugin lit aujourd'hui
 
@@ -213,7 +213,7 @@ La couche « Forêts publiques (© ONF) » affiche le **code court** de chaque f
 
 **Mettre à jour les codes avec un zip** (table plus récente que celle du plugin, ou forêts hors AS et DO) :
 
-1. **Prépare le zip** : mets le CSV de l'ONF (exemple d'en-tête inventé : `ID_NAT_FRT;CODE_FRT;…`, une ligne `F99999Z;ESSAI&B;…`) (par exemple `Export_forets_actives.csv`, séparateur `;`, première ligne `ID_NAT_FRT;CODE_FRT;…`) dans un zip. Le plugin reconnaît le fichier **à son en-tête** (les colonnes `ID_NAT_FRT` et `CODE_FRT`), pas à son nom. Un seul CSV de codes par zip ; il peut voyager avec d'autres couches. Voir [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md).
+1. **Prépare le zip** : mets le CSV de l'ONF (par exemple `Export_forets_actives.csv`, séparateur `;`, première ligne `ID_NAT_FRT;CODE_FRT;…`) dans un zip. Le plugin reconnaît le fichier **à son en-tête** (les colonnes `ID_NAT_FRT` et `CODE_FRT`), pas à son nom. Un seul CSV de codes par zip ; il peut voyager avec d'autres couches. Voir [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md).
 2. **Copie le zip sur le téléphone**, comme n'importe quel zip (section « Étapes » plus haut).
 3. **Importe-le** dans le panneau Vision, **sans réseau** : aucun réseau n'est nécessaire.
 4. **Lis le message** du panneau : « Codes des forêts ONF : 17 709 forêts (table du JJ/MM/AAAA). » (la date est celle de l'import ; avec une table déjà présente : « …, à la place de la précédente (… forêts). »). Les étiquettes des forêts changent **sans rouvrir le projet**. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors.
