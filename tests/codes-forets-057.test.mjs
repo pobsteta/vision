@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
+import { inflateRawSync } from 'node:zlib';
 import * as L from '../plugin/vision-logique.mjs';
 import { STYLES_ONF } from '../plugin/vision-styles-onf.mjs';
 import { ecrireQgs, ecrireGpkgCodesVide } from '../outils/projet-modele.mjs';
@@ -582,17 +583,55 @@ test('Vision.qml : services de la table des codes passés à importerZip et à l
   for (const s of ['creerIterateur', 'renommer', 'recharger', 'coucheCodes']) assert.match(corps, new RegExp(s + ':'), s);
 });
 
-test('version du plugin : 0.12.0 (mission 057), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.12.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.12\.0$/m);
+test('version du plugin : 0.13.0 (mission 057), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.13.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.13\.0$/m);
 });
 
-test('aucun CSV ni donnée de l\'ONF dans le dépôt (fichiers suivis)', async () => {
+// Mission 060 (décision de Pascal du 7 décembre 2026, qui revient sur celle du 30 novembre) : le seul CSV de l'ONF versé est la table publique
+// plugin/donnees/codes_forets_onf.csv (deux colonnes, forêts AS et DO) ; l'export d'origine n'entre jamais ; aucune donnée réelle hors de
+// plugin/donnees/ et du module généré plugin/vision-codes-forets.mjs.
+test('aucun CSV ni donnée de l\'ONF dans le dépôt, sauf la table publique plugin/donnees/codes_forets_onf.csv et son module généré', async () => {
   const { execFileSync } = await import('node:child_process');
   const racine = join(ici, '..');
   const fichiers = execFileSync('git', ['ls-files'], { cwd: racine, encoding: 'utf8' }).split('\n').filter(Boolean);
-  assert.deepEqual(fichiers.filter((x) => /\.csv$/i.test(x) && !x.startsWith('tests/')), []);
+  assert.deepEqual(fichiers.filter((x) => /\.csv$/i.test(x) && !x.startsWith('tests/')), ['plugin/donnees/codes_forets_onf.csv']);
   assert.ok(!fichiers.some((x) => /Export_forets_actives/i.test(x)));
+  // Garde de valeur réelle : AUCUN identifiant de la table publique (tous, pas seulement le premier) n'apparaît ailleurs que dans les deux fichiers
+  // permis (et tests/, qui n'emploie que des identifiants inventés) : ni dans un fichier texte suivi par git, ni dans le .qgs de vision.qgz.
+  const permis = ['plugin/donnees/codes_forets_onf.csv', 'plugin/vision-codes-forets.mjs'];
+  const ids = new Set(lire('plugin/donnees/codes_forets_onf.csv').split(/\r?\n/).slice(1).filter((l) => l !== '').map((l) => l.split(';')[0]));
+  assert.equal(ids.size, 17125);
+  for (const id of ids) assert.match(id, /^F\d{5}[A-Z]$/);
+  const trouves = (texte) => [...texte.matchAll(/F\d{5}[A-Z]/g)].map((m) => m[0]).filter((x) => ids.has(x));
+  // Exception connue et assumée : pilotage/journal.md est en ajout seul ; deux lignes historiques du 30 novembre 2026 (mission 057) citent
+  // F01101I et F08582B. Seules ces deux identifiants sont tolérés, et seulement dans ce fichier ; tout autre identifiant y serait refusé.
+  const TOLERES_JOURNAL = new Set(['F01101I', 'F08582B']);
+  for (const f of fichiers.filter((x) => !permis.includes(x) && !x.startsWith('tests/'))) {
+    const tampon = readFileSync(join(racine, f));
+    if (tampon.includes(0)) continue; // fichier binaire (zip, image, base) : non lu comme texte
+    let t = trouves(tampon.toString('utf8'));
+    if (f === 'pilotage/journal.md') t = t.filter((x) => !TOLERES_JOURNAL.has(x));
+    assert.deepEqual(t, [], 'donnée réelle de l\'ONF dans ' + f);
+  }
+  // Le projet modèle livré : le .qgs contenu dans vision.qgz (zip : on lit l'entrée .qgs).
+  const zip = readFileSync(join(racine, 'vision.qgz'));
+  let e = zip.length - 22;
+  while (e >= 0 && zip.readUInt32LE(e) !== 0x06054b50) e--;
+  assert.ok(e >= 0, 'vision.qgz : fin de répertoire introuvable');
+  let p = zip.readUInt32LE(e + 16);
+  let qgs = null;
+  for (let i = 0, n = zip.readUInt16LE(e + 10); i < n; i++) {
+    const meth = zip.readUInt16LE(p + 10), taille = zip.readUInt32LE(p + 20);
+    const lf = zip.readUInt16LE(p + 28), lx = zip.readUInt16LE(p + 30), lc = zip.readUInt16LE(p + 32), loc = zip.readUInt32LE(p + 42);
+    const nom = zip.toString('utf8', p + 46, p + 46 + lf);
+    const debut = loc + 30 + zip.readUInt16LE(loc + 26) + zip.readUInt16LE(loc + 28);
+    if (/\.qgs$/.test(nom)) { const brut = zip.subarray(debut, debut + taille); qgs = (meth === 8 ? inflateRawSync(brut) : brut).toString('utf8'); }
+    p += 46 + lf + lx + lc;
+  }
+  assert.ok(qgs && qgs.length > 1000, 'vision.qgz : aucun .qgs lu');
+  assert.deepEqual(trouves(qgs), [], 'donnée réelle de l\'ONF dans le .qgs de vision.qgz');
+  assert.deepEqual(trouves(QGS), [], 'donnée réelle de l\'ONF dans le .qgs généré');
 });
 
 // ---------------------------------------------------------------------------------------------- retour arrière incomplet : note de reprise

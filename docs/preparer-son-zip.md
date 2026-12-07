@@ -25,7 +25,7 @@ Tout autre fichier est ignoré sans message (`.qmd`, `__MACOSX`, fichiers `._*`)
 
 ### Le CSV des codes des forêts de l'ONF (cas à part)
 
-*Plugin 0.12.0, mission 057.* Pour que la couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt, le plugin a besoin de la table de l'ONF (l'export CSV des forêts actives). Ce n'est **pas une couche** : rien à voir avec le système de coordonnées ni l'emprise.
+*Plugin 0.12.0, mission 057 ; **mise à jour du 7 décembre 2026 (mission 060, plugin 0.13.0) : le CSV n'est plus nécessaire dans le zip pour les forêts publiques**, le plugin et le projet livrent la table (forêts de régime AS et DO). Ne mets un CSV dans ton zip que pour une table **plus récente** ou pour des forêts qu'elle ne couvre pas ; il la remplace toujours.* Pour que la couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt, le plugin a besoin de la table de l'ONF (l'export CSV des forêts actives). Ce n'est **pas une couche** : rien à voir avec le système de coordonnées ni l'emprise.
 
 - **Mets le fichier CSV de l'ONF tel quel dans le zip**, à la racine ou dans un dossier, seul ou avec d'autres couches. N'ouvre pas le fichier dans un tableur et ne le réenregistre pas : garde l'export d'origine.
 - Le plugin le reconnaît **à sa première ligne**, qui doit contenir les colonnes `ID_NAT_FRT` et `CODE_FRT` (casse libre, autres colonnes admises), **pas à son nom** : `Export_forets_actives.csv` ou un autre nom, peu importe. Tout autre `.csv` est ignoré sans message ; un `.csv` qui n'a qu'une des deux colonnes est refusé (« la colonne … manque »).
@@ -118,7 +118,7 @@ Les textes complets, y compris les refus de copie, sont dans [`spec.md`](spec.md
 - [ ] Les noms de couches sont uniques dans tout le zip.
 - [ ] `UG`, `Parcelles`, `FRT` sont des polygones ; ProdBois a des points avec `essence` et `diametre`.
 - [ ] Les GeoTIFF sont rangés sans compression.
-- [ ] Si le zip porte le CSV des codes des forêts : un seul, tel que l'ONF l'a exporté, en-tête `ID_NAT_FRT` et `CODE_FRT`.
+- [ ] (Facultatif depuis la 0.13.0 : seulement pour une table plus récente.) Si le zip porte le CSV des codes des forêts : un seul, tel que l'ONF l'a exporté, en-tête `ID_NAT_FRT` et `CODE_FRT`.
 
 ## Cas d'essai
 

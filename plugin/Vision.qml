@@ -10,6 +10,7 @@ import "vision-controles.mjs" as Controles
 import "vision-styles.mjs" as Styles
 import "vision-bibliotheque.mjs" as Bibliotheque
 import "vision-styles-onf.mjs" as StylesOnf
+import "vision-codes-forets.mjs" as CodesForets
 
 Item {
   id: vision
@@ -341,6 +342,8 @@ Item {
       reglages: reglages,
       dossierProjet: dossierProjet(),
       fondDejaPresent: fondDejaPresent,
+      // Mission 060 : table publique des codes des forêts, écrite à l'ouverture si codes_forets.gpkg est absent ou vide.
+      codesEmbarques: CodesForets.CODES_FORETS_ONF,
       libererCouche: libererCouche,
       coucheDuProjet: coucheDuProjet,
       chargerCouche: id ? chargeur() : function () { return null; },

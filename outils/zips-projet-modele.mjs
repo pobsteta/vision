@@ -3,11 +3,15 @@
 //   projet-vision-mise-a-jour.zip = vision.qgz seul : MISE À JOUR, par copie de vision.qgz à la main (câble USB)
 //                                 dans le dossier du projet (mission 028 : QField importe un zip dans un dossier
 //                                 neuf, sans les points saisis). Sans saisie.gpkg : ne peut rien écraser.
-//   projet-vision.zip             = vision.qgz + saisie.gpkg vide + trois GeoPackage vides du cache ONF + la table vide des codes des forêts (mission 057) (mission 053, étape 3 :
-//                                 vision-imports/_cache-onf/actuel/<couche>.gpkg, les chemins fixes du groupe « ONF Cache » de
-//                                 vision.qgz, sans quoi QField affiche « Impossible de charger certaines couches ») : PREMIÈRE
-//                                 INSTALLATION, une seule fois par appareil (un saisie.gpkg ou un cache rempli recopié serait perdu).
-//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli (garde : verifierMiseAJour).
+//   projet-vision.zip             = PREMIÈRE INSTALLATION, une seule fois par appareil (un saisie.gpkg ou un cache rempli recopié serait perdu) :
+//                                   - vision.qgz ;
+//                                   - saisie.gpkg vide ;
+//                                   - trois GeoPackage vides du cache ONF, vision-imports/_cache-onf/actuel/<couche>.gpkg, les chemins fixes du
+//                                     groupe « ONF Cache » de vision.qgz (mission 053, étape 3 ; sans eux QField affiche « Impossible de charger
+//                                     certaines couches ») ;
+//                                   - la table des codes des forêts publiques, vision-imports/_cache-onf/actuel/codes_forets.gpkg, REMPLIE depuis
+//                                     plugin/donnees/codes_forets_onf.csv (mission 057 : table vide ; mission 060, 7 décembre 2026 : remplie, AS et DO).
+//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli ou une table plus récente (garde : verifierMiseAJour).
 // Déterministe (dates MS-DOS fixes, ordre fixe). Écrit pour Vision, sans dépendance.
 // Usage : node outils/zips-projet-modele.mjs <dossier-de-sortie> [dossier-des-sources (défaut : racine du dépôt)]
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -15,8 +19,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireZip } from '../tests/recette/essai/zip-ecrire.mjs';
-import { CACHE_ONF, CODES_FRT } from '../plugin/vision-logique.mjs';
-import { ecrireGpkgCacheVide, ecrireGpkgCodesVide } from './projet-modele.mjs';
+import { CACHE_ONF, CODES_FRT, analyserCodesForets } from '../plugin/vision-logique.mjs';
+import { ecrireGpkgCacheVide, ecrireGpkgCodes } from './projet-modele.mjs';
+
+// Racine du dépôt (le CSV public des codes des forêts est versé à plugin/donnees/, mission 060), indépendante du dossier des sources.
+const RACINE_DEPOT = fileURLToPath(new URL('..', import.meta.url));
 
 export const ZIP_MISE_A_JOUR = 'projet-vision-mise-a-jour.zip';
 export const ZIP_PREMIERE_INSTALLATION = 'projet-vision.zip';
@@ -25,7 +32,7 @@ export const NOM_QGZ = 'vision.qgz', NOM_GPKG = 'saisie.gpkg';
 // Chemins, dans le zip de première installation, des GeoPackage vides du cache ONF (ceux de vision.qgz, relatifs au dossier du projet).
 export const CHEMINS_CACHE_VIDES = CACHE_ONF.couches.map((c) => `vision-imports/${CACHE_ONF.dossier}/${CACHE_ONF.actuel}/${c.couche}.gpkg`);
 
-// Mission 057 : table VIDE des codes des forêts de l'ONF (même dossier réservé), chemin fixe lu par vision.qgz ; jamais dans la mise à jour.
+// Mission 057 : table des codes des forêts de l'ONF, remplie depuis la 060 (même dossier réservé), chemin fixe lu par vision.qgz ; jamais dans la mise à jour.
 export const CHEMIN_CODES_VIDE = `vision-imports/${CACHE_ONF.dossier}/${CACHE_ONF.actuel}/${CODES_FRT.table}.gpkg`;
 
 const entree = (nom, donnees) => ({ nom: Buffer.from(nom, 'utf8'), donnees, stocke: false, utf8: true });
@@ -65,7 +72,10 @@ function gpkgCachesVides() {
       return entree(CHEMINS_CACHE_VIDES[i], readFileSync(f));
     });
     const codes = join(d, CODES_FRT.table + '.gpkg');
-    ecrireGpkgCodesVide(codes);
+    // Mission 060 : la table publique des forêts (plugin/donnees/codes_forets_onf.csv), contrôlée comme à l'import ; refus = pas de zip.
+    const a = analyserCodesForets(readFileSync(join(RACINE_DEPOT, 'plugin', 'donnees', 'codes_forets_onf.csv'), 'utf8'), 'codes_forets_onf.csv');
+    if (!a.ok) throw new Error(`plugin/donnees/codes_forets_onf.csv : ${a.message}`);
+    ecrireGpkgCodes(codes, a.entrees);
     return caches.concat([entree(CHEMIN_CODES_VIDE, readFileSync(codes))]);
   } finally { rmSync(d, { recursive: true, force: true }); }
 }

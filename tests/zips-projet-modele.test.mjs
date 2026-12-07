@@ -11,7 +11,7 @@ import { ecrireZip } from './recette/essai/zip-ecrire.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { spawnSync } from 'node:child_process';
 import { fabriquerZips, nomsDuZip, verifierMiseAJour, verifierPremiereInstallation, ZIP_MISE_A_JOUR, ZIP_PREMIERE_INSTALLATION, CHEMINS_CACHE_VIDES } from '../outils/zips-projet-modele.mjs';
-import { CACHE_ONF } from '../plugin/vision-logique.mjs';
+import { CACHE_ONF, analyserCodesForets } from '../plugin/vision-logique.mjs';
 
 const CACHE_VIDES = CACHE_ONF.couches.map((c) => `vision-imports/_cache-onf/actuel/${c.couche}.gpkg`);
 // Mission 057 : table VIDE des codes des forêts, au chemin fixe de vision.qgz (jamais dans la mise à jour).
@@ -99,13 +99,18 @@ function gpkgDuZip(chemin) {
   return f;
 }
 
-test('table vide des codes des forêts (première installation seulement) : table d\'attributs codes_forets (ID_NAT_FRT, CODE_FRT), 0 ligne', () => {
+// Mission 060 : la table livrée dans projet-vision.zip est REMPLIE depuis plugin/donnees/codes_forets_onf.csv (elle n'est plus vide).
+test('table des codes des forêts (première installation seulement) : table d\'attributs codes_forets (ID_NAT_FRT, CODE_FRT), REMPLIE depuis le CSV versé (mission 060)', () => {
+  const attendu = analyserCodesForets(readFileSync(join(RACINE, 'plugin/donnees/codes_forets_onf.csv'), 'utf8'), 'codes_forets_onf.csv');
+  assert.equal(attendu.ok, true);
   const f = gpkgDuZip(CODES_VIDE);
   const db = new DatabaseSync(f, { readOnly: true });
   try {
     assert.deepEqual(db.prepare('SELECT table_name, data_type FROM gpkg_contents').all().map((x) => ({ ...x })), [{ table_name: 'codes_forets', data_type: 'attributes' }]);
     assert.deepEqual(db.prepare('PRAGMA table_info(codes_forets)').all().map((x) => x.name), ['fid', 'ID_NAT_FRT', 'CODE_FRT']);
-    assert.equal(db.prepare('SELECT count(*) AS n FROM codes_forets').get().n, 0);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM codes_forets').get().n, attendu.nombre);
+    assert.deepEqual(db.prepare('SELECT ID_NAT_FRT AS id, CODE_FRT AS code FROM codes_forets ORDER BY fid').all().map((x) => ({ ...x })), attendu.entrees);
+    assert.equal(db.prepare('SELECT count(*) AS n FROM codes_forets WHERE ID_NAT_FRT IS NULL OR CODE_FRT IS NULL OR CODE_FRT = \'\'').get().n, 0);
     assert.equal(db.prepare('PRAGMA journal_mode').get().journal_mode, 'delete');
   } finally { db.close(); }
   const r = fabriquerZips(join(tmp, 'maj2'), RACINE);
