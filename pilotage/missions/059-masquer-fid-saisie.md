@@ -40,3 +40,7 @@ QField (widget d'édition `Hidden`), sans rien changer à la table ni à la clé
 
 - **En relecture.** Réalisée par le `dev` (tests rouges c5ab25e, réalisation 311d03f) : `fid` en widget `Hidden` dans `vision.qgz` ; `docs/spec.md` § 5 (tableau des champs) en accord (vérifié par l'archiviste). Le README ne décrit pas le formulaire : rien à changer. 1 219 verts à la réalisation, 2 rouges `pyproj` préexistants.
 - **Reste** : relecture (`relecteur`), PR vers `main` (Pascal) ; essai sur le Samsung après copie du nouveau `vision.qgz` (le `fid` n'apparaît plus à la saisie).
+
+## Clôture (7 décembre 2026)
+
+- Fusionnée sur `main` (PR #76), clôturée par Pascal (« Tout est parfait. Tu peux tout clôturer »). Essai du formulaire sur le Samsung non rapporté.

@@ -66,3 +66,7 @@
 - **Mémoire à jour** le 7 décembre 2026 (archiviste) : `docs/spec.md` §§ 3.1, 3.3, 3.6, 4 ; `docs/referentiels/codes-forets-onf.md` § 11 ; README (version 0.13.0, marche à suivre) ; `docs/preparer-son-zip.md` ; ADR 0010 (amendement daté) ; en-tête de `outils/zips-projet-modele.mjs`.
 - **Reste ouvert** : relecture (`relecteur`) puis PR (Pascal) ; validation par Pascal de l'exemption des deux fichiers de données dans `tests/garde-nom-050.test.mjs` ; échantillon terrain sur le Samsung (plugin seul, hors réseau, table vide) ; ~~`release-projet-modele.yml` ne surveille pas `plugin/donnees/`~~ corrigé le 7 décembre 2026 (3acbeb9 : le workflow surveille `plugin/donnees/**` et les modules dont dépend le zip ; toute modification de `plugin/vision-logique.mjs` republie donc le projet modèle, à valider par Pascal).
 - **Relecture du 7 décembre 2026** : prête avec réserves, aucun bloquant ; réserves levées par le `dev` (b1b90f8, 32f1a42, a2c6139), dont l'exemption de l'ancien nom réduite à une seule ligne de code. Reste à trancher par Pascal : déclencheurs du workflow ; exemption étroite ; nouvelle tentative de remplissage à chaque ouverture si l'écriture échoue sur l'appareil (non bornée, à chronométrer à l'essai).
+
+## Clôture (7 décembre 2026)
+
+- Fusionnée sur `main` (PR #76), plugin-v0.13.0 et projet-modele publiés ; sur le Samsung, la Serre affiche son code court (installation neuve). Clôturée par Pascal. Non rapportés : temps du remplissage d'une table vide par le plugin, zip de codes modifié.

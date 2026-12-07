@@ -31,14 +31,7 @@ _Modèle de carte :_
 
 ## Validé
 
-- [059-masquer-fid-saisie](missions/059-masquer-fid-saisie.md) · depuis le cycle 7 · en relecture (7 décembre 2026) : réalisée (311d03f), PR vers `main` à valider par Pascal ; essai Samsung à faire
-  - Homme : `dev`, puis `relecteur`
-  - Mission : masquer le `fid` de « Saisie terrain » dans le formulaire (widget `Hidden`)
-  - Moyens : `outils/projet-modele.mjs`, `vision.qgz`, spec § 5
-- [060-codes-forets-livres](missions/060-codes-forets-livres.md) · depuis le cycle 7 · en relecture (7 décembre 2026) : réalisée (dd39330), plugin 0.13.0 ; mémoire à jour ; PR à valider par Pascal ; essai Samsung à faire
-  - Homme : `dev`, puis `archiviste`, puis `relecteur`
-  - Mission : codes des forêts publiques (AS et DO) livrés avec le plugin et le projet, sans zip
-  - Moyens : `plugin/donnees/codes_forets_onf.csv`, spec § 3.6, ADR 0010 (amendement du 7 décembre 2026)
+
 
 
 
@@ -48,6 +41,14 @@ _Modèle de carte :_
 
 ## Terminé
 
+- [059-masquer-fid-saisie](missions/059-masquer-fid-saisie.md) · depuis le cycle 7 · fusionnée (PR #76, 7 décembre 2026) ; clôturée par Pascal
+  - Homme : `dev`, puis `relecteur`
+  - Mission : masquer le `fid` de « Saisie terrain » dans le formulaire (widget `Hidden`)
+  - Moyens : `outils/projet-modele.mjs`, `vision.qgz`, spec § 5
+- [060-codes-forets-livres](missions/060-codes-forets-livres.md) · depuis le cycle 7 · fusionnée (PR #76, 7 décembre 2026), plugin 0.13.0 ; Serre étiquetée par son code court sur le Samsung ; clôturée par Pascal
+  - Homme : `dev`, puis `archiviste`, puis `relecteur`
+  - Mission : codes des forêts publiques (AS et DO) livrés avec le plugin et le projet, sans zip
+  - Moyens : `plugin/donnees/codes_forets_onf.csv`, spec § 3.6, ADR 0010 (amendement du 7 décembre 2026)
 - [054-vider-cache-onf](missions/054-vider-cache-onf.md) · depuis le cycle 7 · fusionnée (PR #67, 26 novembre 2026), plugin 0.10.0
   - Homme : `dev` (preuve, textes proposés, réalisation), puis `relecteur`
   - Mission : bouton « Vider le cache ONF » avec confirmation, sans toucher aux zips importés ni à saisie.gpkg
