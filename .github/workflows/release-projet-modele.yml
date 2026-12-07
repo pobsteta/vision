@@ -1,6 +1,7 @@
 # Publie les deux zips du projet modèle (mission 021, décision de Pascal n° 3, 3 novembre 2026) :
 #  - projet-vision.zip             : vision.qgz + saisie.gpkg vide + trois GeoPackage vides du cache ONF
-#                                  (vision-imports/_cache-onf/actuel/, mission 053) = PREMIÈRE INSTALLATION, une fois par appareil ;
+#                                  (vision-imports/_cache-onf/actuel/, mission 053) + la table codes_forets REMPLIE
+#                                  (depuis plugin/donnees/codes_forets_onf.csv, mission 060) = PREMIÈRE INSTALLATION, une fois par appareil ;
 #  - projet-vision-mise-a-jour.zip : vision.qgz seul = MISE À JOUR, par copie de vision.qgz à la main (câble USB) ;
 #                                  sans saisie.gpkg : il ne peut pas écraser les points déjà saisis. Pas de
 #                                  flashcode : QField importe un zip dans un dossier neuf (mission 028).
@@ -25,7 +26,7 @@ name: Release du projet modèle
 on:
   push:
     branches: ['main']
-    paths: ['vision.qgz', 'saisie.gpkg', 'outils/projet-modele.mjs', 'outils/zips-projet-modele.mjs', '.github/workflows/release-projet-modele.yml']
+    paths: ['vision.qgz', 'saisie.gpkg', 'outils/projet-modele.mjs', 'outils/zips-projet-modele.mjs', 'plugin/donnees/**', 'plugin/vision-logique.mjs', 'plugin/vision-styles-onf.mjs', 'tests/recette/essai/zip-ecrire.mjs', '.github/workflows/release-projet-modele.yml']
   workflow_dispatch:
 permissions:
   contents: write

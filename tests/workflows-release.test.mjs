@@ -70,3 +70,12 @@ test('mission 028 : aucun ancien nom de fichier publié dans les workflows ; not
   assert.match(notes, /Pas de flashcode pour la mise à jour/);
   assert.doesNotMatch(notes, /flashcodes\.mjs[^\n]*mise-a-jour/);
 });
+
+test('mission 060 : le push sur main redéclenche la release quand la table des codes forêts ou le code du plugin dont dépend le zip change', () => {
+  const wf = code('release-projet-modele.yml');
+  const paths = wf.match(/paths: \[([^\]]*)\]/)[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
+  for (const p of ['plugin/donnees/**', 'plugin/vision-logique.mjs', 'plugin/vision-styles-onf.mjs', 'tests/recette/essai/zip-ecrire.mjs']) {
+    assert.ok(paths.includes(p), `déclencheur manquant : ${p}`);
+  }
+  assert.match(lire('release-projet-modele.yml'), /projet-vision\.zip\s+:.*codes_forets/s);
+});
