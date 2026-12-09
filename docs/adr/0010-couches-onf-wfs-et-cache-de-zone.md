@@ -156,3 +156,13 @@ Ajout daté, sur décision de Pascal (7 décembre 2026). **Pas d'ADR neuve** : l
 - **Valeur sacrifiée** : la table du dépôt vieillit comme tout export (les forêts créées ou renommées après l'export ne sont à jour que par un zip ou une nouvelle version du plugin) ; les forêts privées gardent leur identifiant.
 - **Non prouvé** : temps de la première ouverture avec remplissage sur le Samsung ; import QML d'un module de 326 Ko ; appareil neuf sans `projet-vision.zip`.
 - Références : `docs/referentiels/codes-forets-onf.md` § 11, `docs/spec.md` § 3.6, `pilotage/missions/060-codes-forets-livres.md`.
+
+## Amendement du 9 décembre 2026 : table des codes des forêts retirée, forêts sans étiquette (mission 061)
+
+Ajout daté, sur décision de Pascal (9 décembre 2026). **Annule, sans les effacer, les amendements du 30 novembre 2026 (mission 057) et du 7 décembre 2026 (mission 060).** Le service, le cache de zone, le groupe « ONF Cache » et ses chemins fixes restent comme décidés.
+
+- **Décision** : la couche « Forêts publiques (© ONF) » n'affiche **aucune étiquette** (ni code court, ni `iidtn_frt`) ; symbole et couleurs inchangés. La table des codes (`codes_forets.gpkg`), son CSV (`plugin/donnees/codes_forets_onf.csv`), le module généré (`plugin/vision-codes-forets.mjs`), la jointure `get_feature` de `vision.qgz`, le remplissage à l'ouverture, l'import d'un CSV de codes par zip et la livraison dans `projet-vision.zip` sont **retirés** (plugin 0.14.0). Un `.csv` dans un zip est ignoré sans message.
+- **Conséquence** : `actuel/` ne porte plus que les trois GeoPackage du cache. Un `codes_forets.gpkg` déjà présent sur un appareil reste, inutilisé (rien ne l'efface).
+- **Valeur sacrifiée** : le code court des forêts à l'écran ; en échange, plus de donnée de l'ONF dans le dépôt, plus de table à tenir à jour, moins de code sur l'appareil.
+- **Non prouvé** : qu'un cache déjà présent perde l'ancienne étiquette sans être refait (le style est écrit à côté du GeoPackage par le cache).
+- Références : `docs/spec.md` § 3.1, § 3.3, § 3.6, `pilotage/missions/061-retrait-codes-forets-et-regle-ug.md`.

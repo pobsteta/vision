@@ -7,7 +7,7 @@ Page pour JFC. Elle dit **quoi mettre dans le zip** pour que le plugin Vision l'
 1. Un seul fichier **`.zip`**, de **100 Mo au plus** (le fichier zip lui-même, pas son contenu décompressé). Le plafond est de 100 000 000 octets : l'explorateur Windows l'affiche environ **95 Mo**, donc vise moins de 95 Mo affichés.
 2. Dedans : des couches **GeoJSON, GeoPackage, Shapefile complet ou GeoTIFF**, à la racine ou dans des dossiers.
 3. Chaque couche **déclare son système de coordonnées** (Lambert 93 de préférence) et se trouve **en France métropolitaine**.
-4. **Nomme les couches** comme le manuel (`UG`, `Parcelles`, `FRT`) pour avoir les couleurs du manuel.
+4. **Nomme les couches** comme le manuel (`Parcelles`, `FRT`) pour avoir les couleurs du manuel.
 5. Ne nomme pas le zip `_cache-onf.zip`.
 
 ## 1. Les formats acceptés
@@ -23,27 +23,20 @@ Extensions sans tenir compte de la casse.
 
 Tout autre fichier est ignoré sans message (`.qmd`, `__MACOSX`, fichiers `._*`). Les fichiers annexes `.tfw`, `.aux.xml`, `.sbn`, `.sbx`, `.qix` vont avec leur couche. **Un `.qml` posé dans le zip n'est pas pris en charge** pour l'instant (reporté) : il est inutile d'en mettre.
 
-### Le CSV des codes des forêts de l'ONF (cas à part)
+### Un `.csv` dans le zip
 
-*Plugin 0.12.0, mission 057 ; **mise à jour du 7 décembre 2026 (mission 060, plugin 0.13.0) : le CSV n'est plus nécessaire dans le zip pour les forêts publiques**, le plugin et le projet livrent la table (forêts de régime AS et DO). Ne mets un CSV dans ton zip que pour une table **plus récente** ou pour des forêts qu'elle ne couvre pas ; il la remplace toujours.* Pour que la couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt, le plugin a besoin de la table de l'ONF (l'export CSV des forêts actives). Ce n'est **pas une couche** : rien à voir avec le système de coordonnées ni l'emprise.
-
-- **Mets le fichier CSV de l'ONF tel quel dans le zip**, à la racine ou dans un dossier, seul ou avec d'autres couches. N'ouvre pas le fichier dans un tableur et ne le réenregistre pas : garde l'export d'origine.
-- Le plugin le reconnaît **à sa première ligne**, qui doit contenir les colonnes `ID_NAT_FRT` et `CODE_FRT` (casse libre, autres colonnes admises), **pas à son nom** : `Export_forets_actives.csv` ou un autre nom, peu importe. Tout autre `.csv` est ignoré sans message ; un `.csv` qui n'a qu'une des deux colonnes est refusé (« la colonne … manque »).
-- **Un seul CSV de codes par zip** (sinon refus, et la table précédente est gardée).
-- Chaque forêt doit avoir un identifiant et un code, sans doublon d'identifiant. Au moindre défaut, **rien n'est changé** : le message dit la ligne, et la table précédente est gardée (ou, s'il n'y en a pas, les forêts gardent leur identifiant).
-- Importe le zip **sans réseau**, comme les autres : le message « Codes des forêts ONF : … forêts (table du JJ/MM/AAAA). » dit que c'est fait ; les étiquettes changent sans rouvrir le projet. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors. Marche à suivre complète : [README](../README.md) § 3, « Mettre à jour les codes des forêts ».
-- **Ce fichier est une donnée de l'ONF : ne le dépose jamais dans le dépôt Vision**, il voyage dans un zip.
+Un `.csv` est **ignoré sans message**, comme tout autre fichier non pris en charge. Depuis le plugin 0.14.0 (mission 061, 9 décembre 2026), la couche « Forêts publiques (© ONF) » n'a plus d'étiquette : il n'y a plus de CSV de codes des forêts à préparer (la page des plugins 0.12.0 et 0.13.0 qui en parlait est remplacée).
 
 ### Shapefile : tous les fichiers, même dossier, même nom
 
-`UG.shp`, `UG.shx`, `UG.dbf`, `UG.prj`, `UG.cpg` côte à côte. Sans `.prj`, `.shx` ou `.dbf`, la couche est **refusée** ; sans `.cpg`, elle est chargée avec l'avertissement « accents peut-être mal lus ». Mets donc le `.cpg` (en UTF-8 si ton export le permet).
+`Parcelles.shp`, `Parcelles.shx`, `Parcelles.dbf`, `Parcelles.prj`, `Parcelles.cpg` côte à côte. Sans `.prj`, `.shx` ou `.dbf`, la couche est **refusée** ; sans `.cpg`, elle est chargée avec l'avertissement « accents peut-être mal lus ». Mets donc le `.cpg` (en UTF-8 si ton export le permet).
 
 ### Le zip lui-même
 
 - Fais-le avec QGIS ou 7-Zip. Un zip fait par l'explorateur Windows peut abîmer les noms accentués (à vérifier, spec § 3.1).
 - Le nom du zip doit être un simple nom de fichier en `.zip`.
 - **Nom réservé : `_cache-onf.zip`** (majuscules ou minuscules, peu importe) est refusé : « `<nom>` : nom réservé par Vision (cache ONF), rien n'est importé. » Choisis un autre nom.
-- Deux couches de **même nom** dans le zip (`a/UG.geojson` et `b/UG.shp`) : la seconde est refusée. Donne un nom différent à chacune.
+- Deux couches de **même nom** dans le zip (`a/Parcelles.geojson` et `b/Parcelles.shp`) : la seconde est refusée. Donne un nom différent à chacune.
 
 ## 2. Le système de coordonnées
 
@@ -62,15 +55,14 @@ Le nom de la couche (le nom du fichier sans extension ; pour un GeoPackage, le n
 
 | Couche | Nom reconnu (exemples) | Géométrie | Style |
 |---|---|---|---|
-| UG | `UG`, `UG_2026`, `ug-nord`, `UG 3` | polygone | contour bleu `#0000FF`, étiquette 10 pt |
 | Parcelles | `Parcelles`, `Parcelle`, `Parcelles_EA` | polygone | contour orange `#FF8C00`, étiquette 15 pt |
 | FRT | `FRT`, `FRT_serre` | polygone | contour vert-bleu `#008B8B`, étiquette 10 pt |
 | ProdBois / Relevés | n'importe quel nom | **points** ayant les champs `essence` **et** `diametre` | point noir, étiquette essence + diamètre |
 
-- Le nom doit **commencer** par `UG`, `Parcelle(s)` ou `FRT`, suivi au besoin de `_`, `-` ou espace puis de la suite : `RUG` ou `MesParcelles` ne sont pas reconnus.
-- Une couche nommée `UG`, `Parcelles` ou `FRT` mais en points ou en lignes garde le style par défaut, avec l'avertissement « nom reconnu mais pas un polygone ».
+- Le nom doit **commencer** par `Parcelle(s)` ou `FRT`, suivi au besoin de `_`, `-` ou espace puis de la suite : `MesParcelles` n'est pas reconnu. Une couche dont le nom n'a aucune règle (par exemple `UG`, règle retirée le 9 décembre 2026, mission 061) prend le style par défaut de QGIS.
+- Une couche nommée `Parcelles` ou `FRT` mais en points ou en lignes garde le style par défaut, avec l'avertissement « nom reconnu mais pas un polygone ».
 - Pour ProdBois, ce sont les champs `essence` et `diametre` (`diamètre` accepté) qui comptent, pas le nom. Si un des deux champs est vide sur un objet, son étiquette n'apparaît pas (à confirmer avec JFC).
-- **Champs de code provisoires** : l'étiquette des UG, parcelles et FRT lit les champs `CODE_UG`, `CODE_PARC`, `CODE_FRT`. Ces noms sont **provisoires** (à confirmer par JFC d'après ses fichiers) ; la bibliothèque ci-dessous utilise `CCOD_UG`, `CCOD_PRF`, `CCOD_FRT`. **Question à JFC : quels sont les vrais noms de champs ?**
+- **Champs de code provisoires** : l'étiquette des parcelles et des FRT lit les champs `CODE_PARC`, `CODE_FRT`. Ces noms sont **provisoires** (à confirmer par JFC d'après ses fichiers) ; la bibliothèque ci-dessous utilise `CCOD_PRF`, `CCOD_FRT` (et `CCOD_UG` pour `RDF_UG`). **Question à JFC : quels sont les vrais noms de champs ?**
 
 ### La bibliothèque de styles
 
@@ -116,12 +108,12 @@ Les textes complets, y compris les refus de copie, sont dans [`spec.md`](spec.md
 - [ ] Chaque GeoJSON est exporté en Lambert 93 depuis QGIS (ou en WGS84), pas en coordonnées sans système déclaré.
 - [ ] Les couches sont en France métropolitaine.
 - [ ] Les noms de couches sont uniques dans tout le zip.
-- [ ] `UG`, `Parcelles`, `FRT` sont des polygones ; ProdBois a des points avec `essence` et `diametre`.
+- [ ] `Parcelles` et `FRT` sont des polygones ; ProdBois a des points avec `essence` et `diametre`.
 - [ ] Les GeoTIFF sont rangés sans compression.
-- [ ] (Facultatif depuis la 0.13.0 : seulement pour une table plus récente.) Si le zip porte le CSV des codes des forêts : un seul, tel que l'ONF l'a exporté, en-tête `ID_NAT_FRT` et `CODE_FRT`.
+- [ ] Un `.csv` dans le zip est ignoré sans message (plus de CSV de codes des forêts depuis la 0.14.0).
 
 ## Cas d'essai
 
-Les zips d'essai (UG, Parcelles, FRT, ProdBois fictifs) sont dans le [README](../README.md) § 3, « Zip d'essai ».
+Les zips d'essai (couches fictives : Parcelles, FRT, ProdBois et une couche sans règle du manuel) sont dans le [README](../README.md) § 3, « Zip d'essai ».
 
 *Sources : `plugin/vision-logique.mjs` (formats, plafond, nom réservé), `plugin/vision-styles.mjs` (règles de noms), `plugin/vision-bibliotheque.mjs` (bibliothèque). Un test (`tests/preparer-son-zip.test.mjs`) vérifie que les formats, le plafond et le nom réservé de cette page sont ceux du code. Tenue à jour avec le plugin ; propriétaire : Pascal.*

@@ -80,6 +80,7 @@ Le plugin n'affiche pas son bouton hors d'un projet Vision.
   `ID_NAT_FRT` et `CODE_FRT` (sans tenir compte de la casse, BOM et fins de ligne CRLF tolérés, séparateur `,` ou `;`) est la **table des codes des forêts de l'ONF**, pas une couche : il ne passe pas par les
   contrôles du § 4 (ni vraisemblance, ni système de coordonnées), n'est pas copié dans `vision-imports/<zip>/`, n'entre pas au registre et ne compte pas parmi les couches affichées ; il est traité par
   le § 3.6. Reconnu **par l'en-tête, pas par le nom**. Un `.csv` qui n'a qu'une des deux colonnes est refusé (texte clair, § 3.6) ; tout autre `.csv` reste ignoré en silence. Un zip peut ne contenir que ce CSV. *Ajout du 7 décembre 2026 (mission 060, plugin 0.13.0) : ce CSV n'est plus nécessaire pour avoir les codes des forêts publiques, que le plugin livre lui-même (§ 3.6) ; un CSV de zip reste la voie d'une table plus récente et **remplace toujours** la table en place.*
+  *Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0, décision de Pascal ; corrige, sans l'effacer, l'ajout du 30 novembre 2026 ci-dessus) : la table des codes des forêts est **retirée**. Un `.csv`, même avec les colonnes `ID_NAT_FRT` et `CODE_FRT`, n'est plus reconnu : il est **ignoré sans message**, comme tout autre fichier non pris en charge, et n'est jamais refusé. Aucun nouveau texte n'est affiché.*
 - Les `.qml` servent aux styles (§ 5). Les `.qmd` (métadonnées QGIS, livrées par ProdBois)
   ne sont pas des styles : ignorés en silence. Les fichiers annexes (`.tfw`, `.aux.xml`, `.sbn`,
   `.sbx`, `.qix`) sont lus avec leur couche, sans message. Tout autre fichier est ignoré
@@ -163,6 +164,7 @@ Ces référentiels sont à rassembler par l'`acquereur` (§ 8).
     la génération et les sauvegardes `.avant.gpkg` sont effacés une fois le cache inscrit, le dossier de génération reste, vide.
     *Ajout du 30 novembre 2026 (mission 057, plugin 0.12.0) : `actuel/` contient **aussi** `codes_forets.gpkg`, la table des codes des forêts de l'ONF (§ 3.6), à nom fixe, sans géométrie, **hors du registre** ; ses fichiers de travail (`<horodatage>/codes_forets.csv`, `.gpkg`, `.avant.gpkg`) sont effacés une fois la bascule faite. Le plugin ne la touche que par sa garde propre `peutToucherCodes` : ni le cache ONF ni « Vider le cache ONF » ne la lisent, la remplacent ou l'effacent.* *Ajout du 7 décembre 2026 (mission 060, plugin 0.13.0) : à l'ouverture, le plugin y écrit la table publique qu'il embarque si elle est absente ou vide (§ 3.6).* Le plugin n'écrit ni n'efface dans ce dossier que des fichiers à ses noms
     (`<couche>.gml|.gfs|.gpkg|.qml`) ; `dernier-echec.txt` y est écrasé à chaque échec du cache (diagnostic).
+    *Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0 ; corrige, sans l'effacer, les ajouts des 30 novembre et 7 décembre 2026 ci-dessus) : `actuel/` ne porte plus que les trois GeoPackage du cache ; `codes_forets.gpkg` n'est plus créé, ni rempli, ni livré par `projet-vision.zip`. Un `codes_forets.gpkg` déjà présent sur un appareil **reste, inutilisé** : le plugin ne le lit plus et ne l'efface pas.*
   - **Nom réservé** : un zip nommé **`_cache-onf.zip`** (casse ignorée) est refusé : « `_cache-onf.zip` : nom réservé par Vision
     (cache ONF), rien n'est importé. » (texte validé par Pascal, fiche 053).
   - **Marques** de couche : `vision/cache` = `onf` et `vision/couche` ; le plugin retrouve le cache par ces marques (repli : l'identifiant `ONF_Cache_<couche>_…`), jamais par le
@@ -366,11 +368,15 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
   - **Mode ancien** (ancien `vision.qgz`, sans la couche-table) : l'identifiant reste affiché, aucun texte neuf ; la copie du nouveau `vision.qgz` règle cela (consigne de mise à jour ci-dessus).
   - **Non prouvé (Samsung, QField 4.3.8)** : `get_feature` affiché à l'écran et son temps de dessin ; `saveVectorLayerAs` d'une table sans géométrie (le **repli GML sans géométrie n'est pas codé**) ; ouverture d'un CSV par `LayerUtils.loadVectorLayer` et lecture du CSV réel de 1,4 Mo ; *(mission 060, 7 décembre 2026 : temps de la première ouverture avec remplissage, import par QML d'un module de 326 Ko, appareil neuf sans `projet-vision.zip` dont les étiquettes ne viennent qu'à la réouverture)* ; couche-table hors de l'arbre dans QField ; casse réelle de `iidtn_frt` (l'expression compare `upper(...)`). Les tests sont des tests de logique sur un faux QField : un vert ne prouve rien sur l'appareil.
 
+  *Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0, décisions de Pascal du même jour ; **annule** les codes courts ci-dessus, missions 057 et 060, sans les effacer) : la couche « Forêts publiques (© ONF) » n'affiche **aucune étiquette** (ni code court, ni `iidtn_frt`) ; symbole et couleurs inchangés (style adapté `FOR_PUBL_FR` du plugin, étiquette désactivée ; le `.qml` brut de Pascal n'est pas modifié). Sont retirés : `plugin/donnees/codes_forets_onf.csv`, `plugin/vision-codes-forets.mjs`, la couche-table `codes_forets` et l'expression `get_feature` de `vision.qgz`, le remplissage à l'ouverture, l'import d'un CSV de codes par zip, la table livrée dans `projet-vision.zip`. Un cache ONF déjà fait garde peut-être l'ancienne étiquette tant qu'il n'est pas refait : **non prouvé**, à vérifier sur le Samsung.*
+
 ## 4. Contrôles à l'import (ADR 0004)
 
 Dans l'ordre, pour chaque couche du zip ; le premier qui échoue arrête la couche :
 
 *Ajout du 30 novembre 2026 (mission 057, plugin 0.12.0) : un `.csv` reconnu par son en-tête (`ID_NAT_FRT` et `CODE_FRT`, § 3.1) **n'est pas une couche** et ne passe par aucun des contrôles ci-dessous (ni vraisemblance, ni système de coordonnées) ; il a ses propres contrôles, tout ou rien (§ 3.6 : identifiants uniques, codes non vides, lignes complètes), dont les textes sont validés par Pascal (`TEXTES_CODES_FRT`, `plugin/vision-logique.mjs`). Un refus de la table ne fait pas échouer les couches du zip, et inversement. Ajout du 7 décembre 2026 (mission 060, plugin 0.13.0) : la table publique livrée par le plugin passe par ces mêmes contrôles, sans texte pour l'agent.*
+
+*Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0 ; corrige, sans l'effacer, l'ajout ci-dessus) : plus de contrôle propre au CSV des codes des forêts ; un `.csv` est ignoré sans message (§ 3.1). Les « trois textes de refus » de la table, validés le 30 novembre 2026, ne sont plus affichés.*
 
 1. **Shapefile incomplet** : `.prj` absent → refus « Serre EA/réf/Parcelles.shp : fichier .prj
    manquant, système de coordonnées inconnu » (le nom est le chemin complet dans le zip, voir
@@ -546,10 +552,12 @@ est ignoré, la règle par nom (ou le style par défaut) s'applique, avec l'aver
 
 | Règle | Motif | Géométrie | Symbole | Étiquette |
 |---|---|---|---|---|
-| UG | `^ug([_\- ].*)?$` | polygone | contour seul `#0000FF`, 0,6 mm, opacité 100 %, sans remplissage | champ du code UG, police taille **10 pt**, couleur `#0000FF` |
+| ~~UG~~ | ~~`^ug([_\- ].*)?$`~~ | ~~polygone~~ | ~~contour seul `#0000FF`, 0,6 mm, opacité 100 %, sans remplissage~~ | ~~champ du code UG, police taille **10 pt**, couleur `#0000FF`~~ **Règle retirée le 9 décembre 2026 (mission 061, décision de Pascal) : ligne gardée barrée comme trace ; une couche nommée UG prend le style par défaut de QGIS (ou la règle par champs).** |
 | Parcelles | `^parcelles?([_\- ].*)?$` | polygone | contour seul `#FF8C00`, 1 mm, opacité 100 %, sans remplissage | champ du code parcelle, police taille **15 pt**, couleur `#FF8C00` |
 | FRT | `^frt([_\- ].*)?$` | polygone | contour seul `#008B8B`, 0,6 mm, opacité 100 %, sans remplissage | champ du code FRT, police taille **10 pt**, couleur `#008B8B` |
 | ProdBois / Relevés | toute couche ponctuelle ayant les champs `essence` **et** `diametre` | point | cercle noir plein, 2 mm | `"essence" \|\| '\n' \|\| "diametre"`, police taille 8 pt, noire, liseré blanc |
+
+*Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0, décision de Pascal : « Retirer la règle UG partout ») : le plugin n'applique plus de règle du manuel par nom « UG » (`CHAMPS_CODE.UG` et le motif `^ug…` sont retirés de `plugin/vision-styles.mjs`). Parcelles, FRT et ProdBois / Relevés sont inchangés. Le style `RDF_UG` de la bibliothèque (25 styles) reste, avec sa règle d'égalité de nom entière. Dans les phrases de ce § 5 qui citent UG (exemples `UG.shp`, `UG.qml`, table `UG`, champ `CODE_UG`), lire l'état d'avant la 0.14.0 : elles sont gardées comme trace, la règle ne s'applique plus.*
 
 Source : **les couleurs et les tailles de police sont celles du mail de JFC**, à
 respecter telles quelles (Pascal, 2 novembre 2026) ; il n'existe pas d'autre référence des

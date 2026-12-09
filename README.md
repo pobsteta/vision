@@ -22,7 +22,7 @@ Adresses vérifiées le 4 novembre 2026 (lecture de l'API GitHub) sous l'ancien 
 
 5. Ouvre le projet **`vision.qgz`**.
 
-Le zip contient `vision.qgz` et `saisie.gpkg` (la couche « Saisie terrain », vide).
+Le zip `projet-vision.zip` contient cinq fichiers (`outils/zips-projet-modele.mjs`) : `vision.qgz`, `saisie.gpkg` (la couche « Saisie terrain », vide) et les trois GeoPackage vides du cache ONF, dans `vision-imports/_cache-onf/actuel/` (un par couche : forêts publiques, parcelles forestières, points de secours ; ils évitent la page « Impossible de charger certaines couches » à la première ouverture, et se remplissent avec « Mettre en cache les couches ONF de cette zone »). *Mission 061, 9 décembre 2026 : le zip ne livre plus la table des codes des forêts (`codes_forets.gpkg`), retirée.*
 
 ### Les fonds de carte
 
@@ -73,10 +73,16 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.4.
 
 1. Télécharge `projet-vision-mise-a-jour.zip` sur l'ordinateur, dans la même release `projet-modele` :
    `https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip`
-2. Décompresse-le : il ne contient que `vision.qgz`.
+2. Décompresse-le : il ne contient que `vision.qgz` (ni `saisie.gpkg`, ni cache ONF : il ne peut rien écraser).
 3. Branche le téléphone par câble USB.
 4. Copie `vision.qgz` dans le dossier du projet du téléphone, en remplaçant l'ancien.
-5. Ne recopie **jamais** un `saisie.gpkg` vide par-dessus un `saisie.gpkg` rempli.
+5. Ne recopie **jamais** un `saisie.gpkg` vide par-dessus un `saisie.gpkg` rempli, ni les GeoPackage du cache ONF de `projet-vision.zip` par-dessus un cache rempli.
+
+**Ordre** : si la nouvelle version change aussi le plugin, **mets à jour le plugin avant de copier `vision.qgz`** (section 2, puis « Mettre à jour un appareil déjà en service » en section 3).
+
+**Adresse stable** : la release `projet-modele` est supprimée puis recréée à chaque fusion sur `main` qui touche le projet modèle ; l'adresse ne change pas, la date et le commit sont dans les notes de la release. Le zip de mise à jour n'a pas de flashcode (QField l'importerait dans un dossier neuf).
+
+**Passer à la 0.14.0** (mission 061, 9 décembre 2026) : met à jour le plugin (section 2), puis copie le nouveau `vision.qgz` comme ci-dessus. Le nouveau `vision.qgz` n'a plus la couche-table des codes ni l'étiquette des forêts. Un `codes_forets.gpkg` déjà présent sur l'appareil (dossier `vision-imports/_cache-onf/actuel/`) **reste, inutilisé** : le plugin ne l'efface pas, ne le lit plus ; tu peux le supprimer à la main, rien ne le demande. Pour qu'un cache ONF déjà fait perde l'ancienne étiquette des forêts, **refais un cache** (« Mettre en cache les couches ONF de cette zone ») : le style est écrit à côté du GeoPackage par le cache ; qu'un cache déjà présent ne reprenne le nouveau style qu'ainsi n'est **pas prouvé** (à vérifier sur le Samsung).
 
 Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
@@ -92,12 +98,19 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 3. Valide, puis active le plugin si QField le demande.
 
-À savoir :
+### Mettre à jour le plugin déjà installé
+
+1. Avec du réseau, refais **exactement le même geste** : Paramètres, Plugins, « Install plugin from URL », même adresse stable (`.../releases/latest/download/plugin-vision.zip`, qui désigne toujours la dernière release `plugin-v<version>`).
+2. D'après le code de QField lu en mission 008 (`plugin/PLAN.md` § 3 : `qfpluginmanager.cpp`), une réinstallation par la même adresse **remplace la version en place** ; il n'y a donc pas de désinstallation à faire. **À vérifier sur le Samsung** pour une montée de version réelle (non essayé), ainsi que la façon de lire le numéro de version installé dans QField (rien dans le dépôt ne le dit) ; en attendant, ferme et rouvre le projet après la mise à jour.
+3. Une release `plugin-v<version>` n'est publiée que si `plugin/` a changé à la fusion dans `main` ; tant que la PR n'est pas fusionnée, la nouvelle version n'existe que dans la préversion `plugin-essai` (ci-dessous). Le numéro de la version publiée est dans le titre de la release (« Vision 0.14.0 »).
+4. **Ensuite seulement**, copie le nouveau `vision.qgz` s'il a changé (section 1, « Mettre le projet à jour »). Ordre : **plugin, puis `vision.qgz`**.
+
+### À savoir
 
 - **Ne renomme pas le zip** : QField nomme le dossier du plugin d'après le nom du zip.
 - Si tu as déjà l'ancien plugin du projet, celui d'avant son changement de nom (dossier `plugin-` suivi de l'ancien nom ; ADR 0009), **désinstalle-le une fois** avant, pour ne pas avoir deux boutons.
 - Le bouton Vision de la barre d'outils **n'apparaît que dans un projet Vision**, c'est-à-dire un projet qui a la variable `vision_id` (c'est le cas de `vision.qgz`). Dans un autre projet, il reste caché.
-- Pour tester une version pas encore publiée : préversion `plugin-essai`, `https://github.com/pobsteta/vision/releases/download/plugin-essai/plugin-vision.zip` (adresse d'essai, jamais « latest »).
+- Pour tester une version pas encore publiée : préversion `plugin-essai`, `https://github.com/pobsteta/vision/releases/download/plugin-essai/plugin-vision.zip` (adresse d'essai, jamais « latest » ; elle est écrasée à chaque envoi d'une branche d'essai, elle ne porte donc pas toujours le même numéro de version).
 
 ## 3. Charger un zip avec plusieurs couches
 
@@ -115,7 +128,7 @@ Extensions sans tenir compte de la casse, à la racine du zip ou dans des dossie
 - **GeoTIFF** (`.tif`, `.tiff`) : lu dans le zip, sans copie, avec le style par défaut de QGIS. Range-le dans le zip **sans compression** (`zip -0`) pour une lecture rapide.
 - Un zip sans aucune couche de ces quatre formats donne le message « Aucune couche GeoJSON, Shapefile, GeoPackage ou GeoTIFF dans <nom du zip>. ».
 - Shapefile, GeoJSON et GeoPackage sont copiés en GeoPackage dans `vision-imports/` : une couche Shapefile apparaît donc comme un GeoPackage.
-- **Un `.csv` dont l'en-tête porte `ID_NAT_FRT` et `CODE_FRT`** (mission 057, plugin 0.12.0) n'est **pas une couche** : c'est la table des codes des forêts de l'ONF (marche à suivre : « Mettre à jour les codes des forêts », plus bas). Un `.csv` qui n'a **qu'une** des deux colonnes est refusé (« la colonne … manque ») ; tout autre `.csv` passe sans message (rien n'est fait). Depuis la 0.13.0 (mission 060), les codes des forêts publiques sont **déjà livrés** par le plugin et le projet : ce CSV n'est plus nécessaire que pour une table plus récente.
+- **Un `.csv`** est ignoré **sans message**, comme tout autre fichier non pris en charge (même avec les colonnes `ID_NAT_FRT` et `CODE_FRT`). *Mission 061, 9 décembre 2026 : corrige, sans l'effacer, la lecture d'un CSV de codes des forêts des plugins 0.12.0 et 0.13.0 (missions 057 et 060), retirée du plugin 0.14.0 : la forêt n'a plus d'étiquette.*
 
 ### Combien de couches
 
@@ -124,7 +137,7 @@ Un zip peut en contenir **autant qu'on veut** : chaque GeoJSON, chaque Shapefile
 Les limites réelles :
 
 - **Le zip entier doit peser 100 Mo au plus** (100 000 000 octets : `PLAFOND_LISTAGE_OCTETS` dans `plugin/vision-logique.mjs`). C'est la taille du fichier `.zip`, pas du contenu décompressé. Au-delà, le zip est refusé en bloc. *Plugin 0.6.0 (mission 052, décision de Pascal, 6 novembre 2026) : le plafond était de 10 Mo jusqu'à la 0.5.0 ; un zip de 50 Mo devrait se lire (pas encore essayé sur le téléphone).*
-- **Deux couches de même nom** (`a/UG.geojson` et `b/UG.shp`, ou une table `UG` de GeoPackage) : la seconde est refusée, la première est chargée.
+- **Deux couches de même nom** (`a/Parcelles.geojson` et `b/Parcelles.shp`, ou une table `Parcelles` de GeoPackage) : la seconde est refusée, la première est chargée.
 - **Ignorés sans message** : dossier `__MACOSX`, fichiers `._*` (zips faits sur Mac), `.qmd`, et tout autre fichier. Les fichiers annexes (`.tfw`, `.aux.xml`, `.qix`, `.sbn`, `.sbx`) vont avec leur couche, sans message.
 - Une couche refusée n'empêche pas les autres.
 
@@ -150,21 +163,20 @@ Le plugin choisit le style dans cet ordre : le **style enregistré dans le GeoPa
 
 | Couche | Nom reconnu (exemples) | Géométrie | Champ de l'étiquette |
 |---|---|---|---|
-| UG | `UG`, `ug_2026`, `UG-nord` | polygone | `CODE_UG` |
 | Parcelles | `Parcelles`, `parcelle`, `Parcelles_A` | polygone | `CODE_PARC` |
 | FRT | `FRT`, `frt 3` | polygone | `CODE_FRT` |
 | ProdBois / Relevés | n'importe quel nom | point, avec les champs `essence` **et** `diametre` | essence puis diamètre (8 pt, liseré blanc) |
 
 Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5.
 
-- Les champs de code `CODE_UG`, `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre). **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
+- Les champs de code `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre). **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
 - Un nom reconnu mais en point ou en ligne (sans les champs `essence` et `diametre`) garde le style par défaut, avec un avertissement.
-- **Un `.qml` posé dans le zip (`UG.qml` à côté de `UG.shp`, etc.) n'est pas pris en charge pour l'instant** : la fonction de QField qui lit un fichier texte (`FileUtils.readFileContent`) ne lit pas à l'intérieur d'un zip (les couches du zip, elles, sont bien lues par GDAL en `/vsizip/`), donc le plugin n'obtient jamais le contenu du `.qml`. La règle du manuel s'applique, avec l'avertissement « UG.shp : .qml illisible, style du manuel appliqué » (nom de la **couche**, pas du `.qml`). La surcharge par `.qml` est **reportée**, non abandonnée (décision de Pascal, 5 novembre 2026 ; détail : [`docs/spec.md`](docs/spec.md) § 5).
+- **Un `.qml` posé dans le zip (`Parcelles.qml` à côté de `Parcelles.shp`, etc.) n'est pas pris en charge pour l'instant** : la fonction de QField qui lit un fichier texte (`FileUtils.readFileContent`) ne lit pas à l'intérieur d'un zip (les couches du zip, elles, sont bien lues par GDAL en `/vsizip/`), donc le plugin n'obtient jamais le contenu du `.qml`. La règle du manuel s'applique, avec l'avertissement « Parcelles.shp : .qml illisible, style du manuel appliqué » (nom de la **couche**, pas du `.qml`). La surcharge par `.qml` est **reportée**, non abandonnée (décision de Pascal, 5 novembre 2026 ; détail : [`docs/spec.md`](docs/spec.md) § 5).
 - Un GeoTIFF garde le style par défaut de QGIS.
-- **Bibliothèque de styles** (*plugin 0.6.0, mission 052, 6 novembre 2026 ; pas encore essayée sur le téléphone*). Le plugin embarque 25 styles QGIS fournis par Pascal (dossier [`plugin/styles/`](plugin/styles/), embarqués dans le module `plugin/vision-bibliotheque.mjs`, généré à l'empaquetage). **Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_UG.geojson`, `rdf_ug.shp` ou la table `RDF_UG` d'un GeoPackage prennent le style `RDF_UG` ; `RDF_UG_2026` ou `UG` ne le prennent pas. Un style de la bibliothèque passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_UG.qml`) et revient à la réouverture. Si le style de la bibliothèque est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». Les 25 styles : `Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
+- **Bibliothèque de styles** (*plugin 0.6.0, mission 052, 6 novembre 2026 ; pas encore essayée sur le téléphone*). Le plugin embarque 25 styles QGIS fournis par Pascal (dossier [`plugin/styles/`](plugin/styles/), embarqués dans le module `plugin/vision-bibliotheque.mjs`, généré à l'empaquetage). **Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_UG.geojson`, `rdf_ug.shp` ou la table `RDF_UG` d'un GeoPackage prennent le style `RDF_UG` ; `RDF_UG_2026` ou `Parcelles` ne le prennent pas. Un style de la bibliothèque passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_UG.qml`) et revient à la réouverture. Si le style de la bibliothèque est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». Les 25 styles : `Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
   - **Six sont des styles de raster** (`D50`, `G`, `MNH`, `VAT`, `compoRVB`, `mnh_classe_res10m`) : ils sont dans la bibliothèque mais **ne sont pas appliqués pour l'instant** (jamais sur une couche vecteur, et un GeoTIFF reste lu dans le zip, sans style : ADR 0008). Une mission à part les traitera plus tard.
-  - Constat, non modifié : les styles `RDF_UG`, `RDF_Parc` et `RDF_FRT` étiquettent par les champs `CCOD_UG`, `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent les champs provisoires `CODE_UG`, `CODE_PARC` et `CODE_FRT` ([`docs/spec.md`](docs/spec.md) § 5, question à JFC).
-- **Style enregistré dans un GeoPackage** (*plugin 0.4.2, mission 047, 5 novembre 2026*). Quand tu enregistres le style d'une couche dans QGIS avec « Enregistrer le style dans la base de données » (« Enregistrer comme style par défaut »), il est écrit dans la table `layer_styles` du `.gpkg`. Pour chaque table d'un GeoPackage du zip, le plugin lit ce style, sans réseau, et le garde **à la place** de la règle du manuel : la table `UG` d'un `Serre.gpkg` stylée par toi n'est plus bleue, elle garde ton style. S'il y a plusieurs styles pour la table, le plugin prend celui « par défaut », sinon le plus récent. Sans `layer_styles`, ou sans ligne pour la table, la règle du manuel s'applique comme avant, sans message. Si le style est vide ou n'est pas du XML QGIS, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». **Cette lecture n'est pas encore prouvée sur le téléphone** (même voie que la liste des tables : requête `SELECT` sur le GeoPackage) ; zip d'essai `essai-gpkg-style.zip`, plus bas.
+  - Constat, non modifié : les styles `RDF_Parc` et `RDF_FRT` étiquettent par les champs `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent les champs provisoires `CODE_PARC` et `CODE_FRT` ([`docs/spec.md`](docs/spec.md) § 5, question à JFC). *Mission 061, 9 décembre 2026 : la règle du manuel par nom « UG » est retirée du plugin (décision de Pascal) ; le style `RDF_UG` de la bibliothèque est gardé tel quel, et une couche dont le nom n'a aucune règle prend le style par défaut de QGIS. Corrige, sans l'effacer, le constat d'origine qui citait aussi `CCOD_UG` / `CODE_UG`.*
+- **Style enregistré dans un GeoPackage** (*plugin 0.4.2, mission 047, 5 novembre 2026*). Quand tu enregistres le style d'une couche dans QGIS avec « Enregistrer le style dans la base de données » (« Enregistrer comme style par défaut »), il est écrit dans la table `layer_styles` du `.gpkg`. Pour chaque table d'un GeoPackage du zip, le plugin lit ce style, sans réseau, et le garde **à la place** de la règle du manuel : la table `Parcelles` d'un `Serre.gpkg` stylée par toi n'est plus orange, elle garde ton style. S'il y a plusieurs styles pour la table, le plugin prend celui « par défaut », sinon le plus récent. Sans `layer_styles`, ou sans ligne pour la table, la règle du manuel s'applique comme avant, sans message. Si le style est vide ou n'est pas du XML QGIS, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». **Cette lecture n'est pas encore prouvée sur le téléphone** (même voie que la liste des tables : requête `SELECT` sur le GeoPackage) ; zip d'essai `essai-gpkg-style.zip`, plus bas.
 - **Fond embarqué `basemap.mbtiles`** (*plugin 0.4.3, mission 048, 5 novembre 2026 ; pas encore prouvé sur le téléphone*) : voir les étapes 5 à 7 de « Préparer un fond embarqué de l'UT » plus haut. Détail technique : `docs/spec.md` § 3.4.
 
 ### Les couches de l'ONF (forêts, parcelles, points de secours)
@@ -174,6 +186,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 `vision.qgz` contient un groupe **« ONF Cache »** (sous « Saisie terrain », au-dessus des fonds de carte) avec trois couches du service public de l'ONF, aux styles fournis par Pascal : « Forêts publiques (© ONF) », « Parcelles forestières (© ONF) », « Points de secours (© ONF) ». **Il n'y a plus de couche en ligne (WFS) dans le projet** : ces trois couches se remplissent par le **cache**, que tu fais avec réseau avant de partir.
 
 - **Prépare ta zone avant de partir.** Avec réseau, cadre ta zone du jour, touche le bouton Vision, puis **« Mettre en cache les couches ONF de cette zone »**. Le plugin enregistre sur le téléphone les trois couches de cette zone ; elles s'affichent dans le groupe « ONF Cache » et reviennent à chaque ouverture du projet, même en mode avion. Le panneau affiche « Cache ONF du JJ/MM/AAAA : … » (les nombres d'objets). Tant que le cache n'est pas fait, le groupe est vide.
+- **Forêts publiques sans étiquette** (plugin 0.14.0, mission 061, décision de Pascal du 9 décembre 2026) : la couche « Forêts publiques (© ONF) » **n'affiche aucune étiquette** (ni code court, ni identifiant) ; symbole et couleurs inchangés. Le CSV des codes des forêts et sa jointure ont été retirés (plus de marche à suivre « codes des forêts »).
 - **Zoom** : les parcelles et les points de secours n'apparaissent qu'en zoomant (en deçà du 1:50 000) ; les forêts sont visibles à toutes les échelles.
 - **Un carré de 30 km de côté, centré sur le centre de la carte, quel que soit le zoom** (plugin 0.11.0, décision de Pascal du 30 novembre 2026, mission 056) : plus besoin de choisir le zoom, plus de refus « zone trop grande ». **15 000 objets par couche au plus** ; au-delà, le plugin refuse et garde l'ancien cache (texte du refus validé par Pascal le 30 novembre 2026). Un carré qui déborde de la France (frontière, littoral) est **réduit à la partie française** (emprise de vraisemblance, décision de Pascal du 30 novembre 2026) ; la carte dont le centre est hors de France métropolitaine est refusée. **Non prouvé** : le centre de la carte sur le Samsung ; le temps et la mémoire à 15 000 objets. Détail : [spec § 3.6](docs/spec.md).
 - **Une seule zone à la fois** : un nouveau cache remplace l'ancien, mais seulement s'il réussit en entier ; sinon l'ancien est gardé et un message le dit. Si le message est « Cache ONF prêt : fermez puis rouvrez le projet pour l'afficher. », ferme puis rouvre le projet.
@@ -183,10 +196,11 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 
 **Mettre à jour un appareil déjà en service** (il a déjà un projet Vision et, peut-être, un cache de l'ancienne version). **Respecte cet ordre** :
 
-1. **Mets à jour le plugin** d'abord.
+1. **Mets à jour le plugin** d'abord (section 2, « Mettre à jour le plugin déjà installé »).
 2. **Ouvre le projet une fois** (le plugin prépare les trois fichiers vides du cache).
-3. **Copie le nouveau `vision.qgz`** (câble USB, en remplaçant l'ancien : voir les notes de la release « Projet modèle Vision »).
-4. **Rouvre le projet, puis coche « ONF Cache » dans la légende.** QField réapplique l'ancien état de la légende (il garde l'état de chaque projet) : le nouveau groupe arrive décoché. Ton ancien cache est repris dans « ONF Cache » à cette ouverture.
+3. **Copie le nouveau `vision.qgz`** (câble USB, en remplaçant l'ancien : voir « Mettre le projet à jour » en section 1 et les notes de la release « Projet modèle Vision »). Ne copie jamais `saisie.gpkg` ni les GeoPackage du cache : seul le zip de **mise à jour** (`vision.qgz` seul) convient.
+4. **Rouvre le projet, puis coche « ONF Cache » dans la légende.** QField réapplique l'ancien état de la légende (il garde l'état de chaque projet) : si le groupe « ONF Cache » est nouveau pour cet appareil, il arrive décoché. Ton ancien cache est repris dans « ONF Cache » à cette ouverture.
+5. **Pour passer à la 0.14.0 (forêts sans étiquette)** : refais un cache ONF (bouton Vision, « Mettre en cache les couches ONF de cette zone », avec réseau) pour que les forêts perdent l'ancienne étiquette : **non prouvé** qu'un cache déjà présent reprenne le nouveau style sans cela (à vérifier sur le Samsung). Un `codes_forets.gpkg` laissé sur l'appareil par les plugins 0.12.0 et 0.13.0 reste, inutilisé.
 
 Dans un autre ordre (nouveau `vision.qgz` avant le plugin), la page « Impossible de charger certaines couches » s'affiche une fois et les couches ONF restent vides jusqu'à la réouverture du projet.
 
@@ -197,34 +211,6 @@ Dans un autre ordre (nouveau `vision.qgz` avant le plugin), la page « Impossibl
 - **Un seul projet Vision par appareil** : deux projets Vision sur le même téléphone partagent la liste des couches ajoutées et le cache (le cache de l'un remplace celui de l'autre). Si tu en as essayé plusieurs, garde-en un.
 - Pas encore prouvé sur le téléphone : les flèches des points de secours, une zone proche des plafonds.
 - Source et mesures du service : [`docs/referentiels/onf-wfs.md`](docs/referentiels/onf-wfs.md).
-
-### Mettre à jour les codes des forêts (plugin 0.12.0, mission 057, décisions de Pascal du 30 novembre 2026 ; livraison avec le plugin 0.13.0, mission 060, décision du 7 décembre 2026)
-
-La couche « Forêts publiques (© ONF) » affiche le **code court** de chaque forêt (`CODE_FRT`) à la place de son identifiant. Le plugin le lit dans une table de correspondance (`ID_NAT_FRT`, `CODE_FRT`) gardée sur le téléphone, qui vient d'un fichier CSV de l'ONF.
-
-**Depuis la 0.13.0, aucun zip n'est nécessaire pour les forêts publiques.** *(Corrige, sans l'effacer, « Ce CSV n'est jamais dans le dépôt » de la 0.12.0.)* Le dépôt public porte la table des forêts publiques seulement (régimes AS et DO, colonnes `ID_NAT_FRT;CODE_FRT`, 17 125 lignes : `plugin/donnees/codes_forets_onf.csv` ; forêts privées et libellés exclus, ils portent des noms de particuliers). Le plugin l'embarque et **remplit la table à l'ouverture du projet si elle est vide** (sans message) ; `projet-vision.zip` la livre déjà remplie. Une table non vide n'est jamais écrasée. **Un zip avec un CSV de codes la remplace toujours** : c'est la voie d'une table plus récente (marche à suivre ci-dessous).
-
-**Changer la table livrée dans le dépôt** (nouvel export de l'ONF ; pour le mainteneur, pas pour l'agent) :
-
-1. Ne garde que `ID_NAT_FRT;CODE_FRT` des forêts de régime AS et DO, et remplace `plugin/donnees/codes_forets_onf.csv` (aucune ligne PR, aucun libellé).
-2. Régénère le module embarqué : `node plugin/empaqueter.mjs --codes-forets` (le fichier `plugin/vision-codes-forets.mjs` est généré, ne pas le modifier à la main).
-3. Mets à jour l'**empreinte sha256 figée** dans `tests/codes-forets-livres-060.test.mjs` : le test échoue tant qu'elle n'est pas changée (c'est voulu).
-4. Monte la version du plugin (`plugin/metadata.txt`), lance `node --test`, ouvre une PR. Détail : [`docs/referentiels/codes-forets-onf.md`](docs/referentiels/codes-forets-onf.md) § 11.
-
-**Mettre à jour les codes avec un zip** (table plus récente que celle du plugin, ou forêts hors AS et DO) :
-
-1. **Prépare le zip** : mets le CSV de l'ONF (par exemple `Export_forets_actives.csv`, séparateur `;`, première ligne `ID_NAT_FRT;CODE_FRT;…`) dans un zip. Le plugin reconnaît le fichier **à son en-tête** (les colonnes `ID_NAT_FRT` et `CODE_FRT`), pas à son nom. Un seul CSV de codes par zip ; il peut voyager avec d'autres couches. Voir [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md).
-2. **Copie le zip sur le téléphone**, comme n'importe quel zip (section « Étapes » plus haut).
-3. **Importe-le** dans le panneau Vision, **sans réseau** : aucun réseau n'est nécessaire.
-4. **Lis le message** du panneau : « Codes des forêts ONF : 17 709 forêts (table du JJ/MM/AAAA). » (la date est celle de l'import ; avec une table déjà présente : « …, à la place de la précédente (… forêts). »). Les étiquettes des forêts changent **sans rouvrir le projet**. **Exception :** sur un appareil qui vient de recevoir le nouveau `vision.qgz` (table des codes créée à l'instant), la couche des codes n'est lue qu'à la **réouverture suivante** du projet : l'étiquette apparaît alors.
-5. **En cas de refus** (colonne absente, ligne tronquée, code ou identifiant vide, identifiant en double, plusieurs CSV de codes dans un zip) : le message dit le motif et « La table précédente est gardée ». C'est tout ou rien.
-
-À savoir :
-
-- Le CSV n'est **pas une couche** : il n'est pas affiché comme couche, ne passe pas par le contrôle d'emprise et n'entre pas au registre.
-- **Ni le cache ONF ni « Vider le cache ONF » ne touchent la table.** Seul un nouvel import la remplace.
-- Sans table, ou pour une forêt absente de la table, la forêt garde son **identifiant** (comme avant). Depuis la 0.13.0 la table est livrée remplie (plugin à l'ouverture si vide, et zip de première installation) ; elle n'est vide que si l'écriture échoue. Avec un **ancien `vision.qgz`**, l'identifiant reste affiché : copie le nouveau `vision.qgz` (consigne de mise à jour plus haut).
-- **Non prouvé sur le Samsung** : l'étiquette (`get_feature`) à l'écran sous QField 4.3.8 ; l'écriture d'une table sans géométrie (le repli GML n'est pas codé) ; la lecture du CSV de 1,4 Mo ; la casse de `iidtn_frt`. Depuis la 0.13.0, non prouvés non plus : le temps de la première ouverture avec remplissage, l'import d'un module de 326 Ko, et un appareil neuf sans `projet-vision.zip` (étiquettes à la réouverture). Trois textes de refus attendent la validation de Pascal. Détail : [`docs/referentiels/codes-forets-onf.md`](docs/referentiels/codes-forets-onf.md) et [spec § 3.6](docs/spec.md).
 
 ### Systèmes de coordonnées
 
@@ -238,19 +224,19 @@ Le texte exact de chaque refus et avertissement est dans [`docs/spec.md`](docs/s
 
 ### Zip d'essai
 
-Un zip de démonstration (données fictives, aux noms du manuel : UG, Parcelles, FRT, ProdBois, tout en GeoJSON) est dans la préversion `essai-manuel` :
+Un zip de démonstration (données fictives, aux noms du manuel : Parcelles, FRT, ProdBois, plus une couche de polygones sans règle du manuel, `UG` dans le zip, qui prend le style par défaut de QGIS ; tout en GeoJSON) est dans la préversion `essai-manuel` :
 
 `https://github.com/pobsteta/vision/releases/download/essai-manuel/essai-manuel-geojson.zip`
 
 <img src="docs/flashcodes/flashcode-essai-manuel-geojson.svg" width="200" alt="Flashcode de l'adresse de essai-manuel-geojson.zip">
 
-`essai-manuel.zip`, de la même préversion, porte les mêmes couches avec UG, Parcelles et FRT en Shapefile :
+`essai-manuel.zip`, de la même préversion, porte les mêmes couches, avec les trois couches de polygones (dont celle sans règle) et FRT en Shapefile :
 
 `https://github.com/pobsteta/vision/releases/download/essai-manuel/essai-manuel.zip`
 
 <img src="docs/flashcodes/flashcode-essai-manuel.svg" width="200" alt="Flashcode de l'adresse de essai-manuel.zip">
 
-`essai-gpkg-style.zip`, de la même préversion (données fictives, mission 047), contient un GeoPackage de deux tables : `Parcelles`, avec un style enregistré (contour vert épais), doit le garder ; `UG`, sans style enregistré, prend le bleu du manuel :
+`essai-gpkg-style.zip`, de la même préversion (données fictives, mission 047), contient un GeoPackage de deux tables : `Parcelles`, avec un style enregistré (contour vert épais), doit le garder ; l'autre table (`UG` dans le fichier), sans style enregistré et sans règle du manuel, prend le style par défaut de QGIS (*avant la 0.14.0, elle prenait le bleu de l'ancienne règle*) :
 
 `https://github.com/pobsteta/vision/releases/download/essai-manuel/essai-gpkg-style.zip`
 
@@ -267,9 +253,9 @@ Un zip de démonstration (données fictives, aux noms du manuel : UG, Parcelles,
 ### Publier une version (lu dans `.github/workflows/`)
 
 1. Monter la version à **deux endroits**, qui doivent rester égaux : `version=` dans [`plugin/metadata.txt`](plugin/metadata.txt) et la constante `VERSION` de [`plugin/vision-logique.mjs`](plugin/vision-logique.mjs) (la release lit `metadata.txt`).
-2. Branche de mission : un push déclenche [`release-plugin.yml`](.github/workflows/release-plugin.yml) **seulement s'il touche `plugin/**`, `tests/**` ou ce workflow lui-même** (clé `paths` du fichier), et qui écrase la préversion `plugin-essai` (jamais « latest »), pour l'essai sur le Samsung avant fusion. Le déclencheur de branche est écrit dans le workflow : une nouvelle branche de mission doit y être ajoutée.
+2. Branche de mission : un push déclenche [`release-plugin.yml`](.github/workflows/release-plugin.yml) **seulement s'il touche `plugin/**`, `tests/**` ou ce workflow lui-même** (clé `paths` du fichier), et qui écrase la préversion `plugin-essai` (jamais « latest »), pour l'essai sur le Samsung avant fusion. Les branches qui déclenchent cet envoi sont **listées dans le workflow** (clé `branches`, à côté de `main`) : ce sont des déclencheurs d'essai **temporaires**, à retirer avant ou à la fusion de la mission ; une nouvelle branche de mission doit y être ajoutée le temps de son essai.
 3. Fusion de la PR dans `main` : release `plugin-v<version>` (« latest », adresse stable `releases/latest/download/plugin-vision.zip`), **seulement si `plugin/` a changé** dans le push ([`outils/decider-release.mjs`](outils/decider-release.mjs)) ; refusée (workflow rouge) si l'étiquette existe déjà, d'où la montée de version. Lancement manuel possible sur `main`.
-4. Projet modèle : [`release-projet-modele.yml`](.github/workflows/release-projet-modele.yml), sur `main` quand `vision.qgz`, `saisie.gpkg`, `outils/projet-modele.mjs`, `outils/zips-projet-modele.mjs` ou son propre fichier (`release-projet-modele.yml`) changent (clé `paths` du workflow) : release à étiquette fixe `projet-modele` (`projet-vision.zip`, `projet-vision-mise-a-jour.zip`), recréée à chaque fois ; lancement manuel sur une autre branche : préversion `projet-modele-essai`.
+4. Projet modèle : [`release-projet-modele.yml`](.github/workflows/release-projet-modele.yml), sur `main` quand `vision.qgz`, `saisie.gpkg`, `outils/projet-modele.mjs`, `outils/zips-projet-modele.mjs`, `plugin/vision-logique.mjs`, `plugin/vision-styles-onf.mjs`, `tests/recette/essai/zip-ecrire.mjs` ou son propre fichier (`release-projet-modele.yml`) changent (clé `paths` du workflow ; `plugin/donnees/**` n'en fait plus partie depuis la mission 061) : release à étiquette fixe `projet-modele` (`projet-vision.zip` : `vision.qgz`, `saisie.gpkg` et les trois GeoPackage vides du cache ONF ; `projet-vision-mise-a-jour.zip` : `vision.qgz` seul), supprimée puis recréée à chaque fois, jamais « latest » ; lancement manuel sur une autre branche : préversion `projet-modele-essai`.
 5. Zips d'essai : [`release-essai-manuel.yml`](.github/workflows/release-essai-manuel.yml), préversion à étiquette fixe `essai-manuel` (jamais « latest »). Chaque publication lance d'abord `node --test`, génère les flashcodes et les contrôle par décodage. [`release-prototype.yml`](.github/workflows/release-prototype.yml) est de l'historique : ne pas relancer (ADR 0009).
 
 ### Versions de référence
