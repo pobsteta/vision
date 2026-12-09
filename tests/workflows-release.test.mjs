@@ -71,17 +71,18 @@ test('mission 028 : aucun ancien nom de fichier publié dans les workflows ; not
   assert.doesNotMatch(notes, /flashcodes\.mjs[^\n]*mise-a-jour/);
 });
 
-test('mission 060 : le push sur main redéclenche la release quand la table des codes forêts ou le code du plugin dont dépend le zip change', () => {
+test('mission 061 : le push sur main redéclenche la release quand le code du plugin ou les styles dont dépend vision.qgz changent ; plus plugin/donnees (table retirée)', () => {
   const wf = code('release-projet-modele.yml');
   const paths = wf.match(/paths: \[([^\]]*)\]/)[1].split(',').map((s) => s.trim().replace(/^'|'$/g, ''));
-  for (const p of ['plugin/donnees/**', 'plugin/vision-logique.mjs', 'plugin/vision-styles-onf.mjs', 'tests/recette/essai/zip-ecrire.mjs']) {
+  for (const p of ['plugin/vision-logique.mjs', 'plugin/vision-styles-onf.mjs', 'tests/recette/essai/zip-ecrire.mjs']) {
     assert.ok(paths.includes(p), `déclencheur manquant : ${p}`);
   }
-  assert.match(lire('release-projet-modele.yml'), /projet-vision\.zip\s+:.*codes_forets/s);
+  assert.ok(!paths.some((p) => p.startsWith('plugin/donnees')), 'plugin/donnees n\'est plus surveillé');
 });
 
-test('mission 060 : les notes de la release disent que projet-vision.zip contient la table codes_forets remplie', () => {
+test('mission 061 : les notes de la release ne parlent plus de la table codes_forets', () => {
   const l = code('release-projet-modele.yml').split('\n').find((x) => /Première installation sur un appareil : projet-vision\.zip/.test(x));
   assert.ok(l, 'ligne de première installation');
-  assert.match(l, /codes_forets REMPLIE \(codes des forêts publiques, mission 060\)/);
+  assert.doesNotMatch(l, /codes_forets|codes des forêts|REMPLIE/);
+  assert.doesNotMatch(lire('release-projet-modele.yml'), /codes_forets|plugin\/donnees/);
 });

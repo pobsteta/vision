@@ -14,17 +14,18 @@
 //     champs     : tableau de noms RÉELS de champs (peut être absent ou vide). essence et diametre sont reconnus
 //                  sans tenir compte de la casse ni des accents (ESSENCE, Diametre, diamètre, DIAMÈTRE...).
 //     qml        : contenu du .qml de même nom trouvé dans le zip, ou absent/null
-//     regle      : 'UG' | 'Parcelles' | 'FRT' | 'ProdBois' | null (null = style par défaut de QGIS)
+//     regle      : 'Parcelles' | 'FRT' | 'ProdBois' | null (null = style par défaut de QGIS)
 //     source     : 'qml' | 'nom' | 'champs' | 'defaut'      (ordre de priorité du § 5)
 //     avertissement : TOUJOURS présent (objet comparé en entier) : la chaîne exacte
 //                  « nom reconnu mais pas un polygone » quand le nom (sans extension, casse et accents ignorés) est celui
-//                  d'UG, Parcelles ou FRT mais que la couche est ponctuelle ou linéaire ET qu'elle garde le style par
-//                  défaut ; null dans tous les autres cas. Choix du testeur : un point nommé UG portant essence et
+//                  de Parcelles ou FRT mais que la couche est ponctuelle ou linéaire ET qu'elle garde le style par
+//                  défaut ; null dans tous les autres cas. Mission 061 (9 décembre 2026) : la règle par nom « UG » est retirée,
+//                  une couche UG prend le défaut, sans avertissement. Choix du testeur : un point nommé Parcelles portant essence et
 //                  diametre devient ProdBois (il a un style) : avertissement null ; un .qml fourni : null aussi.
 //     Quand un .qml est fourni : { regle: null, source: 'qml', avertissement: null } (le .qml gagne, le plugin le lit lui-même).
 //
 //   styleDe(regle, { champCode, champEssence, champDiametre }) -> style | null
-//     champCode : nom du champ de code (UG, Parcelles, FRT) ; sans effet pour ProdBois.
+//     champCode : nom du champ de code (Parcelles, FRT) ; sans effet pour ProdBois.
 //     champEssence, champDiametre : noms RÉELS des champs (ProdBois seulement), trouvés par l'appelant sans tenir
 //                  compte de la casse ni des accents (le nom réel, accent compris, est conservé) ; l'expression est "<champEssence>" || '\n' || "<champDiametre>". Absents :
 //                  'essence' et 'diametre' (donc l'expression exacte de la spec).
@@ -58,8 +59,6 @@ async function M() {
 
 // ---- Valeurs du § 5 (source : docs/spec.md, tableau ; couleurs et tailles = mail de JFC, 2 nov. 2026) ----
 const ATTENDU = {
-  UG: { symbole: { type: 'contour', couleur: '#0000FF', epaisseur_mm: 0.6, opacite_pct: 100, remplissage: false },
-        etiquette: { taille_pt: 10, couleur: '#0000FF' } },
   Parcelles: { symbole: { type: 'contour', couleur: '#FF8C00', epaisseur_mm: 1, opacite_pct: 100, remplissage: false },
         etiquette: { taille_pt: 15, couleur: '#FF8C00' } },
   FRT: { symbole: { type: 'contour', couleur: '#008B8B', epaisseur_mm: 0.6, opacite_pct: 100, remplissage: false },
@@ -71,7 +70,7 @@ const PRODBOIS = {
   etiquette: { expression: '"essence" || \'\\n\' || "diametre"', taille_pt: 8, couleur: '#000000', lisere: { couleur: '#FFFFFF' } },
 };
 // Noms des champs de code : VALEURS PROVISOIRES (fiche 009), à lire dans les fichiers de JFC avant la recette.
-const CODE = { UG: 'CODE_UG', Parcelles: 'CODE_PARC', FRT: 'CODE_FRT' };
+const CODE = { Parcelles: 'CODE_PARC', FRT: 'CODE_FRT' };
 
 const poly = (nom, extra = {}) => ({ nom, geometrie: 'polygone', champs: [], ...extra });
 const pts = (nom, champs, extra = {}) => ({ nom, geometrie: 'point', champs, ...extra });
@@ -79,33 +78,34 @@ const DEFAUT = { regle: null, source: 'defaut', avertissement: null };
 
 // ---- 1. Oracle indépendant : le tableau de la spec lui-même (passe sans le plugin) ----
 function tableauSpec() {
-  const lignes = readFileSync(SPEC, 'utf8').split('\n').filter((l) => /^\| (UG|Parcelles|FRT|ProdBois) /.test(l));
+  const lignes = readFileSync(SPEC, 'utf8').split('\n').filter((l) => /^\| (Parcelles|FRT|ProdBois) /.test(l));
   return lignes.map((l) => l.split(/(?<!\\)\|/).map((c) => c.trim()).filter(Boolean));
 }
 const norm = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
-test('spec § 5 : le tableau a 4 lignes, et les valeurs de ces tests sont celles de la spec', () => {
+// Mission 061 : la ligne UG du tableau de la spec (retirée de la règle du plugin) n'est plus lue ici, qu'elle subsiste ou non dans la spec.
+test('spec § 5 : le tableau des règles a 3 lignes, et les valeurs de ces tests sont celles de la spec', () => {
   const t = tableauSpec();
-  assert.equal(t.length, 4);
-  assert.deepEqual(t.map((r) => r[0].split(' ')[0]), ['UG', 'Parcelles', 'FRT', 'ProdBois']);
-  for (const r of t.slice(0, 3)) {
+  assert.equal(t.length, 3);
+  assert.deepEqual(t.map((r) => r[0].split(' ')[0]), ['Parcelles', 'FRT', 'ProdBois']);
+  for (const r of t.slice(0, 2)) {
     const e = ATTENDU[r[0]];
     assert.ok(r[3].includes(e.symbole.couleur), `${r[0]} : couleur de contour`);
     assert.ok(r[3].includes(`${String(e.symbole.epaisseur_mm).replace('.', ',')} mm`), `${r[0]} : épaisseur`);
     assert.ok(r[3].includes('opacité 100 %') && r[3].includes('sans remplissage'), `${r[0]} : opacité, remplissage`);
     assert.ok(r[4].includes(`**${e.etiquette.taille_pt} pt**`) && r[4].includes(e.etiquette.couleur), `${r[0]} : étiquette`);
   }
-  assert.ok(t[3][3].includes('cercle noir plein, 2 mm'));
-  assert.ok(t[3][4].includes('8 pt') && t[3][4].includes('liseré blanc'));
+  assert.ok(t[2][3].includes('cercle noir plein, 2 mm'));
+  assert.ok(t[2][4].includes('8 pt') && t[2][4].includes('liseré blanc'));
 });
 
-const MOTIFS = () => Object.fromEntries(tableauSpec().slice(0, 3).map((r) => [r[0], new RegExp(r[1].replace(/^`|`$/g, ''))]));
+const MOTIFS = () => Object.fromEntries(tableauSpec().slice(0, 2).map((r) => [r[0], new RegExp(r[1].replace(/^`|`$/g, ''))]));
 const OUI = {
-  UG: ['UG', 'ug', 'Ug', 'UG_serre', 'UG-1', 'UG 2', 'ug_', 'ÛG_Serre'],
   Parcelles: ['Parcelles', 'PARCELLE', 'parcelle', 'Parcelles_serre', 'parcelles-2026', 'Parcellés'],
   FRT: ['FRT', 'frt', 'Frt', 'frt-2026', 'FRT_Serre', 'FRT 1'],
 };
-const NON = ['ugly', 'ugs', 'ug2', 'Serre_UG', 'parcellaire', 'parcelle2', 'parcellesx', 'frtx', 'FRTS', 'Zone_inconnue', 'UG.shp', ''];
+// UG, ug, UG_serre, UG-1, UG 2 : plus de règle par nom (mission 061).
+const NON = ['UG', 'ug', 'Ug', 'UG_serre', 'UG-1', 'UG 2', 'ug_', 'ÛG_Serre', 'ugly', 'ugs', 'ug2', 'Serre_UG', 'parcellaire', 'parcelle2', 'parcellesx', 'frtx', 'FRTS', 'Zone_inconnue', 'UG.shp', ''];
 
 test('oracle : les noms attendus de ces tests sont tranchés comme la spec (motifs lus dans docs/spec.md)', () => {
   const m = MOTIFS();
@@ -116,9 +116,9 @@ test('oracle : les noms attendus de ces tests sont tranchés comme la spec (moti
 });
 
 // ---- 2. Reconnaissance par le nom ----
-test('nom : UG.shp, Parcelles_serre.gpkg, frt-2026.geojson, PARCELLE.shp sont reconnus (noms sans extension)', async () => {
+test('nom : Parcelles_serre.gpkg, frt-2026.geojson, PARCELLE.shp sont reconnus ; UG.shp ne l\'est plus (mission 061) (noms sans extension)', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre(poly('UG')), { regle: 'UG', source: 'nom', avertissement: null });
+  assert.deepEqual(reconnaitre(poly('UG')), DEFAUT);
   assert.deepEqual(reconnaitre(poly('Parcelles_serre')), { regle: 'Parcelles', source: 'nom', avertissement: null });
   assert.deepEqual(reconnaitre(poly('frt-2026')), { regle: 'FRT', source: 'nom', avertissement: null });
   assert.deepEqual(reconnaitre(poly('PARCELLE')), { regle: 'Parcelles', source: 'nom', avertissement: null });
@@ -131,35 +131,36 @@ test('nom : tous les noms du tableau de motifs (casse, accents, séparateurs _ -
   }
 });
 
-test('nom : ugly.shp ne doit pas être UG, ni les autres presque-noms', async () => {
+test('nom : ugly.shp, UG et les autres presque-noms ne sont pas reconnus', async () => {
   const { reconnaitre } = await M();
   for (const n of NON) assert.deepEqual(reconnaitre(poly(n)), DEFAUT, `« ${n} »`);
 });
 
 const AVERT = 'nom reconnu mais pas un polygone';
-test('nom : UG, Parcelles, FRT en points ou lignes gardent le défaut, avec l\'avertissement « nom reconnu mais pas un polygone »', async () => {
+test('nom : Parcelles, FRT en points ou lignes gardent le défaut, avec l\'avertissement « nom reconnu mais pas un polygone »', async () => {
   const { reconnaitre } = await M();
   for (const g of ['point', 'ligne']) {
-    for (const n of ['UG', 'Parcelles', 'FRT', 'ug_serre', 'PARCELLE', 'frt-2026', 'Parcellés'])
+    for (const n of ['Parcelles', 'FRT', 'PARCELLE', 'frt-2026', 'Parcellés'])
       assert.deepEqual(reconnaitre({ nom: n, geometrie: g, champs: [] }), { regle: null, source: 'defaut', avertissement: AVERT }, `${n} ${g}`);
   }
-  assert.deepEqual(reconnaitre({ nom: 'UG', geometrie: 'point' }), { regle: null, source: 'defaut', avertissement: AVERT }); // champs absents
+  assert.deepEqual(reconnaitre({ nom: 'Parcelles', geometrie: 'point' }), { regle: null, source: 'defaut', avertissement: AVERT }); // champs absents
+  for (const g of ['point', 'ligne']) assert.deepEqual(reconnaitre({ nom: 'UG', geometrie: g, champs: [] }), DEFAUT, 'UG : plus de règle, donc plus d\'avertissement ' + g);
 });
 
 test('nom : pas d\'avertissement pour un nom non reconnu (ugly), ni pour un polygone reconnu', async () => {
   const { reconnaitre } = await M();
   for (const g of ['point', 'ligne', 'polygone']) assert.deepEqual(reconnaitre({ nom: 'ugly', geometrie: g, champs: [] }), DEFAUT, g);
-  assert.equal(reconnaitre(poly('UG')).avertissement, null);
+  assert.equal(reconnaitre(poly('Parcelles')).avertissement, null);
 });
 
-test('nom : ligne nommée UG portant essence et diametre : défaut (ProdBois est ponctuel) et avertissement', async () => {
+test('nom : ligne nommée Parcelles portant essence et diametre : défaut (ProdBois est ponctuel) et avertissement', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre({ nom: 'UG', geometrie: 'ligne', champs: ['essence', 'diametre'] }), { regle: null, source: 'defaut', avertissement: AVERT });
+  assert.deepEqual(reconnaitre({ nom: 'Parcelles', geometrie: 'ligne', champs: ['essence', 'diametre'] }), { regle: null, source: 'defaut', avertissement: AVERT });
 });
 
-test('nom : avec un .qml, un point nommé UG n\'a pas d\'avertissement (le .qml gagne)', async () => {
+test('nom : avec un .qml, un point nommé Parcelles n\'a pas d\'avertissement (le .qml gagne)', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre({ nom: 'UG', geometrie: 'point', champs: [], qml: '<qgis/>' }), { regle: null, source: 'qml', avertissement: null });
+  assert.deepEqual(reconnaitre({ nom: 'Parcelles', geometrie: 'point', champs: [], qml: '<qgis/>' }), { regle: null, source: 'qml', avertissement: null });
 });
 
 // ---- 3. Reconnaissance par les champs (ProdBois / Relevés) ----
@@ -215,28 +216,28 @@ test('champs : un nom « ProdBois » sans les champs n\'est pas reconnu', async 
 });
 
 // ---- 4. Priorités : .qml > nom > champs > défaut ----
-test('priorité : un .qml fourni l\'emporte sur le nom (UG.qml pour UG), sur les champs, et sur le défaut', async () => {
+test('priorité : un .qml fourni l\'emporte sur le nom (Parcelles.qml pour Parcelles), sur les champs, et sur le défaut', async () => {
   const { reconnaitre } = await M();
   const qml = '<qgis version="3.34"/>';
-  assert.deepEqual(reconnaitre(poly('UG', { qml })), { regle: null, source: 'qml', avertissement: null });
+  assert.deepEqual(reconnaitre(poly('Parcelles', { qml })), { regle: null, source: 'qml', avertissement: null });
   assert.deepEqual(reconnaitre(pts('Releves', ['essence', 'diametre'], { qml })), { regle: null, source: 'qml', avertissement: null });
   assert.deepEqual(reconnaitre(poly('Zone_inconnue', { qml })), { regle: null, source: 'qml', avertissement: null });
 });
 
 test('priorité : qml null ou absent = pas de .qml', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre(poly('UG', { qml: null })), { regle: 'UG', source: 'nom', avertissement: null });
-  assert.deepEqual(reconnaitre(poly('UG', { qml: undefined })), { regle: 'UG', source: 'nom', avertissement: null });
+  assert.deepEqual(reconnaitre(poly('Parcelles', { qml: null })), { regle: 'Parcelles', source: 'nom', avertissement: null });
+  assert.deepEqual(reconnaitre(poly('Parcelles', { qml: undefined })), { regle: 'Parcelles', source: 'nom', avertissement: null });
 });
 
-test('priorité : le nom l\'emporte sur les champs (polygone UG portant essence et diametre)', async () => {
+test('priorité : le nom l\'emporte sur les champs (polygone Parcelles portant essence et diametre)', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre(poly('UG', { champs: ['essence', 'diametre'] })), { regle: 'UG', source: 'nom', avertissement: null });
+  assert.deepEqual(reconnaitre(poly('Parcelles', { champs: ['essence', 'diametre'] })), { regle: 'Parcelles', source: 'nom', avertissement: null });
 });
 
-test('priorité : un point nommé UG avec essence et diametre passe aux champs (le nom ne vaut que pour un polygone)', async () => {
+test('priorité : un point nommé Parcelles avec essence et diametre passe aux champs (le nom ne vaut que pour un polygone)', async () => {
   const { reconnaitre } = await M();
-  assert.deepEqual(reconnaitre(pts('UG', ['essence', 'diametre'])), { regle: 'ProdBois', source: 'champs', avertissement: null });
+  assert.deepEqual(reconnaitre(pts('Parcelles', ['essence', 'diametre'])), { regle: 'ProdBois', source: 'champs', avertissement: null });
 });
 
 // ---- 5. Le .qml du zip : lequel appartient à quelle couche ----
@@ -256,9 +257,9 @@ test('trouverQml : extension en majuscules acceptée (spec § 3.1 : casse des ex
 });
 
 // ---- 6. Styles exacts ----
-test('style UG, Parcelles, FRT : contour seul, couleur, épaisseur, opacité, étiquette (valeurs du § 5)', async () => {
+test('style Parcelles, FRT : contour seul, couleur, épaisseur, opacité, étiquette (valeurs du § 5)', async () => {
   const { styleDe } = await M();
-  for (const r of ['UG', 'Parcelles', 'FRT']) {
+  for (const r of ['Parcelles', 'FRT']) {
     const s = styleDe(r, { champCode: CODE[r] });
     assert.deepEqual(s.symbole, ATTENDU[r].symbole, `${r} : symbole`);
     assert.deepEqual(s.etiquette, { champ: CODE[r], ...ATTENDU[r].etiquette }, `${r} : étiquette`);
@@ -267,7 +268,7 @@ test('style UG, Parcelles, FRT : contour seul, couleur, épaisseur, opacité, é
 
 test('style : la couleur du contour est celle de l\'étiquette (spec § 5, fin)', async () => {
   const { styleDe } = await M();
-  for (const r of ['UG', 'Parcelles', 'FRT']) {
+  for (const r of ['Parcelles', 'FRT']) {
     const s = styleDe(r, { champCode: CODE[r] });
     assert.equal(s.symbole.couleur, s.etiquette.couleur);
   }
@@ -275,7 +276,8 @@ test('style : la couleur du contour est celle de l\'étiquette (spec § 5, fin)'
 
 test('style : le champ de code est celui qu\'on passe (valeur provisoire, jamais codée en dur)', async () => {
   const { styleDe } = await M();
-  assert.equal(styleDe('UG', { champCode: 'AUTRE_CHAMP' }).etiquette.champ, 'AUTRE_CHAMP');
+  assert.equal(styleDe('FRT', { champCode: 'AUTRE_CHAMP' }).etiquette.champ, 'AUTRE_CHAMP');
+  assert.equal(styleDe('UG', { champCode: 'CODE_UG' }), null, 'la règle UG est retirée (mission 061)');
   assert.equal(styleDe('Parcelles', { champCode: 'N_PARC' }).etiquette.champ, 'N_PARC');
 });
 
@@ -311,13 +313,13 @@ test('style : règle nulle = pas de style imposé (défaut de QGIS)', async () =
   assert.equal(styleDe(null, { champCode: null }), null);
 });
 
-test('codes : toute règle produite appartient à {UG, Parcelles, FRT, ProdBois, null} ; toute source à {qml, nom, champs, defaut}', async () => {
+test('codes : toute règle produite appartient à {Parcelles, FRT, ProdBois, null} ; toute source à {qml, nom, champs, defaut}', async () => {
   const { reconnaitre } = await M();
   const cas = [poly('UG'), poly('Parcelles'), poly('FRT'), pts('r', ['essence', 'diametre']), poly('ugly'), poly('UG', { qml: 'x' }), { nom: 'UG', geometrie: 'point', champs: [] }];
   for (const c of cas) {
     const { regle, source, avertissement } = reconnaitre(c);
     assert.ok(avertissement === null || avertissement === AVERT, String(avertissement));
-    assert.ok([null, 'UG', 'Parcelles', 'FRT', 'ProdBois'].includes(regle), String(regle));
+    assert.ok([null, 'Parcelles', 'FRT', 'ProdBois'].includes(regle), String(regle));
     assert.ok(['qml', 'nom', 'champs', 'defaut'].includes(source), source);
   }
 });

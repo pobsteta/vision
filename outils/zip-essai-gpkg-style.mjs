@@ -7,7 +7,7 @@
 //   - Parcelles : style enregistré INHABITUEL, contour vert #00A000 de 2 mm, sans remplissage (la règle du manuel
 //     donnerait un contour orange #FF8C00 de 1 mm) ; une seconde ligne, NON par défaut mais plus récente, en rouge :
 //     elle ne doit jamais s'afficher (l'ordre de lecture est « par défaut d'abord, puis la plus récente », comme QGIS) ;
-//   - UG : aucun style enregistré, la règle du manuel s'applique (contour bleu #0000FF de 0,6 mm).
+//   - UG : aucun style enregistré et plus de règle du manuel (plugin 0.14.0) : style par défaut de QGIS.
 // Le zip est compressé (deflate) comme les zips réels. Mêmes octets à chaque fabrication avec le même Node
 // (en-tête SQLite : numéro de version de la bibliothèque) ; aucun hasard, dates fixes.
 //

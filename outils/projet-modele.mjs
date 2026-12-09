@@ -21,7 +21,7 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
 import { deflateRawSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { CACHE_ONF, cacheSourceProjet, CODES_FRT, codesForetsSourceProjet, expressionEtiquetteCodes } from '../plugin/vision-logique.mjs'; // mission 053, étape 3 : chemin fixe, champs et types du cache (une seule définition, celle du plugin)
+import { CACHE_ONF, cacheSourceProjet } from '../plugin/vision-logique.mjs'; // mission 053, étape 3 : chemin fixe, champs et types du cache (une seule définition, celle du plugin)
 import { STYLES_ONF } from '../plugin/vision-styles-onf.mjs'; // mission 053 : mêmes styles adaptés que le cache du plugin (générés depuis les .qml de Pascal)
 
 export const VISION_ID_PAR_DEFAUT = 'd98bf4b8-0fac-4dac-85cf-58e6701aceeb';
@@ -139,17 +139,9 @@ function marquerCache(corps, couche) {
   return corps.replace(motif, (m) => `${m}\n        <Option name="vision/cache" value="onf" type="QString"/>\n        <Option name="vision/couche" value="${couche}" type="QString"/>`);
 }
 
-// Mission 057 : l'étiquette des forêts du PROJET (jamais celle du plugin : en mode ancien les forêts gardent leur identifiant) devient
-// l'expression qui cherche le code court dans la table « codes_forets » et se replie sur iidtn_frt (docs/referentiels/codes-forets-onf.md § 6).
-function etiquetteDesCodes(style) {
-  const motif = /(<text-style [^>]*?fieldName=")iidtn_frt(")/g;
-  if ((style.match(motif) || []).length !== 1) throw new Error('style ONF FOR_PUBL_FR : étiquette iidtn_frt introuvable (ou en plusieurs exemplaires)');
-  return style.replace(motif, (m, a, b) => a + xml(expressionEtiquetteCodes()) + b);
-}
-
 // Couche du cache, GeoPackage à chemin fixe : style adapté du plugin, nom validé, lecture seule.
 function maplayerOnf(c) {
-  const style = c.couche === 'FOR_PUBL_FR' ? etiquetteDesCodes(STYLES_ONF[c.couche]) : STYLES_ONF[c.couche];
+  const style = STYLES_ONF[c.couche]; // forêts publiques : style adapté sans étiquette (mission 061)
   const m = /<qgis ([^>]*)>([\s\S]*)<\/qgis>\s*$/.exec(style);
   if (!m) throw new Error(`style ONF ${c.couche} : élément <qgis> introuvable`);
   // Attributs du style (échelles, étiquettes, simplification) repris tels quels sur la couche, sauf version (de QGIS) et readOnly (lecture seule).
@@ -182,28 +174,6 @@ function maplayerOnf(c) {
       <attribution>${xml(ATTRIBUTION_ONF)}</attribution>
       <attributionUrl></attributionUrl>
 ${marquerCache(corps, c.couche)}
-    </maplayer>`;
-}
-
-// ---------- Mission 057 : la table des codes courts des forêts (GeoPackage sans géométrie, chemin fixe, hors de l'arbre) ----------
-// Remplie par le plugin à l'import d'un zip qui porte le CSV de l'ONF (jamais livrée pleine ; aucune donnée de l'ONF ici). Couche du
-// projet mais pas de l'arbre : l'agent ne la voit pas, l'étiquette des forêts la lit par son NOM (get_feature). Marque « vision/codes »
-// lue par le plugin (Vision.qml coucheDesCodes).
-const idCodes = () => idCouche({ nom: 'Codes ' + CODES_FRT.table });
-function maplayerCodes() {
-  return `    <maplayer geometry="No geometry" readOnly="1" type="vector">
-      <id>${idCodes()}</id>
-      <datasource>${xml(codesForetsSourceProjet())}</datasource>
-      <keywordList><value></value></keywordList>
-      <layername>${xml(CODES_FRT.table)}</layername>
-      <srs><spatialrefsys nativeFormat="Wkt"><wkt></wkt><proj4></proj4><srsid>0</srsid><srid>0</srid><authid></authid><description></description><projectionacronym></projectionacronym><ellipsoidacronym></ellipsoidacronym><geographicflag>false</geographicflag></spatialrefsys></srs>
-      <provider encoding="UTF-8">ogr</provider>
-      <customproperties>
-        <Option type="Map">
-          <Option name="vision/codes" value="forets" type="QString"/>
-        </Option>
-      </customproperties>
-      <map-layer-style-manager current="default"><map-layer-style name="default"/></map-layer-style-manager>
     </maplayer>`;
 }
 
@@ -369,23 +339,6 @@ export function ecrireGpkgCacheVide(chemin, couche) {
   ecrireGpkgVide(chemin, c.couche, `CREATE TABLE "${c.couche}" (fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, geom ${c.wkb === 1 ? 'POINT' : 'MULTIPOLYGON'}, ${champs})`, c.wkb === 1 ? 'POINT' : 'MULTIPOLYGON');
 }
 
-// Mission 057 : GeoPackage VIDE de la table des codes des forêts (livré dans projet-vision.zip seulement, à vision-imports/_cache-onf/actuel/ ;
-// jamais dans la mise à jour). Table d'attributs « codes_forets » : ID_NAT_FRT, CODE_FRT (texte). Mission 060 : `entrees` ([{ id, code }], rendues par
-// analyserCodesForets) la remplit (projet-vision.zip livre la table publique des forêts) ; sans entrée, table vide.
-export function ecrireGpkgCodes(chemin, entrees = []) {
-  const colonnes = CODES_FRT.colonnes.map((c) => `"${c}" TEXT`).join(', ');
-  ecrireGpkgVide(chemin, CODES_FRT.table, `CREATE TABLE "${CODES_FRT.table}" (fid INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, ${colonnes})`, null);
-  if (entrees.length === 0) return;
-  const db = new DatabaseSync(chemin);
-  try {
-    const ins = db.prepare(`INSERT INTO "${CODES_FRT.table}" (${CODES_FRT.colonnes.map((c) => `"${c}"`).join(', ')}) VALUES (?, ?)`);
-    db.exec('BEGIN');
-    for (const e of entrees) ins.run(e.id, e.code);
-    db.exec('COMMIT');
-  } finally { db.close(); }
-}
-export const ecrireGpkgCodesVide = (chemin) => ecrireGpkgCodes(chemin, []);
-
 export function ecrireQgs(visionId = VISION_ID_PAR_DEFAUT) {
   if (!UUID.test(visionId) || /^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(visionId)) throw new Error(`vision_id « ${visionId} » : UUID valide et non nul attendu`);
   const e = EXTENT;
@@ -451,7 +404,6 @@ ${arbre}
   <projectlayers>
 ${maplayerSaisie()}
 ${COUCHES_ONF.map((c) => maplayerOnf(c)).join('\n')}
-${maplayerCodes()}
 ${FONDS.map(maplayer).join('\n')}
   </projectlayers>
   <layerorder>

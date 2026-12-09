@@ -271,29 +271,29 @@ test('table de GeoPackage refusée : message « <chemin>.gpkg/<table> : … » (
 
 test('messages du § 4 : chemin complet dans le zip pour les avertissements (.cpg absent, couche vide, style) et le doublon', () => {
   const { ctx } = monde({
-    noms: ['a/b/UG.shp', 'a/b/UG.shx', 'a/b/UG.dbf', 'a/b/UG.prj', 'v/Vide.geojson', 'x/Dup.geojson', 'y/Dup.geojson'],
+    noms: ['a/b/Parcelles.shp', 'a/b/Parcelles.shx', 'a/b/Parcelles.dbf', 'a/b/Parcelles.prj', 'v/Vide.geojson', 'x/Dup.geojson', 'y/Dup.geojson'],
     descriptions: { Vide: { nbEntites: 0 } },
     extra: { infosCouche: () => ({ geometrie: 'point', champs: ['id'] }) },
   });
   const r = L.importerZip(ctx);
   const l = lignes(r);
-  assert.ok(l.includes('a/b/UG.shp : accents peut-être mal lus'), r.message);
+  assert.ok(l.includes('a/b/Parcelles.shp : accents peut-être mal lus'), r.message);
   assert.ok(l.includes('v/Vide.geojson : couche vide'), r.message);
-  assert.ok(l.includes('a/b/UG.shp : nom reconnu mais pas un polygone'), r.message);
+  assert.ok(l.includes('a/b/Parcelles.shp : nom reconnu mais pas un polygone'), r.message);
   assert.ok(l.includes('y/Dup.geojson : nom de couche en double dans le zip (déjà pris par x/Dup.geojson)'), r.message);
 });
 
 test('messages du § 4 : chemin complet pour « couche illisible » (verdict d\'acceptation sur une ouverture ratée), la copie et l\'ajout à la carte', () => {
-  const ouvrirNul = monde({ noms: ['d/UG.geojson'], extra: { ouvrirCouche: () => null, controlerCouche: () => ({ charge: true, avertissements: [] }) } });
-  assert.ok(lignes(L.importerZip(ouvrirNul.ctx)).includes('d/UG.geojson : couche illisible, couche refusée'));
-  const carte = monde({ noms: ['d/UG.geojson'], extra: { ajouterALaCarte: () => { throw new Error('x'); } } });
-  assert.ok(lignes(L.importerZip(carte.ctx)).includes('d/UG.geojson : ajout à la carte impossible'));
+  const ouvrirNul = monde({ noms: ['d/Parcelles.geojson'], extra: { ouvrirCouche: () => null, controlerCouche: () => ({ charge: true, avertissements: [] }) } });
+  assert.ok(lignes(L.importerZip(ouvrirNul.ctx)).includes('d/Parcelles.geojson : couche illisible, couche refusée'));
+  const carte = monde({ noms: ['d/Parcelles.geojson'], extra: { ajouterALaCarte: () => { throw new Error('x'); } } });
+  assert.ok(lignes(L.importerZip(carte.ctx)).includes('d/Parcelles.geojson : ajout à la carte impossible'));
   const carteTif = monde({ noms: ['o/t.tif'], extra: { ajouterALaCarte: () => { throw new Error('x'); } } });
   const rt = L.importerZip(carteTif.ctx);
   assert.ok(lignes(rt).includes('o/t.tif : ajout à la carte impossible'), rt.message);
   assert.deepEqual(carteTif.registre(), []);
-  const horsCopie = monde({ noms: ['d/UG.geojson'], extra: { reecrireCouche: () => '/ailleurs/UG.gpkg' } });
-  assert.ok(lignes(L.importerZip(horsCopie.ctx)).includes('d/UG.geojson : copie écrite hors de vision-imports/, couche refusée'));
+  const horsCopie = monde({ noms: ['d/Parcelles.geojson'], extra: { reecrireCouche: () => '/ailleurs/Parcelles.gpkg' } });
+  assert.ok(lignes(L.importerZip(horsCopie.ctx)).includes('d/Parcelles.geojson : copie écrite hors de vision-imports/, couche refusée'));
 });
 
 test('Shapefile complet dans un dossier : ouvert par son .shp, le contrôle 1 reçoit ses cinq fichiers (decrireEntree), chargé sans avertissement', () => {
@@ -340,7 +340,7 @@ test('zip piege : 5 pièges, un message clair chacun (vrai vision-controles.mjs)
   assert.ok(l.includes('Parcelles_sans_prj.shp : fichier .prj manquant, système de coordonnées inconnu'), r.message);
   assert.ok(l.includes('UG_sans_crs.geojson : Coordonnées incohérentes : système mal déclaré ?'), r.message);
   assert.ok(l.includes('UG_vide.geojson : couche vide'), r.message);
-  assert.deepEqual(registre().map((e) => [e.couche, e.style]), [['UG_vide', 'UG'], ['Zone_inconnue', 'defaut']], 'nom non reconnu : style par défaut ; UG_vide prend la règle UG');
+  assert.deepEqual(registre().map((e) => [e.couche, e.style]), [['UG_vide', 'defaut'], ['Zone_inconnue', 'defaut']], 'noms non reconnus : style par défaut (la règle UG est retirée, mission 061)');
   assert.equal(j.ouvertes.find((o) => o.nom === 'FRT_sans_georef').format, 'tif', 'le GeoTIFF est ouvert en raster');
 });
 
@@ -380,8 +380,8 @@ test('Vision.qml : aucune lecture de featureCount, isEmpty ni isValid() appelé 
 
 // ============================================================================ version
 
-test('version et préversion : 0.13.0, branche de la mission 050 dans release-plugin.yml', () => {
-  assert.equal(L.VERSION, '0.13.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.13\.0$/m);
+test('version et préversion : 0.14.0, branche de la mission 050 dans release-plugin.yml', () => {
+  assert.equal(L.VERSION, '0.14.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.14\.0$/m);
   assert.match(lire('.github/workflows/release-plugin.yml'), /'mission\/050-vision'/);
 });

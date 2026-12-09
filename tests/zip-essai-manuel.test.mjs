@@ -168,15 +168,19 @@ test('ProdBois : GeoJSON avec crs CRS84 explicite, 10 points, essence (code) et 
   assert.ok(Math.abs(x - 674120) < 0.01 && Math.abs(y - 6811120) < 0.01, `${x} ; ${y}`);
 });
 
-test('règles du plugin : chaque Shapefile est reconnu par nom (UG, Parcelles, FRT), avec le bon style et l\'étiquette', () => {
+test('règles du plugin : chaque Shapefile est reconnu par nom (Parcelles, FRT), avec le bon style et l\'étiquette ; UG ne l\'est plus (mission 061, style par défaut)', () => {
   const attendu = {
-    UG: { couleur: '#0000FF', epaisseur_mm: 0.6, taille_pt: 10 },
     Parcelles: { couleur: '#FF8C00', epaisseur_mm: 1, taille_pt: 15 },
     FRT: { couleur: '#008B8B', epaisseur_mm: 0.6, taille_pt: 10 },
   };
   for (const [base, regle, champ] of COUCHES) {
     const champs = lireShp(zip, base).champs;
     const r = reconnaitre({ nom: base, geometrie: 'polygone', champs, qml: null });
+    if (base === 'UG') {
+      assert.deepEqual(r, { regle: null, source: 'defaut', avertissement: null }, base);
+      assert.equal(champCodeDe(regle), null);
+      continue;
+    }
     assert.deepEqual(r, { regle, source: 'nom', avertissement: null }, base);
     assert.equal(champCodeDe(regle), champ);
     assert.ok(champs.includes(champCodeDe(regle)), `${base} : le champ ${champ} existe`);
@@ -295,7 +299,7 @@ test('workflow : déclenché sur la branche de la mission et sur main, étiquett
 });
 
 test('workflow : les notes disent données fictives, plugin 0.5.0 ou plus, et les couleurs de la spec § 5', () => {
-  for (const motif of [/fictives/, /plugin Vision 0\.5\.0 ou plus/, /#0000FF/, /#FF8C00/, /#008B8B/, /15 pt/, /liseré blanc/, /vision\.qgz/]) assert.match(wf, motif);
+  for (const motif of [/fictives/, /plugin Vision 0\.5\.0 ou plus/, /#FF8C00/, /#008B8B/, /15 pt/, /liseré blanc/, /vision\.qgz/, /UG.*style par défaut de QGIS/]) assert.match(wf, motif);
 });
 
 test('mission 036 : notes « 0.5.0 ou plus » (projet vision.qgz) avec la raison de la 0.3.2, jamais 0.3.0 ; un seul titre de flashcodes, aucun flashcode perdu', () => {

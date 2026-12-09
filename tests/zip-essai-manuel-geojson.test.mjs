@@ -139,9 +139,14 @@ test('géométries : mêmes sommets que les Shapefile, à 1 cm près une fois re
   assert.ok(Math.abs(x - 674000) <= 0.01 && Math.abs(y - 6810200) <= 0.01, `${x} ; ${y}`);
 });
 
-test('règles du plugin : UG, Parcelles et FRT reconnus par leur nom, avec le bon champ code', () => {
+test('règles du plugin : Parcelles et FRT reconnus par leur nom, avec le bon champ code ; UG ne l\'est plus (mission 061, style par défaut)', () => {
   for (const [base, champ] of COUCHES) {
     const champs = Object.keys(json(`${base}.geojson`).features[0].properties);
+    if (base === 'UG') {
+      assert.deepEqual(reconnaitre({ nom: base, geometrie: 'polygone', champs, qml: null }), { regle: null, source: 'defaut', avertissement: null }, base);
+      assert.equal(champCodeDe(base), null);
+      continue;
+    }
     assert.deepEqual(reconnaitre({ nom: base, geometrie: 'polygone', champs, qml: null }), { regle: base, source: 'nom', avertissement: null }, base);
     assert.equal(champCodeDe(base), champ);
     assert.ok(champs.includes(champ));

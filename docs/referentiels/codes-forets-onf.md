@@ -1,5 +1,7 @@
 # Codes des forêts de l'ONF (CODE_FRT) sur la couche « Forêts publiques (© ONF) » : preuve avant code (mission 057, temps 1)
 
+> **Retiré le 9 décembre 2026 (mission 061, décision de Pascal).** La couche « Forêts publiques (© ONF) » n'affiche plus aucune étiquette ; le CSV des codes, le module généré, la jointure `get_feature`, le remplissage et l'import par zip du CSV sont retirés du plugin 0.14.0 et du projet modèle. **Ce référentiel est gardé comme trace** (preuves de la mission 057, livraison de la 060) : il ne décrit plus le comportement actuel. Voir `docs/spec.md` § 3.6 (ajout du 9 décembre 2026) et l'ADR 0010 (amendement du 9 décembre 2026).
+
 - **Rédigé par le `dev` le 30 novembre 2026**, depuis le commit 341294e (fiche `pilotage/missions/057-codes-forets-onf.md`). Aucune ligne de plugin, ni de spec, ni d'ADR modifiée.
 - **Décision éclairée :** comment afficher le code court `CODE_FRT` (CSV de l'ONF, jamais dans le dépôt) sur la couche `FOR_PUBL_FR` (champ `iidtn_frt`), **hors ligne**, et remplacer ce CSV par un nouveau zip. Tranche : **Pascal** (façon, textes).
 - **Sources lues** (téléchargées le 30 novembre 2026, rien d'essayé sur appareil). `QF` = QField **v4.3.8** (étiquette du dépôt) ; `QG` = QGIS **3a92eb3** (le commit que `vcpkg/ports/qgis/portfile.cmake` l. 1 de QField v4.3.8 fixe, le même que `cache-zone-qfield.md` § 14) ; `GD` = GDAL **v3.12.0** (la version de GDAL réellement embarquée par QField 4.3.8 n'est **pas** vérifiée : « non prouvé » pour tout ce qui suit sur `GD`).

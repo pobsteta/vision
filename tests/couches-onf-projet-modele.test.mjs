@@ -10,7 +10,7 @@ import { ecrireQgs, ecrireQgz, GROUPE_ONF_CACHE } from '../outils/projet-modele.
 import * as Modele from '../outils/projet-modele.mjs';
 import { STYLES_ONF } from '../plugin/vision-styles-onf.mjs';
 import { genererStylesOnf } from '../plugin/empaqueter.mjs';
-import { CACHE_ONF, cacheSourceProjet, expressionEtiquetteCodes } from '../plugin/vision-logique.mjs';
+import { CACHE_ONF, cacheSourceProjet } from '../plugin/vision-logique.mjs';
 
 const QGS = ecrireQgs();
 const dexml = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
@@ -126,18 +126,15 @@ test('cache : seuils : parcelles et points en deçà du 1:50 000, forêts visibl
   assert.deepEqual(t('PRS_FR'), ['1', '50000', '0']);
 });
 
-const EXPRESSION_CODES_XML = new RegExp(expressionEtiquetteCodes().replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/"/g, '&quot;'));
-
 test('cache : styles du plugin (corps du .qml adapté) à l\'insertion près des deux marques ; étiquettes et champs réels', () => {
   assert.equal(genererStylesOnf().includes(JSON.stringify(STYLES_ONF.FOR_PUBL_FR)), true, 'le module du plugin est à jour');
   for (const code of Object.keys(NOMS)) {
     const corps = STYLES_ONF[code].match(/<qgis [^>]*>\s*([\s\S]*?)\s*<\/qgis>/)[1];
-    // Mission 057 : seule l'étiquette des forêts du projet change (expression des codes, avec repli sur iidtn_frt), voir tests/codes-forets-057.test.mjs.
-    const corpsProjet = coucheCache(code).replace(EXPRESSION_CODES_XML, 'iidtn_frt');
+    const corpsProjet = coucheCache(code);
     const sansMarques = corpsProjet.replace(/\s*<Option name="vision\/cache" value="onf" type="QString"\/>\s*<Option name="vision\/couche" value="[A-Z_]+" type="QString"\/>/, '');
     assert.ok(sansMarques.includes(corps), `${code} : corps du style absent de la couche du cache`);
   }
-  assert.match(coucheCache('FOR_PUBL_FR'), /fieldName="coalesce\(attribute\(get_feature\(/); // mission 057 : étiquette des codes, repli sur iidtn_frt
+  assert.doesNotMatch(coucheCache('FOR_PUBL_FR'), /<labeling[ >]|get_feature|fieldName="iidtn_frt"/); // mission 061 : forêts sans étiquette
   assert.match(coucheCache('PARC_PUBL_FR'), /fieldName="ccod_prf"/);
   assert.match(coucheCache('PRS_FR'), /<previewExpression>"llib_prs"<\/previewExpression>/);
 });

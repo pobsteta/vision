@@ -140,15 +140,15 @@ test('le même nom en Shapefile (RDF_UG.shp) prend le même style', () => {
   assert.equal(w.ecrits[0].texte, BIBLIOTHEQUE.RDF_UG);
 });
 
-test('une couche UG (nom différent de RDF_UG) garde la règle du manuel : contour bleu #0000FF, registre « UG »', () => {
-  const w = monde({ noms: ['UG.geojson'] });
+test('une couche Parcelles (nom différent de RDF_UG) garde la règle du manuel : contour orange #FF8C00, registre « Parcelles »', () => {
+  const w = monde({ noms: ['Parcelles.geojson'] });
   L.importerZip(w.ctx);
-  assert.match(w.ecrits[0].texte, /name="outline_color" value="0,0,255,255"/);
-  assert.equal(w.registre()[0].style, 'UG');
+  assert.match(w.ecrits[0].texte, /name="outline_color" value="255,140,0,255"/);
+  assert.equal(w.registre()[0].style, 'Parcelles');
 });
 
-test('priorité : la bibliothèque passe avant la règle du manuel (une couche UG + une entrée « UG » de la bibliothèque)', () => {
-  const w = monde({ noms: ['UG.geojson'], bibliotheque: { UG: QML_BIB } });
+test('priorité : la bibliothèque passe avant la règle du manuel (une couche Parcelles + une entrée « Parcelles » de la bibliothèque)', () => {
+  const w = monde({ noms: ['Parcelles.geojson'], bibliotheque: { Parcelles: QML_BIB } });
   const r = L.importerZip(w.ctx);
   assert.equal(w.ecrits[0].texte, QML_BIB);
   assert.equal(w.registre()[0].style, 'bibliotheque');
@@ -197,20 +197,20 @@ test('un style vecteur de la bibliothèque n\'est pas posé sur un raster : GeoT
 
 test('entrée de la bibliothèque illisible (vide, pas du QGIS) : règle du manuel + l\'avertissement existant, chemin complet', () => {
   for (const mauvais of ['', '   ', 'pas du qml', '<qgis><labeling/></qgis>']) {
-    const w = monde({ noms: ['UG.geojson'], bibliotheque: { UG: mauvais } });
+    const w = monde({ noms: ['Parcelles.geojson'], bibliotheque: { Parcelles: mauvais } });
     const r = L.importerZip(w.ctx);
-    assert.match(w.ecrits[0].texte, /name="outline_color" value="0,0,255,255"/, JSON.stringify(mauvais));
-    assert.deepEqual(r.avertissements, ['UG.geojson : ' + AVERT], JSON.stringify(mauvais));
-    assert.equal(w.registre()[0].style, 'UG');
+    assert.match(w.ecrits[0].texte, /name="outline_color" value="255,140,0,255"/, JSON.stringify(mauvais));
+    assert.deepEqual(r.avertissements, ['Parcelles.geojson : ' + AVERT], JSON.stringify(mauvais));
+    assert.equal(w.registre()[0].style, 'Parcelles');
   }
 });
 
 test('bibliothèque non fournie (ou mal formée) : comportement d\'avant la 0.6.0, sans exception', () => {
   for (const options of [{ sans: true }, { bibliotheque: null }, { bibliotheque: 'x' }]) {
-    const w = monde({ noms: ['RDF_UG.geojson', 'UG.geojson'], ...options });
+    const w = monde({ noms: ['RDF_UG.geojson', 'Parcelles.geojson'], ...options });
     const r = L.importerZip(w.ctx);
     assert.equal(r.chargees.length, 2);
-    assert.deepEqual(w.registre().map((e) => e.style), ['defaut', 'UG']);
+    assert.deepEqual(w.registre().map((e) => e.style), ['defaut', 'Parcelles']);
   }
 });
 
@@ -263,9 +263,9 @@ test('Vision.qml importe la bibliothèque et la passe à importerZip ; elle ne l
   assert.ok(!/plugin\/styles|resolvedUrl\("styles/.test(qml));
 });
 
-test('version 0.13.0 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
-  assert.equal(L.VERSION, '0.13.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.13\.0$/m);
+test('version 0.14.0 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
+  assert.equal(L.VERSION, '0.14.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.14\.0$/m);
   const wf = lire('.github/workflows/release-plugin.yml');
   assert.match(wf, /'mission\/052-styles-modeles'/);
   assert.match(wf, /'mission\/050-vision'/);

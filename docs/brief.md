@@ -249,3 +249,7 @@ que les couleurs du manuel s'affichent (ADR 0008).
 ## Validation
 
 Brief et spec **validés par Pascal le 2 novembre 2026** (porte n° 1).
+
+## Ajout du 9 décembre 2026 (mission 061) : règle de style UG retirée
+
+Sur décision de Pascal (« Retirer la règle UG partout », 9 décembre 2026), le plugin n'applique plus de style du manuel par nom « UG » : le tableau des styles ci-dessus (ligne UG) et les mentions « UG, Parcelles, FRT » du brief sont gardés comme trace de la demande d'origine, mais la règle n'existe plus ; une couche nommée UG prend le style par défaut de QGIS. Parcelles, FRT et ProdBois / Relevés sont inchangés. Le style `RDF_UG` de la bibliothèque est gardé. Le cas de test de référence (zip `Serre_EA2026`) reste décrit tel quel : sa couche UG s'importe, au style par défaut. Voir `docs/spec.md` § 5 (ajout du même jour).

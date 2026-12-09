@@ -8,9 +8,10 @@
 // Ici, rien ne touche QGIS ni QField : on décide quelle règle s'applique et on décrit le
 // style en données ; c'est Vision.qml qui le pose sur la couche (plugin/PLAN.md).
 // Couleurs et tailles de police : celles du mail de JFC (spec § 5), à respecter telles quelles.
-// Champs de code : provisoires (CODE_UG, CODE_PARC, CODE_FRT), à lire dans les fichiers de JFC.
+// Champs de code : provisoires (CODE_PARC, CODE_FRT), à lire dans les fichiers de JFC.
+// Mission 061 (9 décembre 2026, décision de Pascal) : la règle par nom « UG » est retirée ; une couche UG prend le style par défaut de QGIS.
 
-export const CHAMPS_CODE = { UG: 'CODE_UG', Parcelles: 'CODE_PARC', FRT: 'CODE_FRT' };
+export const CHAMPS_CODE = { Parcelles: 'CODE_PARC', FRT: 'CODE_FRT' };
 
 export const AVERTISSEMENT_PAS_UN_POLYGONE = 'nom reconnu mais pas un polygone';
 export const AVERTISSEMENT_QML_ILLISIBLE = '.qml illisible, style du manuel appliqué';
@@ -21,7 +22,6 @@ export function champCodeDe(regle) {
 }
 
 const MOTIFS = [
-  { regle: 'UG', motif: /^ug([_\- ].*)?$/ },
   { regle: 'Parcelles', motif: /^parcelles?([_\- ].*)?$/ },
   { regle: 'FRT', motif: /^frt([_\- ].*)?$/ },
 ];
@@ -101,12 +101,6 @@ function contour(couleur, epaisseur) {
 export function styleDe(regle, options) {
   const o = options || {};
   const code = (defaut) => (typeof o.champCode === 'string' && o.champCode !== '' ? o.champCode : defaut);
-  if (regle === 'UG') {
-    return {
-      symbole: contour('#0000FF', 0.6),
-      etiquette: { champ: code(CHAMPS_CODE.UG), taille_pt: 10, couleur: '#0000FF' },
-    };
-  }
   if (regle === 'Parcelles') {
     return {
       symbole: contour('#FF8C00', 1),

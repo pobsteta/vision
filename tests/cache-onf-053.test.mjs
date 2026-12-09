@@ -115,7 +115,8 @@ test('seuils (arbitrage sur le prototype) : parcelles et points visibles en deç
     assert.match(entete(STYLES_ONF[c]), / maxScale="0"/, c);
   }
   assert.match(entete(STYLES_ONF.FOR_PUBL_FR), / hasScaleBasedVisibilityFlag="0"/);
-  assert.equal(entete(STYLES_ONF.FOR_PUBL_FR), entete(source('FOR_PUBL_FR')));
+  // Mission 061 : la seule différence d'en-tête des forêts est l'étiquette désactivée (labelsEnabled="0").
+  assert.equal(entete(STYLES_ONF.FOR_PUBL_FR), entete(source('FOR_PUBL_FR')).replace(' labelsEnabled="1"', ' labelsEnabled="0"'));
 });
 
 test('changement de projet pendant le téléchargement : rien n\'est écrit, « Enregistrement du cache ONF impossible… »', () => {
@@ -680,15 +681,21 @@ function lignesChangees(a, b) {
 // Seuil de visibilité de la couche (aller-retour 1/3) : seul l'en-tête <qgis …> des parcelles et des points change en plus.
 const seuil = (x) => x.replace(' hasScaleBasedVisibilityFlag="1"', ' hasScaleBasedVisibilityFlag="0"').replace(' minScale="50000"', ' minScale="100000000"');
 
-test('styles : forêts étiquetées par iidtn_frt, parcelles par ccod_prf ; seules ces lignes et le seuil changent, symboles, couleurs et seuils d\'étiquettes gardés', () => {
-  const frt = lignesChangees(source('FOR_PUBL_FR'), STYLES_ONF.FOR_PUBL_FR);
-  assert.equal(frt.length, 1);
-  assert.equal(frt[0][0].replace('fieldName="CCOD_FRT"', 'fieldName="iidtn_frt"'), frt[0][1]);
+test('styles : forêts SANS étiquette (mission 061), parcelles par ccod_prf ; seules ces lignes et le seuil changent, symboles et couleurs gardés', () => {
+  const frt = STYLES_ONF.FOR_PUBL_FR;
+  const src = source('FOR_PUBL_FR');
+  assert.ok(!/<labeling[ >]/.test(frt), 'plus aucun bloc <labeling>');
+  assert.match(frt, /^<qgis [^>]* labelsEnabled="0"/m);
+  assert.ok(!/iidtn_frt|CCOD_FRT|ccod_frt/.test(frt.slice(frt.indexOf('<renderer-v2'), frt.indexOf('</renderer-v2>'))), 'aucun champ de code dans le rendu');
+  assert.ok(!/get_feature|codes_forets/.test(frt));
+  // Le style adapté est le style de Pascal, moins le bloc d'étiquette et l'indicateur d'étiquettes de l'en-tête : rien d'autre.
+  const sansEtiquette = src.replace(' labelsEnabled="1"', ' labelsEnabled="0"').replace(/\n  <labeling [\s\S]*?\n  <\/labeling>/, '');
+  assert.equal(frt, sansEtiquette);
+  assert.ok(src.length > frt.length && /<labeling /.test(src), 'la source de Pascal garde son étiquette (jamais modifiée)');
   const parc = lignesChangees(source('PARC_PUBL_FR'), seuil(STYLES_ONF.PARC_PUBL_FR));
   assert.equal(parc.length, 1);
   assert.equal(parc[0][0].replace('fieldName="CCOD_PRF"', 'fieldName="ccod_prf"'), parc[0][1]);
-  // Seuils : étiquettes des forêts au-delà du 1:50 000, des parcelles en deçà (inchangés).
-  assert.match(STYLES_ONF.FOR_PUBL_FR, /scaleMin="50000"/);
+  // Seuil des étiquettes des parcelles, en deçà du 1:50 000 (inchangé).
   assert.match(STYLES_ONF.PARC_PUBL_FR, /scaleMax="50000"/);
 });
 
@@ -709,7 +716,9 @@ test('styles : formulaire des points sur les 13 champs réels (mêmes réglages)
 });
 
 test('styles : une adaptation qui ne trouve pas son point de départ échoue (jamais un style faux en silence)', () => {
-  assert.throws(() => adapterStyleOnf('FOR_PUBL_FR', '<qgis/>'), /CCOD_FRT/);
+  assert.throws(() => adapterStyleOnf('FOR_PUBL_FR', '<qgis/>'), /en-tête <qgis> absent/);
+  assert.throws(() => adapterStyleOnf('FOR_PUBL_FR', source('FOR_PUBL_FR').replace(' labelsEnabled="1"', '')), /labelsEnabled/);
+  assert.throws(() => adapterStyleOnf('FOR_PUBL_FR', source('FOR_PUBL_FR').replace('</labeling>', '')), /<labeling>/);
   assert.throws(() => adapterStyleOnf('PRS_FR', source('PRS_FR').replace('<field name="gid" editable="1"/>', '<field name="gid" editable="0"/>')), /réglages différents/);
   assert.throws(() => adapterStyleOnf('DT_FR', ''), /couche inconnue/);
 });
