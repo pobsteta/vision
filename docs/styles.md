@@ -8,11 +8,11 @@ Le plugin choisit le style dans cet ordre : le **style enregistré dans le GeoPa
 
 Pas encore essayée sur le téléphone. Le plugin embarque 25 styles QGIS fournis par Pascal ([`../plugin/styles/`](../plugin/styles/)).
 
-**Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_UG.geojson`, `rdf_ug.shp` ou la table `RDF_UG` d'un GeoPackage prennent le style `RDF_UG` ; `RDF_UG_2026` ou `Parcelles` ne le prennent pas. Il passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_UG.qml`) et revient à la réouverture. S'il est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ».
+**Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_Parc.geojson`, `rdf_parc.shp` ou la table `RDF_Parc` d'un GeoPackage prennent le style `RDF_Parc` ; `RDF_Parc_2026` ou `Parcelles` ne le prennent pas. Il passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_Parc.qml`) et revient à la réouverture. S'il est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ».
 
-Les 25 styles : `Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
+Les noms des styles, vecteur et raster, sont listés une seule fois, dans [`preparer-son-zip.md`](preparer-son-zip.md) § 3 (un test les compare à la bibliothèque).
 
-- **Six sont des styles de raster** (`D50`, `G`, `MNH`, `VAT`, `compoRVB`, `mnh_classe_res10m`) : ils ne sont **pas appliqués pour l'instant** (un GeoTIFF reste lu dans le zip, sans style : [ADR 0008](adr/0008-couches-sorties-du-zip.md)).
+- **Six sur les 25 sont des styles de raster** : ils ne sont **pas appliqués pour l'instant** (un GeoTIFF reste lu dans le zip, sans style : [ADR 0008](adr/0008-couches-sorties-du-zip.md)).
 - `RDF_Parc` et `RDF_FRT` étiquettent par `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent `CODE_PARC` et `CODE_FRT` ([`spec.md`](spec.md) § 5).
 
 ## Le style enregistré dans un GeoPackage
@@ -32,6 +32,6 @@ Il n'est pas pris en charge pour l'instant : QField ne sait pas lire un fichier 
 
 - Un GeoTIFF garde le style par défaut de QGIS.
 - Un nom reconnu mais en point ou en ligne (sans les champs `essence` et `diametre`) garde le style par défaut, avec un avertissement.
-- Les champs de code `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre). **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
+- Les champs de code `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre ; à confirmer par JFC d'après ses fichiers). **Question à JFC : quels sont les vrais noms de champs ?** **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
 
 *Source : le texte de la section « Les styles » du README, déplacé ici. Propriétaire : Pascal.*
