@@ -33,7 +33,7 @@ Le zip contient `vision.qgz`, `saisie.gpkg` (couche « Saisie terrain », vide) 
 | **BD ORTHO** (photo aérienne IGN) | non, à cocher | à vérifier (critère n° 5, la veille puis J+2) |
 
 - **OpenStreetMap et OpenTopoMap ne marchent qu'avec du réseau** : la politique de l'OpenStreetMap Foundation interdit l'usage hors ligne de ses tuiles. Leurs serveurs peuvent aussi refuser des tuiles (la politique exige un User-Agent qui identifie l'application ; non vérifié avec QField).
-- **Fonds IGN hors ligne : pas encore prouvé.** Le cache des tuiles de QGIS peut expirer et l'essai du critère n° 5 n'a pas été passé sur le Samsung. Ne pars pas sur le terrain en comptant sur ces fonds sans réseau avant cet essai ; le fond embarqué (ci-dessous) est la voie prévue.
+- **Fonds IGN hors ligne : pas encore prouvé.** Le cache des tuiles de QGIS peut expirer et l'essai du critère n° 5 n'a pas été passé sur le Samsung. Ne pars pas sur le terrain en comptant sur ces fonds sans réseau avant cet essai ; le fond embarqué (voir plus bas) est la voie prévue.
 - Le cadastre se superpose au fond affiché ; pour voir la BD ORTHO, coche-la, le cadastre reste au-dessus.
 - Zoom maximal : 19 (cadastre, Plan IGN v2, BD ORTHO ; OpenStreetMap 19, **non vérifié, à mesurer sur le Samsung**), 13 pour OpenTopoMap (à mesurer). Aucune clé n'est nécessaire.
 
@@ -41,21 +41,9 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.4.
 
 ### Préparer un fond embarqué de l'UT (PC, QFieldSync)
 
-Pour travailler sans réseau sur une UT, on fabrique sur un PC un fichier `basemap.mbtiles` (Plan IGN v2 et cadastre, emprise de l'UT) avec l'extension QGIS **QFieldSync**. Seul ce fichier va sur le Samsung. OpenStreetMap et OpenTopoMap n'y sont pas. `vision.qgz` ne déclare pas la couche : c'est le plugin qui l'ajoute s'il trouve le fichier à côté du projet. **Pas encore prouvé sur le Samsung.**
+Pour travailler sans réseau sur une UT, on fabrique sur un PC un fichier `basemap.mbtiles` avec l'extension QGIS QFieldSync, puis on le copie à côté de `vision.qgz` : le plugin l'ajoute. **Pas encore prouvé sur le Samsung.** **Ne choisis pas le thème de carte « Fond embarqué » dans QField** (à vérifier sur le Samsung) : il masquerait la couche « Saisie terrain » et les couches importées.
 
-**Ne choisis pas le thème de carte « Fond embarqué » dans QField** (à vérifier sur le Samsung) : il masquerait la couche « Saisie terrain » et les couches importées. Il ne sert qu'à QFieldSync, sur PC.
-
-1. **Installer QFieldSync** dans QGIS (Extensions, Installer/Gérer les extensions). Le module Processing doit être activé ; l'écran de configuration doit proposer « Tiles min zoom level » et « Tiles max zoom level ».
-2. **Ouvrir `vision.qgz`** dans QGIS, depuis un dossier **sans caractères spéciaux** dans son chemin (accents, espaces, symboles), et **avec du réseau** (sans réseau le fond sort vide, sans message). Vérifier que le groupe « Fonds de carte » est coché.
-3. **Choisir l'emprise de l'UT** : Projet > Propriétés > « QField », groupe « Base Map » : type « Map theme », thème **Fond embarqué**, tuile **256**, zoom min **13**, zoom max **17** (déjà réglés), puis l'emprise dans « Area of interest » (ou, sans emprise donnée, zoomer la carte sur l'UT). Une emprise plus grande que l'UT coûte du temps et de la place.
-4. **Produire** : « Package for QField », avec un dossier de sortie **différent** de celui de `vision.qgz`. On **ne prend que `basemap.mbtiles`** du dossier produit. Surtout **ne copie jamais le `saisie.gpkg` produit** (il est vide) sur celui du téléphone.
-5. **Copier `basemap.mbtiles`** par câble USB dans le dossier du projet du Samsung, à côté de `vision.qgz`, en remplaçant celui d'une autre UT.
-6. **Rouvrir le projet** : la couche « Fond embarqué (hors ligne) » apparaît, cochée, en lecture seule, à chaque réouverture tant que le fichier est là. Sans fichier : rien, aucun message. Fichier illisible : « Fond embarqué (basemap.mbtiles) : fichier illisible, il n'est pas affiché. »
-7. **Vérifier en mode avion** : zoomer sur l'UT. Le fond embarqué recouvre les fonds en ligne sur son emprise : pour voir la BD ORTHO, le décocher.
-
-- **Taille (estimation, non mesurée)** : pour 10 km sur 10 km, au zoom 17, de l'ordre de 35 à 90 Mo pour le Plan IGN seul ; un zoom 18 coûte environ quatre fois plus, un zoom 19 seize fois. Au-delà du zoom 17, QField agrandit les tuiles (image floue).
-- **Licence : non tranchée.** Les conditions d'utilisation de cartes.gouv.fr n'ont pas été lues : les lire (ou demander à l'IGN) avant de diffuser un fond embarqué. Garder l'attribution « © IGN ».
-- Détail et sources : [`docs/referentiels/fond-embarque-qfieldsync.md`](docs/referentiels/fond-embarque-qfieldsync.md) ; réglages : `outils/projet-modele.mjs`.
+Procédure pas à pas, taille, licence : [`docs/fond-embarque.md`](docs/fond-embarque.md).
 
 ### Mettre le projet à jour
 
@@ -152,13 +140,9 @@ Le plugin choisit le style dans cet ordre : le **style enregistré dans le GeoPa
 Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5.
 
 - Les champs de code `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre). **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
-- Un nom reconnu mais en point ou en ligne (sans les champs `essence` et `diametre`) garde le style par défaut, avec un avertissement.
 - **Un `.qml` posé dans le zip n'est pas pris en charge pour l'instant** : QField ne sait pas lire un fichier texte à l'intérieur d'un zip. La règle du manuel s'applique, avec l'avertissement « Parcelles.shp : .qml illisible, style du manuel appliqué » (nom de la **couche**). Surcharge par `.qml` reportée : [`docs/spec.md`](docs/spec.md) § 5.
 - Un GeoTIFF garde le style par défaut de QGIS.
-- **Bibliothèque de styles** (pas encore essayée sur le téléphone). Le plugin embarque 25 styles QGIS fournis par Pascal ([`plugin/styles/`](plugin/styles/)). **Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_UG.geojson`, `rdf_ug.shp` ou la table `RDF_UG` d'un GeoPackage prennent le style `RDF_UG` ; `RDF_UG_2026` ou `Parcelles` ne le prennent pas. Il passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_UG.qml`) et revient à la réouverture. S'il est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». Les 25 styles : `Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
-  - **Six sont des styles de raster** (`D50`, `G`, `MNH`, `VAT`, `compoRVB`, `mnh_classe_res10m`) : ils ne sont **pas appliqués pour l'instant** (un GeoTIFF reste lu dans le zip, sans style : ADR 0008).
-  - `RDF_Parc` et `RDF_FRT` étiquettent par `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent `CODE_PARC` et `CODE_FRT` ([`docs/spec.md`](docs/spec.md) § 5).
-- **Style enregistré dans un GeoPackage.** Quand tu enregistres le style d'une couche dans QGIS avec « Enregistrer le style dans la base de données » (« Enregistrer comme style par défaut »), il est écrit dans la table `layer_styles` du `.gpkg`. Le plugin le lit et le garde **à la place** de la règle du manuel : la table `Parcelles` d'un `Serre.gpkg` stylée par toi garde ton style. S'il y a plusieurs styles pour la table, le plugin prend celui « par défaut », sinon le plus récent. Sans `layer_styles` ou sans ligne pour la table, la règle du manuel s'applique, sans message. Style vide ou qui n'est pas du XML QGIS : règle du manuel, avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». **Cette lecture n'est pas encore prouvée sur le téléphone** (zip d'essai `essai-gpkg-style.zip`, plus bas).
+- Bibliothèque de 25 styles (nom de la couche égal au nom du style), style enregistré dans un GeoPackage, messages « .qml illisible » : [`docs/styles.md`](docs/styles.md). Ni l'un ni l'autre n'est encore prouvé sur le téléphone.
 - **Fond embarqué `basemap.mbtiles`** : voir « Préparer un fond embarqué de l'UT » (section 1) ; pas encore prouvé sur le téléphone. Détail : [`docs/spec.md`](docs/spec.md) § 3.4.
 
 ### Les couches de l'ONF (forêts, parcelles, points de secours)
