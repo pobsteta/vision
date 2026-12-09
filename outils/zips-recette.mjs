@@ -32,7 +32,7 @@ export const GEOJSON_VIDE = JSON.stringify({
   features: [],
 }) + '\n';
 
-// Piège 4 : nom non reconnu (ni UG, Parcelles, FRT, ni champs essence + diametre) ;
+// Piège 4 : nom non reconnu (ni Parcelles ni FRT, ni champs essence + diametre) ;
 // bien formé, en CRS84 déclaré, en métropole : seul le nom est « piégé ».
 export const GEOJSON_NOM_INCONNU = JSON.stringify({
   type: 'FeatureCollection', name: 'Zone_inconnue',

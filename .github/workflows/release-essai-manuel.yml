@@ -86,7 +86,7 @@ jobs:
             echo
             echo "### Ce que Pascal doit voir (couleurs du mail de JFC, spec § 5)"
             echo
-            echo "- **UG** (2 polygones, codes UG01 et UG02) : contour bleu #0000FF, 0,6 mm, sans remplissage ; étiquette du code, 10 pt, bleue."
+            echo "- **UG** (2 polygones, codes UG01 et UG02) : plus de règle du manuel (plugin 0.14.0) ; prend le style par défaut de QGIS."
             echo "- **Parcelles** (4 polygones, codes 12 à 15) : contour orange #FF8C00, 1 mm, sans remplissage ; étiquette du code, 15 pt, orange."
             echo "- **FRT** (3 polygones, codes FRT01 à FRT03) : contour vert-bleu #008B8B, 0,6 mm, sans remplissage ; étiquette du code, 10 pt, #008B8B."
             echo "- **Essai_p5_13_30_Res** (10 points ProdBois) : cercle noir plein de 2 mm ; étiquette sur deux lignes, essence puis diamètre (8 pt, noire, liseré blanc)."
@@ -109,7 +109,7 @@ jobs:
             echo
             echo "- **essai-gpkg-style.zip** : zip d'**essai**, données **fictives**, un seul GeoPackage (Essai_style.gpkg) de deux tables de polygones. Importer dans vision.qgz : « 2 couches chargées : Parcelles, UG »."
             echo "- **Parcelles** (3 polygones) garde le style **enregistré dans le GeoPackage** : contour **vert** épais (2 mm), sans remplissage ; ni l'orange du manuel, ni le rouge (une ligne plus récente mais non par défaut ne doit pas s'afficher)."
-            echo "- **UG** (2 polygones), sans style enregistré, prend la règle du manuel : contour **bleu** #0000FF, étiquette du code, 10 pt."
+            echo "- **UG** (2 polygones), sans style enregistré et sans règle du manuel (plugin 0.14.0), prend le style par défaut de QGIS."
             echo "- Aucun avertissement. Fermer puis rouvrir le projet : les deux styles sont gardés. Si Parcelles est orange ou si le panneau dit « tables illisibles », la voie « SELECT » de lecture du GeoPackage ne passe pas sur l'appareil (non prouvée à ce jour)."
             echo
             echo '```'

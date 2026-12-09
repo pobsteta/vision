@@ -124,5 +124,5 @@ test('workflow release-essai-manuel : fabrique le zip, flashcode contrôlé, pub
   assert.match(wfCode, /gh release create essai-manuel dist\/essai-manuel\.zip dist\/flashcodes\/\* dist\/essai-manuel-geojson\.zip dist\/flashcodes-geojson\/\* dist\/piege\.zip dist\/flashcodes-piege\/\* dist\/essai-gpkg-style\.zip dist\/flashcodes-gpkg-style\/\*/);
   assert.match(wfCode, /sha256sum dist\/essai-manuel\.zip dist\/essai-manuel-geojson\.zip dist\/piege\.zip dist\/essai-gpkg-style\.zip/);
   assert.match(wfCode, /notes gpkg-style essai essai-manuel \| tail -n \+3 >> notes\.md/);
-  assert.match(wf, /essai-gpkg-style\.zip\*\* : .*Parcelles.*vert.*UG.*bleu/s, 'les notes disent ce que Pascal doit voir');
+  assert.match(wf, /essai-gpkg-style\.zip\*\* : .*Parcelles.*vert.*UG.*style par défaut/s, 'les notes disent ce que Pascal doit voir');
 });

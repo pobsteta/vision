@@ -86,7 +86,7 @@ export function flashcodes(type, mode) {
         nom: 'flashcode-gpkg-style',
         url: `${DEPOT}/download/essai-manuel/essai-gpkg-style.zip`,
         titre: 'Zip d\'essai essai-gpkg-style.zip (style enregistré dans un GeoPackage)',
-        phrase: 'Télécharge le zip d\'essai du style enregistré dans un GeoPackage (données fictives) en visant cet écran avec l\'appareil photo du Samsung, puis importe-le dans vision.qgz avec le plugin Vision : Parcelles doit garder son contour vert épais, UG prend le bleu du manuel.',
+        phrase: 'Télécharge le zip d\'essai du style enregistré dans un GeoPackage (données fictives) en visant cet écran avec l\'appareil photo du Samsung, puis importe-le dans vision.qgz avec le plugin Vision : Parcelles doit garder son contour vert épais, UG prend le style par défaut de QGIS.',
       },
     ];
   }

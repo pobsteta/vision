@@ -174,11 +174,11 @@ function monde({ tables = ['FRT', 'Parcelles'], styles = {}, existants = [], san
 }
 const ecritSur = (w, nom) => w.ecrits.filter((e) => e.chemin === `${COPIES}/x/${nom}.qml`);
 
-test('style lu : écrit tel quel comme FRT.qml à côté de la copie, À LA PLACE de la règle du manuel (contour bleu #008B8B absent)', () => {
+test('style lu : écrit tel quel comme FRT.qml à côté de la copie, À LA PLACE de la règle du manuel (contour vert-bleu #008B8B absent)', () => {
   const w = monde({ tables: ['FRT'], styles: { FRT: { etat: 'lu', texte: QML_VERT } } });
   const r = L.importerZip(w.ctx);
   assert.deepEqual(w.ecrits, [{ chemin: `${COPIES}/x/FRT.qml`, texte: QML_VERT }]);
-  assert.ok(!w.ecrits[0].texte.includes('0,139,139,255'), 'pas le bleu de la règle FRT');
+  assert.ok(!w.ecrits[0].texte.includes('0,139,139,255'), 'pas le vert-bleu de la règle FRT');
   assert.deepEqual(r.avertissements, []);
   assert.deepEqual(r.chargees.map((c) => [c.couche, c.style]), [['FRT', 'gpkg']]);
   const e = w.registre()[0];
