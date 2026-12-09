@@ -134,12 +134,12 @@ test('projet-vision.zip : saisie.gpkg, vision.qgz et les trois GeoPackage vides 
   } finally { rmSync(tmp, { recursive: true, force: true }); }
 });
 
-test('workflows : release-projet-modele.yml ne surveille plus plugin/donnees et ne parle plus de la table ; release-plugin.yml déclenche la branche de la mission (à retirer avant fusion)', () => {
+test('workflows : release-projet-modele.yml ne surveille plus plugin/donnees et ne parle plus de la table ; release-plugin.yml ne déclenche plus la branche de la mission (retirée avant fusion)', () => {
   const pm = lire('.github/workflows/release-projet-modele.yml');
   assert.ok(!/plugin\/donnees|codes_forets|table des codes/.test(pm));
   assert.match(pm, /'plugin\/vision-logique\.mjs'/);
   assert.match(pm, /'plugin\/vision-styles-onf\.mjs'/);
-  assert.match(lire('.github/workflows/release-plugin.yml'), /'claude\/busy-pascal-yklaiy'/);
+  assert.doesNotMatch(lire('.github/workflows/release-plugin.yml'), /claude\/busy-pascal-yklaiy/);
 });
 
 // ------------------------------------------------------------------------------------------ 3. un .csv dans un zip est ignoré, sans message
