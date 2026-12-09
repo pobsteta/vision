@@ -100,44 +100,32 @@ test('importerZip : contenu du .json illisible (lireTexte rend null) -> chargeme
 const ecritSur = (w, nom) => w.ecrits.find((e) => e.chemin.endsWith('/' + nom));
 
 test('ordre (ADR 0008) : ouvrir en /vsizip/, contrôler, réécrire, écrire le .qml, charger la copie, ajouter à la carte', () => {
-  const { ctx, journal } = monde({ infos: { UG: { geometrie: 'polygone', champs: ['code_ug'] } } });
-  ctx.octets = zipDe('UG.geojson');
+  const { ctx, journal } = monde({ infos: { Parcelles: { geometrie: 'polygone', champs: ['code_parc'] } } });
+  ctx.octets = zipDe('Parcelles.geojson');
   L.importerZip(ctx);
   assert.deepEqual(journal, [
-    `ouvrir /vsizip/${COPIES}/x.zip/UG.geojson`,
-    'controler UG.geojson',
-    `reecrire ${COPIES}/x/UG.gpkg`,
-    `ecrire ${COPIES}/x/UG.qml`,
-    `ouvrir ${COPIES}/x/UG.gpkg|layername=UG`,
-    `ajouter ${COPIES}/x/UG.gpkg`,
+    `ouvrir /vsizip/${COPIES}/x.zip/Parcelles.geojson`,
+    'controler Parcelles.geojson',
+    `reecrire ${COPIES}/x/Parcelles.gpkg`,
+    `ecrire ${COPIES}/x/Parcelles.qml`,
+    `ouvrir ${COPIES}/x/Parcelles.gpkg|layername=Parcelles`,
+    `ajouter ${COPIES}/x/Parcelles.gpkg`,
   ]);
 });
 
 test('importerZip : la copie chargée est en lecture seule, le registre garde le zip et le chemin de la copie', () => {
-  const w = monde({ infos: { UG: { geometrie: 'polygone', champs: ['id', 'code_ug'] } } });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: { Parcelles: { geometrie: 'polygone', champs: ['id', 'code_parc'] } } });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   let posee = null;
   w.ctx.ajouterALaCarte = (couche, nom, source, zip) => { posee = { couche, nom, source, zip }; };
   const r = L.importerZip(w.ctx);
   assert.equal(posee.couche.readOnly, true);
-  assert.equal(posee.couche.source, `${COPIES}/x/UG.gpkg|layername=UG`);
+  assert.equal(posee.couche.source, `${COPIES}/x/Parcelles.gpkg|layername=Parcelles`);
   assert.equal(posee.zip, 'x.zip', 'le zip est donné à la carte (la source n\'est plus en /vsizip/)');
   assert.deepEqual(L.lireRegistre(w.ctx.reglages, ID), [
-    { zip: 'x.zip', couche: 'UG', chemin: 'x/UG.gpkg', style: 'UG', ajoutee_le: '2026-11-04T10:00:00.000Z' },
+    { zip: 'x.zip', couche: 'Parcelles', chemin: 'x/Parcelles.gpkg', style: 'Parcelles', ajoutee_le: '2026-11-04T10:00:00.000Z' },
   ]);
-  assert.equal(r.chargees[0].style, 'UG');
-});
-
-test('.qml de la règle UG : contour #0000FF 0,6 mm sans remplissage, étiquette sur le champ réel, 10 pt #0000FF', () => {
-  const w = monde({ infos: { UG: { geometrie: 'polygone', champs: ['id', 'Code_UG'] } } });
-  w.ctx.octets = zipDe('UG.geojson');
-  L.importerZip(w.ctx);
-  const q = ecritSur(w, 'UG.qml').texte;
-  assert.ok(S.qmlValide(q), 'le .qml produit passe le contrôle du .qml du zip');
-  assert.match(q, /name="outline_color" value="0,0,255,255"/);
-  assert.match(q, /name="outline_width" value="0.6"/);
-  assert.match(q, /name="style" value="no"/);
-  assert.match(q, /fieldName="Code_UG" isExpression="0" fontSize="10" fontSizeUnit="Point" textColor="0,0,255,255"/);
+  assert.equal(r.chargees[0].style, 'Parcelles');
 });
 
 test('.qml des règles Parcelles et FRT : couleurs et tailles du mail de JFC', () => {
@@ -168,14 +156,14 @@ test('.qml de ProdBois : cercle noir plein 2 mm, étiquette en expression avec l
 });
 
 test('.qml du zip valide : écrit tel quel à côté de la copie (la règle par nom n\'est pas utilisée), chemin inscrit', () => {
-  const w = monde({ textes: { 'd/UG.qml': QML_ZIP } });
-  w.ctx.octets = zipDe('d/UG.geojson', 'd/UG.qml', 'd/UG.qmd');
+  const w = monde({ textes: { 'd/Parcelles.qml': QML_ZIP } });
+  w.ctx.octets = zipDe('d/Parcelles.geojson', 'd/Parcelles.qml', 'd/Parcelles.qmd');
   const r = L.importerZip(w.ctx);
-  assert.deepEqual(w.ecrits, [{ chemin: `${COPIES}/x/UG.qml`, texte: QML_ZIP }]);
+  assert.deepEqual(w.ecrits, [{ chemin: `${COPIES}/x/Parcelles.qml`, texte: QML_ZIP }]);
   assert.deepEqual(r.avertissements, []);
   const e = L.lireRegistre(w.ctx.reglages, ID)[0];
   assert.equal(e.style, 'qml');
-  assert.equal(e.qml, 'd/UG.qml');
+  assert.equal(e.qml, 'd/Parcelles.qml');
 });
 
 test('.qml du zip contrôlé avant d\'être écrit : vide, pas du XML, mauvaise racine, sans renderer-v2 -> règle par nom + avertissement', () => {
@@ -188,14 +176,14 @@ test('.qml du zip contrôlé avant d\'être écrit : vide, pas du XML, mauvaise 
     '<script>alert(1)</script><qgis><renderer-v2/></qgis>',
   ];
   for (const texte of mauvais) {
-    const w = monde({ textes: { 'UG.qml': texte } });
-    w.ctx.octets = zipDe('UG.geojson', 'UG.qml');
+    const w = monde({ textes: { 'Parcelles.qml': texte } });
+    w.ctx.octets = zipDe('Parcelles.geojson', 'Parcelles.qml');
     const r = L.importerZip(w.ctx);
     assert.equal(w.ecrits.length, 1, JSON.stringify(texte));
     assert.notEqual(w.ecrits[0].texte, texte, JSON.stringify(texte) + ' : le .qml du zip ne doit pas être écrit');
-    assert.match(w.ecrits[0].texte, /name="outline_color" value="0,0,255,255"/);
-    assert.deepEqual(r.avertissements, ['UG.geojson : .qml illisible, style du manuel appliqué'], JSON.stringify(texte));
-    assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'UG');
+    assert.match(w.ecrits[0].texte, /name="outline_color" value="255,140,0,255"/);
+    assert.deepEqual(r.avertissements, ['Parcelles.geojson : .qml illisible, style du manuel appliqué'], JSON.stringify(texte));
+    assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'Parcelles');
   }
 });
 
@@ -209,8 +197,8 @@ test('qmlValide : accepte un style QGIS avec prologue, DOCTYPE et BOM ; refuse l
 
 test('qmlDe : nul pour un style nul ou une géométrie non prise en charge ; échappe les guillemets de l\'expression', () => {
   assert.equal(S.qmlDe(null, 'polygone'), null);
-  assert.equal(S.qmlDe(S.styleDe('UG', {}), 'ligne'), null);
-  assert.equal(S.qmlDe(S.styleDe('UG', {}), null), null);
+  assert.equal(S.qmlDe(S.styleDe('Parcelles', {}), 'ligne'), null);
+  assert.equal(S.qmlDe(S.styleDe('Parcelles', {}), null), null);
   assert.ok(S.qmlValide(S.qmlDe(S.styleDe('ProdBois', {}), 'point')));
   assert.ok(!S.qmlDe(S.styleDe('ProdBois', {}), 'point').includes('fieldName=""essence'), 'guillemets échappés');
 });
@@ -231,24 +219,24 @@ test('réimport sans .qml à écrire : le .qml resté d\'un import précédent e
   assert.deepEqual(w.effaces, [`${COPIES}/x/zones.qml`]);
 });
 
-test('point nommé UG sans essence/diametre : défaut, aucun .qml, avertissement préfixé « dossier/UG.geojson : » (spec § 4, chemin complet, mission 024)', () => {
-  const w = monde({ infos: { UG: { geometrie: 'point', champs: ['id'] } } });
-  w.ctx.octets = zipDe('dossier/UG.geojson');
+test('point nommé Parcelles sans essence/diametre : défaut, aucun .qml, avertissement préfixé « dossier/Parcelles.geojson : » (spec § 4, chemin complet, mission 024)', () => {
+  const w = monde({ infos: { Parcelles: { geometrie: 'point', champs: ['id'] } } });
+  w.ctx.octets = zipDe('dossier/Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(w.ecrits, []);
-  assert.deepEqual(r.avertissements, ['dossier/UG.geojson : nom reconnu mais pas un polygone']);
-  assert.ok(r.message.split('\n').includes('dossier/UG.geojson : nom reconnu mais pas un polygone'), r.message);
+  assert.deepEqual(r.avertissements, ['dossier/Parcelles.geojson : nom reconnu mais pas un polygone']);
+  assert.ok(r.message.split('\n').includes('dossier/Parcelles.geojson : nom reconnu mais pas un polygone'), r.message);
   assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'defaut');
 });
 
 test('saveVectorLayerAs rend une chaîne vide : couche refusée, message préfixé du chemin complet dans le zip, ni .qml, ni carte, ni registre', () => {
   const w = monde({ rendu: '' });
-  w.ctx.octets = zipDe('d/UG.geojson');
+  w.ctx.octets = zipDe('d/Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
   assert.equal(r.refusees.length, 1);
-  assert.match(r.refusees[0].message, /^d\/UG\.geojson : copie impossible/);
-  assert.ok(r.message.split('\n').some((l) => l.startsWith('d/UG.geojson : copie impossible')), r.message);
+  assert.match(r.refusees[0].message, /^d\/Parcelles\.geojson : copie impossible/);
+  assert.ok(r.message.split('\n').some((l) => l.startsWith('d/Parcelles.geojson : copie impossible')), r.message);
   assert.deepEqual(w.ecrits, []);
   assert.ok(!w.journal.some((l) => l.startsWith('ajouter')));
   assert.deepEqual(L.lireRegistre(w.ctx.reglages, ID), []);
@@ -256,15 +244,15 @@ test('saveVectorLayerAs rend une chaîne vide : couche refusée, message préfix
 
 test('saveVectorLayerAs qui lève ou rend un chemin hors de vision-imports/ : refus, copie non chargée', () => {
   const w1 = monde();
-  w1.ctx.octets = zipDe('UG.geojson');
+  w1.ctx.octets = zipDe('Parcelles.geojson');
   w1.ctx.reecrireCouche = () => { throw new Error('GDAL'); };
-  assert.match(L.importerZip(w1.ctx).refusees[0].message, /^UG\.geojson : copie impossible/);
-  for (const dehors of ['/sdcard/Download/UG.gpkg', `${COPIES}/../UG.gpkg`, `${COPIES}/x/UG.shp`, `${COPIES}/UG.gpkg`, `${COPIES}/x/sous/UG.gpkg`]) {
+  assert.match(L.importerZip(w1.ctx).refusees[0].message, /^Parcelles\.geojson : copie impossible/);
+  for (const dehors of ['/sdcard/Download/Parcelles.gpkg', `${COPIES}/../Parcelles.gpkg`, `${COPIES}/x/Parcelles.shp`, `${COPIES}/Parcelles.gpkg`, `${COPIES}/x/sous/Parcelles.gpkg`]) {
     const w = monde({ rendu: dehors });
-    w.ctx.octets = zipDe('UG.geojson');
+    w.ctx.octets = zipDe('Parcelles.geojson');
     const r = L.importerZip(w.ctx);
     assert.deepEqual(r.chargees, [], dehors);
-    assert.match(r.refusees[0].message, /^UG\.geojson : copie écrite hors de vision-imports\//, dehors);
+    assert.match(r.refusees[0].message, /^Parcelles\.geojson : copie écrite hors de vision-imports\//, dehors);
     assert.deepEqual(w.ecrits, [], dehors);
     assert.deepEqual(L.lireRegistre(w.ctx.reglages, ID), [], dehors);
   }
@@ -284,20 +272,20 @@ test('garde d\'écriture : ni saveVectorLayerAs ni le .qml pour un nom de couche
 
 test('peutEcrireCopie : seul un .gpkg ou un .qml directement dans vision-imports/<dossier du zip>/', () => {
   const D = COPIES;
-  for (const ok of [`${D}/x/UG.gpkg`, `${D}/x/UG.qml`, `${D}/x/Étang du Nord.gpkg`]) assert.equal(L.peutEcrireCopie(ok, D), true, ok);
+  for (const ok of [`${D}/x/Parcelles.gpkg`, `${D}/x/Parcelles.qml`, `${D}/x/Étang du Nord.gpkg`]) assert.equal(L.peutEcrireCopie(ok, D), true, ok);
   for (const non of [
-    `${D}/x.zip`, `${D}/x/UG.shp`, `${D}/x/UG.gpkg-wal`, `${D}/UG.gpkg`, `${D}/x/y/UG.gpkg`, `${D}/x.zip/UG.gpkg`,
-    `${D}/../UG.gpkg`, `${D}/x/../UG.gpkg`, `${D}//UG.gpkg`, `${D}/x/.gpkg`, `${D}/x/a|b.gpkg`, `${D}/x\\UG.gpkg`,
-    '/sdcard/UG.gpkg', `${PROJET}/UG.gpkg`, '', null, undefined, 3,
+    `${D}/x.zip`, `${D}/x/Parcelles.shp`, `${D}/x/Parcelles.gpkg-wal`, `${D}/Parcelles.gpkg`, `${D}/x/y/Parcelles.gpkg`, `${D}/x.zip/Parcelles.gpkg`,
+    `${D}/../Parcelles.gpkg`, `${D}/x/../Parcelles.gpkg`, `${D}//Parcelles.gpkg`, `${D}/x/.gpkg`, `${D}/x/a|b.gpkg`, `${D}/x\\Parcelles.gpkg`,
+    '/sdcard/Parcelles.gpkg', `${PROJET}/Parcelles.gpkg`, '', null, undefined, 3,
   ]) assert.equal(L.peutEcrireCopie(non, D), false, String(non));
-  assert.equal(L.peutEcrireCopie(`${D}/x/UG.gpkg`, '/vision-imports'), false, 'dossier des copies sous la racine');
-  assert.equal(L.peutEcrireCopie(`${D}/x/UG.gpkg`, `${PROJET}`), false, 'dossier qui n\'est pas vision-imports');
-  assert.equal(L.peutEcrireCopie(`${D}/x/UG.gpkg`, ''), false);
+  assert.equal(L.peutEcrireCopie(`${D}/x/Parcelles.gpkg`, '/vision-imports'), false, 'dossier des copies sous la racine');
+  assert.equal(L.peutEcrireCopie(`${D}/x/Parcelles.gpkg`, `${PROJET}`), false, 'dossier qui n\'est pas vision-imports');
+  assert.equal(L.peutEcrireCopie(`${D}/x/Parcelles.gpkg`, ''), false);
 });
 
 test('le .qml n\'est pas écrit si la copie n\'a pas pu être faite ; il l\'est avant le chargement de la copie, jamais après', () => {
-  const w = monde({ infos: { UG: { geometrie: 'polygone', champs: [] } } });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: { Parcelles: { geometrie: 'polygone', champs: [] } } });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   L.importerZip(w.ctx);
   const iEcrire = w.journal.findIndex((l) => l.startsWith('ecrire '));
   const iCopie = w.journal.findIndex((l) => l.startsWith('ouvrir ') && l.includes('|layername='));
@@ -306,105 +294,105 @@ test('le .qml n\'est pas écrit si la copie n\'a pas pu être faite ; il l\'est 
 
 test('contrôle refusé (012) : rien n\'est réécrit ni écrit', () => {
   const w = monde();
-  w.ctx.octets = zipDe('UG.geojson');
-  w.ctx.controlerCouche = () => ({ charge: false, message: 'UG.geojson : Coordonnées incohérentes' });
+  w.ctx.octets = zipDe('Parcelles.geojson');
+  w.ctx.controlerCouche = () => ({ charge: false, message: 'Parcelles.geojson : Coordonnées incohérentes' });
   const r = L.importerZip(w.ctx);
   assert.deepEqual(w.reecrites, []);
   assert.deepEqual(w.ecrits, []);
-  assert.equal(r.refusees[0].message, 'UG.geojson : Coordonnées incohérentes');
+  assert.equal(r.refusees[0].message, 'Parcelles.geojson : Coordonnées incohérentes');
 });
 
 test('écriture du .qml impossible : la copie est chargée sans les couleurs, et on le dit (style « defaut » au registre)', () => {
-  const w = monde({ ecrit: false, infos: { UG: { geometrie: 'polygone', champs: [] } } });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ ecrit: false, infos: { Parcelles: { geometrie: 'polygone', champs: [] } } });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.equal(r.chargees.length, 1);
-  assert.deepEqual(r.avertissements, ['UG.geojson : style non écrit, couche chargée avec le style par défaut']);
+  assert.deepEqual(r.avertissements, ['Parcelles.geojson : style non écrit, couche chargée avec le style par défaut']);
   assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'defaut');
 });
 
-const QML_UG = `${COPIES}/x/UG.qml`;
-const UG = { UG: { geometrie: 'polygone', champs: [] } };
+const QML_PARC = `${COPIES}/x/Parcelles.qml`;
+const Parcelles = { Parcelles: { geometrie: 'polygone', champs: [] } };
 
 test('ancien .qml présent puis écriture réussie : effacé AVANT l\'écriture, le nouveau est en place, style du manuel', () => {
-  const w = monde({ infos: UG, existants: [QML_UG] });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: Parcelles, existants: [QML_PARC] });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
-  const i = w.journal.indexOf('effacer ' + QML_UG);
-  assert.ok(i >= 0 && w.journal.indexOf('ecrire ' + QML_UG) > i, w.journal.join('\n'));
-  assert.deepEqual(w.effaces, [QML_UG]);
-  assert.equal(w.sur_disque.has(QML_UG), true);
-  assert.equal(ecritSur(w, 'UG.qml').texte.includes('<renderer-v2'), true);
+  const i = w.journal.indexOf('effacer ' + QML_PARC);
+  assert.ok(i >= 0 && w.journal.indexOf('ecrire ' + QML_PARC) > i, w.journal.join('\n'));
+  assert.deepEqual(w.effaces, [QML_PARC]);
+  assert.equal(w.sur_disque.has(QML_PARC), true);
+  assert.equal(ecritSur(w, 'Parcelles.qml').texte.includes('<renderer-v2'), true);
   assert.equal(r.chargees.length, 1);
   assert.deepEqual(r.avertissements, []);
-  assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'UG');
+  assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'Parcelles');
 });
 
 test('ancien .qml présent puis écriture ratée : « style par défaut » dit, aucun .qml ne reste', () => {
-  const w = monde({ infos: UG, existants: [QML_UG], ecrit: false });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: Parcelles, existants: [QML_PARC], ecrit: false });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.equal(r.chargees.length, 1);
-  assert.deepEqual(r.avertissements, ['UG.geojson : style non écrit, couche chargée avec le style par défaut']);
+  assert.deepEqual(r.avertissements, ['Parcelles.geojson : style non écrit, couche chargée avec le style par défaut']);
   assert.match(r.message, /style par défaut/);
-  assert.equal(w.sur_disque.has(QML_UG), false);
+  assert.equal(w.sur_disque.has(QML_PARC), false);
   assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'defaut');
 });
 
 test('écriture interrompue (fichier tronqué laissé) : le .qml tronqué est effacé, style par défaut dit', () => {
-  const w = monde({ infos: UG, ecrit: false, ecritureInterrompue: true });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: Parcelles, ecrit: false, ecritureInterrompue: true });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.equal(r.chargees.length, 1);
-  assert.deepEqual(r.avertissements, ['UG.geojson : style non écrit, couche chargée avec le style par défaut']);
-  assert.deepEqual(w.effaces, [QML_UG]);
-  assert.equal(w.sur_disque.has(QML_UG), false);
+  assert.deepEqual(r.avertissements, ['Parcelles.geojson : style non écrit, couche chargée avec le style par défaut']);
+  assert.deepEqual(w.effaces, [QML_PARC]);
+  assert.equal(w.sur_disque.has(QML_PARC), false);
   assert.equal(L.lireRegistre(w.ctx.reglages, ID)[0].style, 'defaut');
 });
 
 test('écriture qui lève après avoir laissé un fichier : effacé, style par défaut dit', () => {
-  const w = monde({ infos: UG });
+  const w = monde({ infos: Parcelles });
   const ecrire = w.ctx.ecrireFichier;
   w.ctx.ecrireFichier = (c, t) => { ecrire(c, t); throw new Error('disque plein'); };
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.equal(r.chargees.length, 1);
   assert.match(r.message, /style par défaut/);
-  assert.equal(w.sur_disque.has(QML_UG), false);
+  assert.equal(w.sur_disque.has(QML_PARC), false);
 });
 
 test('effacement raté de l\'ancien .qml : couche refusée, rien n\'est écrit ni chargé, message vrai', () => {
-  const w = monde({ infos: UG, existants: [QML_UG], effacementRate: true });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: Parcelles, existants: [QML_PARC], effacementRate: true });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
-  assert.equal(r.refusees[0].message, 'UG.geojson : ancien style (.qml) impossible à effacer, couche refusée');
+  assert.equal(r.refusees[0].message, 'Parcelles.geojson : ancien style (.qml) impossible à effacer, couche refusée');
   assert.deepEqual(w.ecrits, []);
   assert.ok(!w.journal.some((l) => l.startsWith('ajouter ')));
   assert.deepEqual(L.lireRegistre(w.ctx.reglages, ID), []);
 });
 
 test('effacement qui lève : couche refusée de même', () => {
-  const w = monde({ infos: UG, existants: [QML_UG] });
+  const w = monde({ infos: Parcelles, existants: [QML_PARC] });
   w.ctx.effacerFichier = () => { throw new Error('refusé'); };
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
   assert.match(r.refusees[0].message, /impossible à effacer, couche refusée$/);
 });
 
 test('effacement raté d\'un .qml tronqué après écriture ratée : couche refusée (un .qml périmé s\'appliquerait)', () => {
-  const w = monde({ infos: UG, ecrit: false, ecritureInterrompue: true, effacementRate: true });
-  w.ctx.octets = zipDe('UG.geojson');
+  const w = monde({ infos: Parcelles, ecrit: false, ecritureInterrompue: true, effacementRate: true });
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
-  assert.equal(r.refusees[0].message, 'UG.geojson : style (.qml) mal écrit et impossible à effacer, couche refusée');
+  assert.equal(r.refusees[0].message, 'Parcelles.geojson : style (.qml) mal écrit et impossible à effacer, couche refusée');
 });
 
 test('effacement qui répond vrai mais le fichier reste : couche refusée (on ne croit pas la réponse)', () => {
-  const w = monde({ infos: UG, existants: [QML_UG] });
+  const w = monde({ infos: Parcelles, existants: [QML_PARC] });
   w.ctx.effacerFichier = () => true;
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
   assert.match(r.refusees[0].message, /impossible à effacer/);
@@ -412,19 +400,19 @@ test('effacement qui répond vrai mais le fichier reste : couche refusée (on ne
 
 test('copie illisible après réécriture : couche refusée, retirée du registre', () => {
   const w = monde();
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const ouvrir = w.ctx.ouvrirCouche;
   w.ctx.ouvrirCouche = (s, n) => { const c = ouvrir(s, n); if (s.includes('|layername=')) c.isValid = false; return c; };
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
-  assert.match(r.refusees[0].message, /^UG\.geojson : copie illisible après réécriture/);
+  assert.match(r.refusees[0].message, /^Parcelles\.geojson : copie illisible après réécriture/);
   assert.deepEqual(L.lireRegistre(w.ctx.reglages, ID), []);
 });
 
 test('sans reecrireCouche ou ecrireFichier : rien n\'est importé (jamais de couche chargée sans sa copie stylée)', () => {
   for (const service of ['reecrireCouche', 'ecrireFichier']) {
     const w = monde();
-    w.ctx.octets = zipDe('UG.geojson');
+    w.ctx.octets = zipDe('Parcelles.geojson');
     delete w.ctx[service];
     const r = L.importerZip(w.ctx);
     assert.deepEqual(r.chargees, [], service);
@@ -436,15 +424,15 @@ test('sans reecrireCouche ou ecrireFichier : rien n\'est importé (jamais de cou
 test('nom de zip finissant par « .zip.zip » : le dossier de la copie ne se confond pas avec un zip -> refus', () => {
   const w = monde();
   w.ctx.nomZip = 'a.zip.zip';
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
   assert.deepEqual(w.reecrites, []);
 });
 
 test('demarrerProjet : la copie est rechargée en lecture seule ; aucun style n\'est posé (le .qml voisin s\'en charge), zip non lu', () => {
-  const w = monde({ infos: { UG: { geometrie: 'polygone', champs: [] } } });
-  w.ctx.octets = zipDe('UG.geojson', 'FRT.geojson');
+  const w = monde({ infos: { Parcelles: { geometrie: 'polygone', champs: [] } } });
+  w.ctx.octets = zipDe('Parcelles.geojson', 'FRT.geojson');
   L.importerZip(w.ctx);
   const lues = [];
   let zipLu = false;
@@ -455,7 +443,7 @@ test('demarrerProjet : la copie est rechargée en lecture seule ; aucun style n\
   });
   assert.equal(d.rechargees.length, 2);
   assert.deepEqual(lues, [
-    { source: `${COPIES}/x/UG.gpkg|layername=UG`, nom: 'UG', zip: 'x.zip' },
+    { source: `${COPIES}/x/Parcelles.gpkg|layername=Parcelles`, nom: 'Parcelles', zip: 'x.zip' },
     { source: `${COPIES}/x/FRT.gpkg|layername=FRT`, nom: 'FRT', zip: 'x.zip' },
   ]);
   assert.equal(zipLu, false);
@@ -463,8 +451,8 @@ test('demarrerProjet : la copie est rechargée en lecture seule ; aucun style n\
 });
 
 test('demarrerProjet : entrée à chemin douteux (autre dossier, sous-dossier, « .. », « | ») retirée du registre sans rien charger', () => {
-  const sains = { zip: 'x.zip', couche: 'UG', chemin: 'x/UG.gpkg', style: 'UG', ajoutee_le: 'd' };
-  const chemins = ['y/UG.gpkg', 'x/sous/UG.gpkg', '../UG.gpkg', 'x/../UG.gpkg', 'x/UG|.gpkg', 'x/UG.shp', '/x/UG.gpkg', 'UG.gpkg'];
+  const sains = { zip: 'x.zip', couche: 'Parcelles', chemin: 'x/Parcelles.gpkg', style: 'Parcelles', ajoutee_le: 'd' };
+  const chemins = ['y/Parcelles.gpkg', 'x/sous/Parcelles.gpkg', '../Parcelles.gpkg', 'x/../Parcelles.gpkg', 'x/Parcelles|.gpkg', 'x/Parcelles.shp', '/x/Parcelles.gpkg', 'Parcelles.gpkg'];
   const reg = reglages();
   reg.setValue(`vision/${ID}`, JSON.stringify([sains].concat(chemins.map((c) => ({ ...sains, chemin: c })))));
   const lues = [];
@@ -473,7 +461,7 @@ test('demarrerProjet : entrée à chemin douteux (autre dossier, sous-dossier, �
     chargerCouche: (s, n) => { lues.push(s); return { isValid: true, readOnly: false }; },
   });
   assert.equal(d.douteuses, chemins.length);
-  assert.deepEqual(lues, [`${COPIES}/x/UG.gpkg|layername=UG`]);
+  assert.deepEqual(lues, [`${COPIES}/x/Parcelles.gpkg|layername=Parcelles`]);
 });
 
 test('Vision.qml : branche saveVectorLayerAs (GPKG) et writeFileContent ; plus aucune pose directe de style', async () => {
@@ -497,8 +485,8 @@ test('octetsUtf8 : accents et plans supplémentaires ; arrayBufferExact : taille
 });
 
 test('trouverQmlDeTable : le .qml d\'une table de GeoPackage porte le nom de la table', () => {
-  const chemins = ['d/Serre.gpkg', 'd/UG.qml', 'd/Serre.qml', 'e/UG.qml'];
-  assert.equal(S.trouverQmlDeTable('d/Serre.gpkg', 'UG', chemins), 'd/UG.qml');
+  const chemins = ['d/Serre.gpkg', 'd/Parcelles.qml', 'd/Serre.qml', 'e/Parcelles.qml'];
+  assert.equal(S.trouverQmlDeTable('d/Serre.gpkg', 'Parcelles', chemins), 'd/Parcelles.qml');
   assert.equal(S.trouverQmlDeTable('d/Serre.gpkg', 'Autre', chemins), null);
 });
 
@@ -508,10 +496,10 @@ test('geometrieDe : types de QGIS 0, 1, 2 vers point, ligne, polygone ; inconnu 
 
 test('contrôle qui accepte une couche non ouverte : refusée, jamais réécrite', () => {
   const w = monde();
-  w.ctx.octets = zipDe('UG.geojson');
+  w.ctx.octets = zipDe('Parcelles.geojson');
   w.ctx.ouvrirCouche = () => null;
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees, []);
   assert.deepEqual(w.reecrites, []);
-  assert.match(r.refusees[0].message, /^UG\.geojson : couche illisible/);
+  assert.match(r.refusees[0].message, /^Parcelles\.geojson : couche illisible/);
 });

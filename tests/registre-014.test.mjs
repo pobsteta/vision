@@ -213,15 +213,15 @@ test('R-07 zip réimporté sous le même nom : une seule entrée par couche, la 
   assert.deepEqual(trie(reecrites), [`${D_DEUX}/a.gpkg`, `${D_DEUX}/b.gpkg`]);
 });
 
-test('R-08 ancien .qml : effacé AVANT l\'écriture du nouveau (spec § 3.3, § 5 ; couche au style du manuel, ici UG)', async () => {
-  const w = mondeImport({ octets: zipDe('UG.geojson') });
-  await importe(w, { octets: zipDe('UG.geojson') });
-  assert.equal(w.fichiersSur.has(`${D_DEUX}/UG.qml`), true, 'l\'import écrit UG.qml (style du manuel)');
+test('R-08 ancien .qml : effacé AVANT l\'écriture du nouveau (spec § 3.3, § 5 ; couche au style du manuel, ici Parcelles)', async () => {
+  const w = mondeImport({ octets: zipDe('Parcelles.geojson') });
+  await importe(w, { octets: zipDe('Parcelles.geojson') });
+  assert.equal(w.fichiersSur.has(`${D_DEUX}/Parcelles.qml`), true, 'l\'import écrit Parcelles.qml (style du manuel)');
   w.journal.length = 0;
-  await importe(w, { octets: zipDe('UG.geojson') });
-  const iEff = w.journal.indexOf(`effacer ${D_DEUX}/UG.qml`);
-  const iEcr = w.journal.indexOf(`ecrire ${D_DEUX}/UG.qml`);
-  assert.ok(iEff >= 0, `l'ancien UG.qml doit être effacé : ${w.journal.join(' | ')}`);
+  await importe(w, { octets: zipDe('Parcelles.geojson') });
+  const iEff = w.journal.indexOf(`effacer ${D_DEUX}/Parcelles.qml`);
+  const iEcr = w.journal.indexOf(`ecrire ${D_DEUX}/Parcelles.qml`);
+  assert.ok(iEff >= 0, `l'ancien Parcelles.qml doit être effacé : ${w.journal.join(' | ')}`);
   assert.ok(iEcr >= 0 && iEff < iEcr, `effacement (${iEff}) avant écriture (${iEcr}) : ${w.journal.join(' | ')}`);
 });
 
@@ -243,13 +243,13 @@ test('R-10 copie absente (vecteur) : l\'entrée reste, UN message « N couches n
   assert.equal(d.reglages.magasin.get(`vision/${ID}`), avant);
 });
 
-test('R-11 vecteur réécrit : GeoJSON -> GeoPackage dans vision-imports/<zip>/, .qml du manuel à côté (UG), couche chargée depuis la copie', async () => {
+test('R-11 vecteur réécrit : GeoJSON -> GeoPackage dans vision-imports/<zip>/, .qml du manuel à côté (Parcelles), couche chargée depuis la copie', async () => {
   const w = mondeImport();
   const ajoutees = [];
-  await importe(w, { octets: zipDe('UG.geojson', 'b.geojson'), ajouterALaCarte: (c, nom, source) => ajoutees.push({ nom, source }) });
-  for (const c of ['UG', 'b']) assert.equal(w.fichiersSur.has(`${D_DEUX}/${c}.gpkg`), true, `${c}.gpkg écrit`);
-  assert.equal(w.fichiersSur.has(`${D_DEUX}/UG.qml`), true, 'UG.qml écrit à côté');
-  assert.deepEqual(ajoutees.map((x) => x.source), [`${D_DEUX}/UG.gpkg`, `${D_DEUX}/b.gpkg`]);
+  await importe(w, { octets: zipDe('Parcelles.geojson', 'b.geojson'), ajouterALaCarte: (c, nom, source) => ajoutees.push({ nom, source }) });
+  for (const c of ['Parcelles', 'b']) assert.equal(w.fichiersSur.has(`${D_DEUX}/${c}.gpkg`), true, `${c}.gpkg écrit`);
+  assert.equal(w.fichiersSur.has(`${D_DEUX}/Parcelles.qml`), true, 'Parcelles.qml écrit à côté');
+  assert.deepEqual(ajoutees.map((x) => x.source), [`${D_DEUX}/Parcelles.gpkg`, `${D_DEUX}/b.gpkg`]);
 });
 
 test('R-12 retrait : efface .gpkg, .qml, -wal, -shm, .aux.xml de la couche, et eux seuls ; la couche quitte le registre et la carte avant', async () => {
