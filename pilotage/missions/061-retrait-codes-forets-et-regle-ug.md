@@ -78,3 +78,8 @@ module, jointure, import, livraison) disparaît du plugin et du projet modèle, 
 - **En relecture.** Réalisée par le `dev` (tests rouges c35fa05, réalisation 8f1fc27) : plugin 0.14.0, forêts publiques sans étiquette, table des codes retirée, règle UG retirée du plugin.
 - **Mémoire à jour** le 9 décembre 2026 (archiviste) : README (sections 1, 2, 3, 4 : zips, mise à jour du projet et du plugin, ordre, passage à la 0.14.0, plus de codes des forêts ni d'UG) ; `docs/spec.md` §§ 3.1, 3.3, 3.6, 4, 5 (ajouts datés ; ligne UG du tableau § 5 barrée) ; `docs/preparer-son-zip.md` ; `docs/referentiels/codes-forets-onf.md` (bandeau) ; ADR 0010 (amendement daté) ; `docs/brief.md` (ajout daté).
 - **Reste ouvert** : relecture (`relecteur`) puis PR (Pascal) ; retirer de `release-plugin.yml` le déclencheur de la branche de mission avant fusion ; `CLAUDE.md` à corriger par Pascal (lignes qui citent UG, proposées par l'orchestrateur) ; essai sur le Samsung (forêt sans étiquette après un nouveau cache ; mise à jour du plugin par la même adresse ; un cache déjà présent perd-il l'ancienne étiquette sans être refait ? non prouvé).
+
+## Statut (ajout du 9 décembre 2026, clôture)
+
+- **Terminée.** PR #80 fusionnée sur `main` (732bd07) ; releases `plugin-v0.14.0` et `projet-modele` publiées le 9 décembre 2026. Pascal : « tout est ok » après l'essai sur le Samsung ; mission clôturée.
+- **Gardé pour mémoire** : détail de l'essai non rapporté (forêt sans étiquette avant et après un nouveau cache, UG.shp au style par défaut) ; `CLAUDE.md` cite encore UG (styles du manuel, cas de test de référence), à corriger par Pascal s'il le souhaite.
