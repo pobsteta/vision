@@ -55,7 +55,7 @@ les agents doivent garder en tête.
   de recopié) ; un seul `vision.qgz` par appareil ; registre à clé `vision_id` ; copies dans
   `<dossier du projet>/vision-imports/` (QField refuse la lecture hors du projet ; pas de
   QFieldCloud), voir `docs/spec.md` § 3.3 et § 10.
-- **Styles du manuel** (source : mail de JFC, tableau dans `docs/brief.md`) : UG, Parcelles,
+- **Styles du manuel** (source : mail de JFC, tableau dans `docs/brief.md`) : Parcelles,
   FRT et exports ProdBois / Relevés, appliqués par règle sur le nom de la couche ; un `.qml`
   posé dans le zip n'est pas pris en charge pour l'instant (reporté, Pascal, 5 novembre 2026 :
   `docs/spec.md` § 5).
@@ -65,7 +65,7 @@ les agents doivent garder en tête.
 - **Terrain** : Android, gants, soleil, **sans réseau pour l'import**. Les couches importées
   sont en lecture seule et reviennent à la réouverture du projet.
 - **Cas de test de référence** : le zip `Serre_EA2026` de JFC (GeoJSON ProdBois trié BF1,
-  UG, Parcelles, FRT en Shapefile), importé hors ligne en 2 minutes au plus (médiane de
+  Parcelles, FRT en Shapefile), importé hors ligne en 2 minutes au plus (médiane de
   3 essais), à moins de 5 m du fond IGN, et un zip piégé qui doit donner des messages
   clairs (protocole dans `docs/brief.md`).
 

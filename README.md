@@ -22,7 +22,7 @@ Adresses vérifiées le 4 novembre 2026 (lecture de l'API GitHub) sous l'ancien 
 
 5. Ouvre le projet **`vision.qgz`**.
 
-Le zip `projet-vision.zip` contient cinq fichiers (`outils/zips-projet-modele.mjs`) : `vision.qgz`, `saisie.gpkg` (la couche « Saisie terrain », vide) et les trois GeoPackage vides du cache ONF, dans `vision-imports/_cache-onf/actuel/` (un par couche : forêts publiques, parcelles forestières, points de secours ; ils évitent la page « Impossible de charger certaines couches » à la première ouverture, et se remplissent avec « Mettre en cache les couches ONF de cette zone »). *Mission 061, 9 décembre 2026 : le zip ne livre plus la table des codes des forêts (`codes_forets.gpkg`), retirée.*
+Le zip `projet-vision.zip` contient cinq fichiers (`outils/zips-projet-modele.mjs`) : `vision.qgz`, `saisie.gpkg` (la couche « Saisie terrain », vide) et les trois GeoPackage vides du cache ONF, dans `vision-imports/_cache-onf/actuel/` (un par couche : forêts publiques, parcelles forestières, points de secours ; ils évitent la page « Impossible de charger certaines couches » à la première ouverture, et se remplissent avec « Mettre en cache les couches ONF de cette zone »).
 
 ### Les fonds de carte
 
@@ -82,7 +82,7 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.4.
 
 **Adresse stable** : la release `projet-modele` est supprimée puis recréée à chaque fusion sur `main` qui touche le projet modèle ; l'adresse ne change pas, la date et le commit sont dans les notes de la release. Le zip de mise à jour n'a pas de flashcode (QField l'importerait dans un dossier neuf).
 
-**Passer à la 0.14.0** (mission 061, 9 décembre 2026) : mets à jour le plugin (section 2), puis copie le nouveau `vision.qgz` comme ci-dessus. Le nouveau `vision.qgz` n'a plus la couche-table des codes ni l'étiquette des forêts. Un `codes_forets.gpkg` déjà présent sur l'appareil (dossier `vision-imports/_cache-onf/actuel/`) **reste, inutilisé** : le plugin ne l'efface pas, ne le lit plus ; tu peux le supprimer à la main, rien ne le demande. Pour qu'un cache ONF déjà fait perde l'ancienne étiquette des forêts, **refais un cache** (« Mettre en cache les couches ONF de cette zone ») : le style est écrit à côté du GeoPackage par le cache ; qu'un cache déjà présent ne reprenne le nouveau style qu'ainsi n'est **pas prouvé** (à vérifier sur le Samsung).
+**Passer à la 0.14.0** (mission 061, 9 décembre 2026) : mets à jour le plugin (section 2), puis copie le nouveau `vision.qgz` comme ci-dessus. Le nouveau `vision.qgz` n'a plus l'étiquette des forêts. Pour qu'un cache ONF déjà fait perde l'ancienne étiquette des forêts, **refais un cache** (« Mettre en cache les couches ONF de cette zone ») : le style est écrit à côté du GeoPackage par le cache ; qu'un cache déjà présent ne reprenne le nouveau style qu'ainsi n'est **pas prouvé** (à vérifier sur le Samsung).
 
 Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
@@ -128,7 +128,6 @@ Extensions sans tenir compte de la casse, à la racine du zip ou dans des dossie
 - **GeoTIFF** (`.tif`, `.tiff`) : lu dans le zip, sans copie, avec le style par défaut de QGIS. Range-le dans le zip **sans compression** (`zip -0`) pour une lecture rapide.
 - Un zip sans aucune couche de ces quatre formats donne le message « Aucune couche GeoJSON, Shapefile, GeoPackage ou GeoTIFF dans <nom du zip>. ».
 - Shapefile, GeoJSON et GeoPackage sont copiés en GeoPackage dans `vision-imports/` : une couche Shapefile apparaît donc comme un GeoPackage.
-- **Un `.csv`** est ignoré **sans message**, comme tout autre fichier non pris en charge (même avec les colonnes `ID_NAT_FRT` et `CODE_FRT`). *Mission 061, 9 décembre 2026 : corrige, sans l'effacer, la lecture d'un CSV de codes des forêts des plugins 0.12.0 et 0.13.0 (missions 057 et 060), retirée du plugin 0.14.0 : la forêt n'a plus d'étiquette.*
 
 ### Combien de couches
 
@@ -175,7 +174,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 - Un GeoTIFF garde le style par défaut de QGIS.
 - **Bibliothèque de styles** (*plugin 0.6.0, mission 052, 6 novembre 2026 ; pas encore essayée sur le téléphone*). Le plugin embarque 25 styles QGIS fournis par Pascal (dossier [`plugin/styles/`](plugin/styles/), embarqués dans le module `plugin/vision-bibliotheque.mjs`, généré à l'empaquetage). **Règle de correspondance : le nom de la couche (sans extension, casse et accents ignorés) doit être égal, en entier, au nom d'un style** : `RDF_UG.geojson`, `rdf_ug.shp` ou la table `RDF_UG` d'un GeoPackage prennent le style `RDF_UG` ; `RDF_UG_2026` ou `Parcelles` ne le prennent pas. Un style de la bibliothèque passe **après** le style enregistré dans le GeoPackage et **avant** la règle du manuel ; il est écrit à côté de la copie (`RDF_UG.qml`) et revient à la réouverture. Si le style de la bibliothèque est illisible, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». Les 25 styles : `Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
   - **Six sont des styles de raster** (`D50`, `G`, `MNH`, `VAT`, `compoRVB`, `mnh_classe_res10m`) : ils sont dans la bibliothèque mais **ne sont pas appliqués pour l'instant** (jamais sur une couche vecteur, et un GeoTIFF reste lu dans le zip, sans style : ADR 0008). Une mission à part les traitera plus tard.
-  - Constat, non modifié : les styles `RDF_Parc` et `RDF_FRT` étiquettent par les champs `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent les champs provisoires `CODE_PARC` et `CODE_FRT` ([`docs/spec.md`](docs/spec.md) § 5, question à JFC). *Mission 061, 9 décembre 2026 : la règle du manuel par nom « UG » est retirée du plugin (décision de Pascal) ; le style `RDF_UG` de la bibliothèque est gardé tel quel, et une couche dont le nom n'a aucune règle prend le style par défaut de QGIS. Corrige, sans l'effacer, le constat d'origine qui citait aussi `CCOD_UG` / `CODE_UG`.*
+  - Constat, non modifié : les styles `RDF_Parc` et `RDF_FRT` étiquettent par les champs `CCOD_PRF` et `CCOD_FRT`, alors que les règles du manuel utilisent les champs provisoires `CODE_PARC` et `CODE_FRT` ([`docs/spec.md`](docs/spec.md) § 5, question à JFC).
 - **Style enregistré dans un GeoPackage** (*plugin 0.4.2, mission 047, 5 novembre 2026*). Quand tu enregistres le style d'une couche dans QGIS avec « Enregistrer le style dans la base de données » (« Enregistrer comme style par défaut »), il est écrit dans la table `layer_styles` du `.gpkg`. Pour chaque table d'un GeoPackage du zip, le plugin lit ce style, sans réseau, et le garde **à la place** de la règle du manuel : la table `Parcelles` d'un `Serre.gpkg` stylée par toi n'est plus orange, elle garde ton style. S'il y a plusieurs styles pour la table, le plugin prend celui « par défaut », sinon le plus récent. Sans `layer_styles`, ou sans ligne pour la table, la règle du manuel s'applique comme avant, sans message. Si le style est vide ou n'est pas du XML QGIS, la règle du manuel s'applique avec l'avertissement « `<chemin>` : .qml illisible, style du manuel appliqué ». **Cette lecture n'est pas encore prouvée sur le téléphone** (même voie que la liste des tables : requête `SELECT` sur le GeoPackage) ; zip d'essai `essai-gpkg-style.zip`, plus bas.
 - **Fond embarqué `basemap.mbtiles`** (*plugin 0.4.3, mission 048, 5 novembre 2026 ; pas encore prouvé sur le téléphone*) : voir les étapes 5 à 7 de « Préparer un fond embarqué de l'UT » plus haut. Détail technique : `docs/spec.md` § 3.4.
 
@@ -186,7 +185,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 `vision.qgz` contient un groupe **« ONF Cache »** (sous « Saisie terrain », au-dessus des fonds de carte) avec trois couches du service public de l'ONF, aux styles fournis par Pascal : « Forêts publiques (© ONF) », « Parcelles forestières (© ONF) », « Points de secours (© ONF) ». **Il n'y a plus de couche en ligne (WFS) dans le projet** : ces trois couches se remplissent par le **cache**, que tu fais avec réseau avant de partir.
 
 - **Prépare ta zone avant de partir.** Avec réseau, cadre ta zone du jour, touche le bouton Vision, puis **« Mettre en cache les couches ONF de cette zone »**. Le plugin enregistre sur le téléphone les trois couches de cette zone ; elles s'affichent dans le groupe « ONF Cache » et reviennent à chaque ouverture du projet, même en mode avion. Le panneau affiche « Cache ONF du JJ/MM/AAAA : … » (les nombres d'objets). Tant que le cache n'est pas fait, le groupe est vide.
-- **Forêts publiques sans étiquette** (plugin 0.14.0, mission 061, décision de Pascal du 9 décembre 2026) : la couche « Forêts publiques (© ONF) » **n'affiche aucune étiquette** (ni code court, ni identifiant) ; symbole et couleurs inchangés. Le CSV des codes des forêts et sa jointure ont été retirés (plus de marche à suivre « codes des forêts »).
+- **Forêts publiques sans étiquette** (plugin 0.14.0, mission 061, décision de Pascal du 9 décembre 2026) : la couche « Forêts publiques (© ONF) » **n'affiche aucune étiquette** (ni code court, ni identifiant) ; symbole et couleurs inchangés.
 - **Zoom** : les parcelles et les points de secours n'apparaissent qu'en zoomant (en deçà du 1:50 000) ; les forêts sont visibles à toutes les échelles.
 - **Un carré de 30 km de côté, centré sur le centre de la carte, quel que soit le zoom** (plugin 0.11.0, décision de Pascal du 30 novembre 2026, mission 056) : plus besoin de choisir le zoom, plus de refus « zone trop grande ». **15 000 objets par couche au plus** ; au-delà, le plugin refuse et garde l'ancien cache (texte du refus validé par Pascal le 30 novembre 2026). Un carré qui déborde de la France (frontière, littoral) est **réduit à la partie française** (emprise de vraisemblance, décision de Pascal du 30 novembre 2026) ; la carte dont le centre est hors de France métropolitaine est refusée. **Non prouvé** : le centre de la carte sur le Samsung ; le temps et la mémoire à 15 000 objets. Détail : [spec § 3.6](docs/spec.md).
 - **Une seule zone à la fois** : un nouveau cache remplace l'ancien, mais seulement s'il réussit en entier ; sinon l'ancien est gardé et un message le dit. Si le message est « Cache ONF prêt : fermez puis rouvrez le projet pour l'afficher. », ferme puis rouvre le projet.
@@ -200,7 +199,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 2. **Ouvre le projet une fois** (le plugin prépare les trois fichiers vides du cache).
 3. **Copie le nouveau `vision.qgz`** (câble USB, en remplaçant l'ancien : voir « Mettre le projet à jour » en section 1 et les notes de la release « Projet modèle Vision »). Ne copie jamais `saisie.gpkg` ni les GeoPackage du cache : seul le zip de **mise à jour** (`vision.qgz` seul) convient.
 4. **Rouvre le projet, puis coche « ONF Cache » dans la légende.** QField réapplique l'ancien état de la légende (il garde l'état de chaque projet) : si le groupe « ONF Cache » est nouveau pour cet appareil, il arrive décoché. Ton ancien cache est repris dans « ONF Cache » à cette ouverture.
-5. **Pour passer à la 0.14.0 (forêts sans étiquette)** : refais un cache ONF (bouton Vision, « Mettre en cache les couches ONF de cette zone », avec réseau) pour que les forêts perdent l'ancienne étiquette : **non prouvé** qu'un cache déjà présent reprenne le nouveau style sans cela (à vérifier sur le Samsung). Un `codes_forets.gpkg` laissé sur l'appareil par les plugins 0.12.0 et 0.13.0 reste, inutilisé.
+5. **Pour passer à la 0.14.0 (forêts sans étiquette)** : refais un cache ONF (bouton Vision, « Mettre en cache les couches ONF de cette zone », avec réseau) pour que les forêts perdent l'ancienne étiquette : **non prouvé** qu'un cache déjà présent reprenne le nouveau style sans cela (à vérifier sur le Samsung).
 
 Dans un autre ordre (nouveau `vision.qgz` avant le plugin), la page « Impossible de charger certaines couches » s'affiche une fois et les couches ONF restent vides jusqu'à la réouverture du projet.
 
@@ -224,7 +223,7 @@ Le texte exact de chaque refus et avertissement est dans [`docs/spec.md`](docs/s
 
 ### Zip d'essai
 
-Un zip de démonstration (données fictives, aux noms du manuel : Parcelles, FRT, ProdBois, plus une couche de polygones sans règle du manuel, `UG` dans le zip, qui prend le style par défaut de QGIS ; tout en GeoJSON) est dans la préversion `essai-manuel` :
+Un zip de démonstration (données fictives, aux noms du manuel : Parcelles, FRT, ProdBois, plus une couche de polygones sans règle du manuel, qui prend le style par défaut de QGIS ; tout en GeoJSON) est dans la préversion `essai-manuel` :
 
 `https://github.com/pobsteta/vision/releases/download/essai-manuel/essai-manuel-geojson.zip`
 
@@ -236,7 +235,7 @@ Un zip de démonstration (données fictives, aux noms du manuel : Parcelles, FRT
 
 <img src="docs/flashcodes/flashcode-essai-manuel.svg" width="200" alt="Flashcode de l'adresse de essai-manuel.zip">
 
-`essai-gpkg-style.zip`, de la même préversion (données fictives, mission 047), contient un GeoPackage de deux tables : `Parcelles`, avec un style enregistré (contour vert épais), doit le garder ; l'autre table (`UG` dans le fichier), sans style enregistré et sans règle du manuel, prend le style par défaut de QGIS (*avant la 0.14.0, elle prenait le bleu de l'ancienne règle*) :
+`essai-gpkg-style.zip`, de la même préversion (données fictives, mission 047), contient un GeoPackage de deux tables : `Parcelles`, avec un style enregistré (contour vert épais), doit le garder ; l'autre table, sans style enregistré et sans règle du manuel, prend le style par défaut de QGIS :
 
 `https://github.com/pobsteta/vision/releases/download/essai-manuel/essai-gpkg-style.zip`
 
