@@ -16,7 +16,7 @@ import { CACHE_ONF } from './vision-logique.mjs';
 
 const ici = dirname(fileURLToPath(import.meta.url));
 
-export const FICHIERS_PLUGIN = ['main.qml', 'Vision.qml', 'Panneau.qml', 'vision-logique.mjs', 'vision-controles.mjs', 'vision-styles.mjs', 'vision-bibliotheque.mjs', 'vision-styles-onf.mjs', 'vision-codes-forets.mjs', 'metadata.txt', 'icon.svg'];
+export const FICHIERS_PLUGIN = ['main.qml', 'Vision.qml', 'Panneau.qml', 'vision-logique.mjs', 'vision-controles.mjs', 'vision-styles.mjs', 'vision-bibliotheque.mjs', 'vision-styles-onf.mjs', 'metadata.txt', 'icon.svg'];
 
 const entree = (nom) => ({ nom: Buffer.from(nom, 'utf8'), donnees: readFileSync(join(ici, nom)), stocke: false, utf8: true });
 
@@ -43,7 +43,7 @@ ${lignes.join('\n')}
 
 // Mission 053, étape 1 ter : styles du cache ONF, adaptés aux champs réels du service (arbitrages n° 3 et 4 de Pascal) depuis
 // les trois .qml fournis par Pascal (docs/referentiels/brut/onf/, jamais modifiés). Seuls changent : l'étiquette des forêts
-// (CCOD_FRT, absent du service, devient iidtn_frt), la casse de l'étiquette des parcelles (ccod_prf), et la description
+// (retirée, mission 061 ; elle citait CCOD_FRT, absent du service), la casse de l'étiquette des parcelles (ccod_prf), et la description
 // des champs des points de rencontre (formulaire : les 13 champs réels, mêmes réglages pour chacun ; aperçu desc_prsf ->
 // llib_prs ; champ de durée du temporel, désactivé, lat -> qlat_prs) ; et le seuil de visibilité des parcelles et des
 // points (en deçà du 1:50 000, arbitrage de Pascal sur le prototype). Symboles, couleurs et seuils d'étiquettes inchangés.
@@ -107,7 +107,7 @@ function refaireSection(texte, balise, anciens, nouveaux) {
 }
 
 export function adapterStyleOnf(couche, texte) {
-  if (couche === 'FOR_PUBL_FR') return remplacerUneFois(texte, 'fieldName="CCOD_FRT"', 'fieldName="iidtn_frt"');
+  if (couche === 'FOR_PUBL_FR') return sansEtiquette(texte);
   if (couche === 'PARC_PUBL_FR') return seuilDeVisibilite(remplacerUneFois(texte, 'fieldName="CCOD_PRF"', 'fieldName="ccod_prf"'));
   if (couche !== 'PRS_FR') throw new Error('style ONF : couche inconnue ' + couche);
   const nouveaux = CACHE_ONF.couches.filter((c) => c.couche === 'PRS_FR')[0].champs;
@@ -117,6 +117,20 @@ export function adapterStyleOnf(couche, texte) {
   t = remplacerUneFois(t, 'durationField="lat"', 'durationField="qlat_prs"');
   for (const f of CHAMPS_PRS_DU_STYLE) if (t.includes(`"${f}"`)) throw new Error(`style ONF : champ ${f} encore cité`);
   return seuilDeVisibilite(t);
+}
+
+// Mission 061 (décision de Pascal, 9 décembre 2026) : la couche « Forêts publiques (© ONF) » n'affiche AUCUNE étiquette (ni code court, ni
+// identifiant). L'étiquette de son .qml (CCOD_FRT, absent du service) est retirée : labelsEnabled="0" dans l'en-tête et plus de bloc
+// <labeling>. Symbole, couleurs et échelles inchangés ; le .qml source de Pascal n'est pas touché.
+function sansEtiquette(texte) {
+  const entete = /<qgis [^>]*>/.exec(texte);
+  if (!entete) throw new Error('style ONF : en-tête <qgis> absent');
+  const e = remplacerUneFois(entete[0], ' labelsEnabled="1"', ' labelsEnabled="0"');
+  const t = texte.replace(entete[0], () => e);
+  const debut = t.indexOf('\n  <labeling ');
+  const fin = t.indexOf('\n  </labeling>');
+  if (debut < 0 || fin < debut || t.indexOf('<labeling ', fin) >= 0) throw new Error('style ONF : un seul bloc <labeling> attendu');
+  return t.slice(0, debut) + t.slice(fin + '\n  </labeling>'.length);
 }
 
 // Arbitrage de Pascal sur le prototype (fiche 053) : parcelles et points visibles seulement en deçà du 1:50 000 (arbitrage
@@ -146,22 +160,7 @@ ${lignes.join('\n')}
 `;
 }
 
-// Mission 060 : table publique des codes des forêts (ID_NAT_FRT;CODE_FRT, forêts AS et DO, décision de Pascal du 7 décembre 2026), embarquée
-// comme la bibliothèque : QField ne laisse pas un plugin lire un fichier de son dossier. Le texte du CSV (BOM et CRLF compris) est livré tel
-// quel : le plugin le remplit dans codes_forets.gpkg par le même chemin que l'import d'un CSV de zip. Régénérer : node plugin/empaqueter.mjs --codes-forets
-export function genererCodesForets() {
-  const echapper = (t) => JSON.stringify(t).replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029').replace(/\uFEFF/g, '\\uFEFF');
-  const csv = readFileSync(join(ici, 'donnees', 'codes_forets_onf.csv'), 'utf8');
-  return `// SPDX-License-Identifier: GPL-3.0-or-later
-// Vision, plugin QField d'application (mission 060) : table publique des codes courts des forêts (ID_NAT_FRT;CODE_FRT).
-// FICHIER GÉNÉRÉ par plugin/empaqueter.mjs depuis plugin/donnees/codes_forets_onf.csv : ne pas le modifier à la main
-// (node plugin/empaqueter.mjs --codes-forets le régénère ; un test le compare au CSV).
-// Module pur, sans import : le texte du CSV, tel quel.
-export const CODES_FORETS_ONF = ${echapper(csv)};
-`;
-}
-
-const GENERES = { 'vision-bibliotheque.mjs': genererBibliotheque, 'vision-styles-onf.mjs': genererStylesOnf, 'vision-codes-forets.mjs': genererCodesForets };
+const GENERES = { 'vision-bibliotheque.mjs': genererBibliotheque, 'vision-styles-onf.mjs': genererStylesOnf };
 const fichierPlugin = (nom) => (Object.prototype.hasOwnProperty.call(GENERES, nom)
   ? { nom: Buffer.from(nom, 'utf8'), donnees: Buffer.from(GENERES[nom](), 'utf8'), stocke: false, utf8: true }
   : entree(nom));
@@ -184,13 +183,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     console.log('écrit : plugin/vision-styles-onf.mjs');
     process.exit(0);
   }
-  if (process.argv[2] === '--codes-forets') {
-    writeFileSync(join(ici, 'vision-codes-forets.mjs'), genererCodesForets());
-    console.log('écrit : plugin/vision-codes-forets.mjs');
-    process.exit(0);
-  }
   if (!process.argv[2]) {
-    console.error('usage : node plugin/empaqueter.mjs <dossier-de-sortie>   |   node plugin/empaqueter.mjs --bibliotheque   |   node plugin/empaqueter.mjs --styles-onf   |   node plugin/empaqueter.mjs --codes-forets');
+    console.error('usage : node plugin/empaqueter.mjs <dossier-de-sortie>   |   node plugin/empaqueter.mjs --bibliotheque   |   node plugin/empaqueter.mjs --styles-onf');
     process.exit(2);
   }
   const r = empaqueter(process.argv[2]);

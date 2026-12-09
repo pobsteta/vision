@@ -8,10 +8,9 @@
 //                                   - saisie.gpkg vide ;
 //                                   - trois GeoPackage vides du cache ONF, vision-imports/_cache-onf/actuel/<couche>.gpkg, les chemins fixes du
 //                                     groupe « ONF Cache » de vision.qgz (mission 053, étape 3 ; sans eux QField affiche « Impossible de charger
-//                                     certaines couches ») ;
-//                                   - la table des codes des forêts publiques, vision-imports/_cache-onf/actuel/codes_forets.gpkg, REMPLIE depuis
-//                                     plugin/donnees/codes_forets_onf.csv (mission 057 : table vide ; mission 060, 7 décembre 2026 : remplie, AS et DO).
-//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli ou une table plus récente (garde : verifierMiseAJour).
+//                                     certaines couches »).
+//                                   (Mission 061, 9 décembre 2026 : la table des codes des forêts n'est plus livrée.)
+//                                 La mise à jour n'a JAMAIS ces fichiers : ils écraseraient un cache rempli (garde : verifierMiseAJour).
 // Déterministe (dates MS-DOS fixes, ordre fixe). Écrit pour Vision, sans dépendance.
 // Usage : node outils/zips-projet-modele.mjs <dossier-de-sortie> [dossier-des-sources (défaut : racine du dépôt)]
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -19,11 +18,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ecrireZip } from '../tests/recette/essai/zip-ecrire.mjs';
-import { CACHE_ONF, CODES_FRT, analyserCodesForets } from '../plugin/vision-logique.mjs';
-import { ecrireGpkgCacheVide, ecrireGpkgCodes } from './projet-modele.mjs';
-
-// Racine du dépôt (le CSV public des codes des forêts est versé à plugin/donnees/, mission 060), indépendante du dossier des sources.
-const RACINE_DEPOT = fileURLToPath(new URL('..', import.meta.url));
+import { CACHE_ONF } from '../plugin/vision-logique.mjs';
+import { ecrireGpkgCacheVide } from './projet-modele.mjs';
 
 export const ZIP_MISE_A_JOUR = 'projet-vision-mise-a-jour.zip';
 export const ZIP_PREMIERE_INSTALLATION = 'projet-vision.zip';
@@ -31,9 +27,6 @@ export const NOM_QGZ = 'vision.qgz', NOM_GPKG = 'saisie.gpkg';
 
 // Chemins, dans le zip de première installation, des GeoPackage vides du cache ONF (ceux de vision.qgz, relatifs au dossier du projet).
 export const CHEMINS_CACHE_VIDES = CACHE_ONF.couches.map((c) => `vision-imports/${CACHE_ONF.dossier}/${CACHE_ONF.actuel}/${c.couche}.gpkg`);
-
-// Mission 057 : table des codes des forêts de l'ONF, remplie depuis la 060 (même dossier réservé), chemin fixe lu par vision.qgz ; jamais dans la mise à jour.
-export const CHEMIN_CODES_VIDE = `vision-imports/${CACHE_ONF.dossier}/${CACHE_ONF.actuel}/${CODES_FRT.table}.gpkg`;
 
 const entree = (nom, donnees) => ({ nom: Buffer.from(nom, 'utf8'), donnees, stocke: false, utf8: true });
 
@@ -58,8 +51,8 @@ export function verifierMiseAJour(buf) {
 }
 export function verifierPremiereInstallation(buf) {
   const noms = nomsDuZip(buf).sort();
-  const attendus = [NOM_QGZ, NOM_GPKG, ...CHEMINS_CACHE_VIDES, CHEMIN_CODES_VIDE].sort();
-  if (noms.length !== attendus.length || attendus.some((n, i) => noms[i] !== n)) throw new Error(`${ZIP_PREMIERE_INSTALLATION} doit contenir vision.qgz, saisie.gpkg les trois GeoPackage vides du cache ONF (${CHEMINS_CACHE_VIDES.join(', ')}) et la table vide des codes des forêts (${CHEMIN_CODES_VIDE}), trouvé : ${JSON.stringify(noms)}`);
+  const attendus = [NOM_QGZ, NOM_GPKG, ...CHEMINS_CACHE_VIDES].sort();
+  if (noms.length !== attendus.length || attendus.some((n, i) => noms[i] !== n)) throw new Error(`${ZIP_PREMIERE_INSTALLATION} doit contenir vision.qgz, saisie.gpkg les trois GeoPackage vides du cache ONF (${CHEMINS_CACHE_VIDES.join(', ')}), trouvé : ${JSON.stringify(noms)}`);
 }
 
 // Les trois GeoPackage vides du cache, fabriqués à la demande (déterministes à SQLite près, comme saisie.gpkg), rien n'est versé au dépôt.
@@ -71,12 +64,7 @@ function gpkgCachesVides() {
       ecrireGpkgCacheVide(f, c.couche);
       return entree(CHEMINS_CACHE_VIDES[i], readFileSync(f));
     });
-    const codes = join(d, CODES_FRT.table + '.gpkg');
-    // Mission 060 : la table publique des forêts (plugin/donnees/codes_forets_onf.csv), contrôlée comme à l'import ; refus = pas de zip.
-    const a = analyserCodesForets(readFileSync(join(RACINE_DEPOT, 'plugin', 'donnees', 'codes_forets_onf.csv'), 'utf8'), 'codes_forets_onf.csv');
-    if (!a.ok) throw new Error(`plugin/donnees/codes_forets_onf.csv : ${a.message}`);
-    ecrireGpkgCodes(codes, a.entrees);
-    return caches.concat([entree(CHEMIN_CODES_VIDE, readFileSync(codes))]);
+    return caches;
   } finally { rmSync(d, { recursive: true, force: true }); }
 }
 
