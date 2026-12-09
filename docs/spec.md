@@ -462,8 +462,8 @@ l'agent a choisi dans QGIS, comme un `.qml` ; **priorité sur la règle du manue
 confirmée par Pascal le 5 novembre 2026**).
 
 **Bibliothèque de styles modèles** (mission 052, plugin 0.6.0, Pascal, 6 novembre 2026). Le dossier
-`plugin/styles/` du dépôt contient 25 `.qml` **fournis par Pascal** (source, jamais modifiés) :
-`Bornes`, `D50`, `G`, `MNH`, `PPE`, `PPI`, `PPR`, `ParcCad`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `VAT`, `arbre_bio`, `captages_eau`, `compoRVB`, `env_bdn_enjeu`, `env_bdn_observation`, `mnh_classe_res10m`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`. Ils sont livrés avec le plugin, **embarqués dans un module JavaScript**
+`plugin/styles/` du dépôt contient 25 `.qml` **fournis par Pascal** (source, jamais modifiés ; liste des noms : le dossier lui-même, et [`preparer-son-zip.md`](preparer-son-zip.md) § 3).
+Ils sont livrés avec le plugin, **embarqués dans un module JavaScript**
 `plugin/vision-bibliotheque.mjs` (`{ nom du fichier sans .qml : texte }`), **généré** par `plugin/empaqueter.mjs`
 (`node plugin/empaqueter.mjs --bibliotheque`), versionné dans le dépôt, et comparé au dossier par
 `tests/bibliotheque-052.test.mjs` (aucune divergence possible). Raison : le plugin ne peut pas lire un fichier de son

@@ -1,6 +1,6 @@
 # Les styles des couches ajoutées par zip
 
-Page de détail. Le README ([section 3](../README.md), « Les styles ») garde l'ordre de priorité et la règle du manuel en bref ; cette page garde le reste. Les couleurs, épaisseurs et tailles de police sont dans [`spec.md`](spec.md) § 5 ; le côté « que mettre dans le zip » dans [`preparer-son-zip.md`](preparer-son-zip.md) § 3. En cas de doute, la spec et le code font foi, pas cette page.
+Page de détail. Le README ([section 3](../README.md), « Les styles ») garde la règle du manuel en bref ; cette page garde le reste, dont l'ordre de priorité. Les couleurs, épaisseurs et tailles de police sont dans [`spec.md`](spec.md) § 5 ; le côté « que mettre dans le zip » dans [`preparer-son-zip.md`](preparer-son-zip.md) § 3. En cas de doute, la spec et le code font foi, pas cette page.
 
 Le plugin choisit le style dans cet ordre : le **style enregistré dans le GeoPackage** du zip, puis la **bibliothèque de styles** du plugin, puis la règle du manuel par **nom de la couche** (sans extension, casse et accents ignorés), puis la règle par champs, puis le style par défaut de QGIS.
 

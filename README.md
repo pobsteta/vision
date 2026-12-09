@@ -129,7 +129,7 @@ Un zip peut en contenir **autant qu'on veut** : chaque GeoJSON, chaque Shapefile
 
 ### Les styles
 
-Le plugin choisit le style dans cet ordre : le **style enregistré dans le GeoPackage** du zip, puis la **bibliothèque de styles** du plugin, puis la règle du manuel par **nom de la couche** (sans extension, casse et accents ignorés), puis la règle par champs, puis le style par défaut de QGIS.
+L'ordre dans lequel le plugin choisit un style, la bibliothèque et le style enregistré dans un GeoPackage : [`docs/styles.md`](docs/styles.md). La règle du manuel, par **nom de la couche** :
 
 | Couche | Nom reconnu (exemples) | Géométrie | Champ de l'étiquette |
 |---|---|---|---|
