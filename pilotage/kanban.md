@@ -31,10 +31,6 @@ _Modèle de carte :_
 
 ## Validé
 
-- [061-retrait-codes-forets-et-regle-ug](missions/061-retrait-codes-forets-et-regle-ug.md) · depuis le cycle 7 · en relecture (9 décembre 2026) : réalisée (c35fa05 tests, 8f1fc27 code), plugin 0.14.0 ; mémoire à jour ; PR à valider par Pascal ; essai Samsung à faire ; déclencheur de branche de `release-plugin.yml` à retirer avant fusion
-  - Homme : `dev`, puis `archiviste`, puis `relecteur`
-  - Mission : forêts publiques sans étiquette ; table des codes des forêts et règle de style UG retirées
-  - Moyens : `plugin/`, `outils/projet-modele.mjs`, README, spec §§ 3.1, 3.3, 3.6, 4, 5, ADR 0010 (amendement du 9 décembre 2026)
 
 
 
@@ -46,6 +42,10 @@ _Modèle de carte :_
 
 ## Terminé
 
+- [061-retrait-codes-forets-et-regle-ug](missions/061-retrait-codes-forets-et-regle-ug.md) · depuis le cycle 7 · fusionnée (PR #80, 9 décembre 2026), plugin 0.14.0 ; essai sur le Samsung jugé bon par Pascal ; clôturée par Pascal
+  - Homme : `dev`, puis `archiviste`, puis `relecteur`
+  - Mission : forêts publiques sans étiquette ; table des codes des forêts et règle de style UG retirées
+  - Moyens : `plugin/`, `outils/projet-modele.mjs`, README, spec §§ 3.1, 3.3, 3.6, 4, 5, ADR 0010 (amendement du 9 décembre 2026)
 - [059-masquer-fid-saisie](missions/059-masquer-fid-saisie.md) · depuis le cycle 7 · fusionnée (PR #76, 7 décembre 2026) ; clôturée par Pascal
   - Homme : `dev`, puis `relecteur`
   - Mission : masquer le `fid` de « Saisie terrain » dans le formulaire (widget `Hidden`)

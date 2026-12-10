@@ -49,7 +49,7 @@ Le projet est en **Lambert 93 (EPSG:2154)**. Toute couche est reprojetée à la 
 
 ## 3. Les noms qui donnent les styles
 
-Le nom de la couche (le nom du fichier sans extension ; pour un GeoPackage, le nom de la **table**) décide du style. Casse et accents sont ignorés. Ordre : style enregistré dans le GeoPackage, puis bibliothèque de styles (nom exact), puis règle du manuel, puis style par défaut de QGIS.
+Le nom de la couche (le nom du fichier sans extension ; pour un GeoPackage, le nom de la **table**) décide du style. Casse et accents sont ignorés. L'ordre de priorité des styles est dans [`styles.md`](styles.md).
 
 ### Les couleurs du manuel
 
@@ -62,11 +62,11 @@ Le nom de la couche (le nom du fichier sans extension ; pour un GeoPackage, le n
 - Le nom doit **commencer** par `Parcelle(s)` ou `FRT`, suivi au besoin de `_`, `-` ou espace puis de la suite : `MesParcelles` n'est pas reconnu. Une couche dont le nom n'a aucune règle (par exemple `UG`, règle retirée le 9 décembre 2026, mission 061) prend le style par défaut de QGIS.
 - Une couche nommée `Parcelles` ou `FRT` mais en points ou en lignes garde le style par défaut, avec l'avertissement « nom reconnu mais pas un polygone ».
 - Pour ProdBois, ce sont les champs `essence` et `diametre` (`diamètre` accepté) qui comptent, pas le nom. Si un des deux champs est vide sur un objet, son étiquette n'apparaît pas (à confirmer avec JFC).
-- **Champs de code provisoires** : l'étiquette des parcelles et des FRT lit les champs `CODE_PARC`, `CODE_FRT`. Ces noms sont **provisoires** (à confirmer par JFC d'après ses fichiers) ; la bibliothèque ci-dessous utilise `CCOD_PRF`, `CCOD_FRT` (et `CCOD_UG` pour `RDF_UG`). **Question à JFC : quels sont les vrais noms de champs ?**
+- **Champs de code** `CODE_PARC` et `CODE_FRT` : provisoires, et sans eux aucune étiquette ; détail et question à JFC dans [`styles.md`](styles.md).
 
 ### La bibliothèque de styles
 
-Une couche dont le nom est **exactement** celui d'un style de la bibliothèque de styles de Vision prend ce style, avant la règle du manuel. Ni préfixe ni sous-chaîne : `RDF_UG_2026` ne prend pas `RDF_UG`.
+Une couche dont le nom est **exactement** celui d'un style de la bibliothèque prend ce style (règle de correspondance et détail : [styles](styles.md)). Les noms ci-dessous sont ceux que vérifie le test.
 
 Styles de couches vecteur appliqués : `Bornes`, `ParcCad`, `PPE`, `PPI`, `PPR`, `RDF_FRT`, `RDF_Parc`, `RDF_UG`, `arbre_bio`, `captages_eau`, `env_bdn_enjeu`, `env_bdn_observation`, `reserves`, `stag_zonages`, `tiges_2024`, `tiges_2025`, `tiges_2026`, `voie_grumiers`, `voie_non_grumiers`.
 
@@ -74,7 +74,7 @@ Styles de raster `D50`, `G`, `MNH`, `VAT`, `compoRVB`, `mnh_classe_res10m` : dan
 
 ### Garder son propre style
 
-Un GeoPackage qui contient son style (enregistré dans le GeoPackage depuis QGIS) le **garde**, avant tout le reste. C'est la voie pour un style sur mesure. *Pas encore prouvé sur l'appareil (spec § 5).*
+Un GeoPackage qui contient son propre style le garde : voir [styles](styles.md).
 
 ## 4. Ce que l'agent verra
 
@@ -116,4 +116,4 @@ Les textes complets, y compris les refus de copie, sont dans [`spec.md`](spec.md
 
 Les zips d'essai (couches fictives : Parcelles, FRT, ProdBois et une couche sans règle du manuel) sont dans le [README](../README.md) § 3, « Zip d'essai ».
 
-*Sources : `plugin/vision-logique.mjs` (formats, plafond, nom réservé), `plugin/vision-styles.mjs` (règles de noms), `plugin/vision-bibliotheque.mjs` (bibliothèque). Un test (`tests/preparer-son-zip.test.mjs`) vérifie que les formats, le plafond et le nom réservé de cette page sont ceux du code. Tenue à jour avec le plugin ; propriétaire : Pascal.*
+*Sources : `plugin/vision-logique.mjs` (formats, plafond, nom réservé), `plugin/vision-styles.mjs` (règles de noms), `plugin/vision-bibliotheque.mjs` (bibliothèque) ; l'ordre de priorité, la bibliothèque et le style enregistré dans un GeoPackage sont détaillés dans [`styles.md`](styles.md). Un test (`tests/preparer-son-zip.test.mjs`) vérifie que les formats, le plafond et le nom réservé de cette page sont ceux du code. Tenue à jour avec le plugin ; propriétaire : Pascal.*
