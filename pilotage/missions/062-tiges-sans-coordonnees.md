@@ -94,3 +94,9 @@ la couche est refusée comme aujourd'hui.
   `|geometrytype=Point` (paramètre d'URI du fournisseur OGR de QGIS, **non prouvé sur le Samsung**) ; si des points s'y trouvent, c'est
   cette couche qui est contrôlée et copiée, et le nombre d'objets écartés (source − points) est dit. Cas de test : fabriqué, de la même
   forme que les zips de l'issue (points WGS84, une tige à `[-1, -1]`, deux polygones), sans donnée réelle.
+
+## Statut (ajout du 11 décembre 2026, aller-retour 1/3, réalisation par `dev`)
+
+- **Réalisé** : tests rouges (commit « aller-retour 1 »), puis code. (1) Couche de type géométrique inconnu : rouverte avec `|geometrytype=Point` (`vuePointsDeLaCouche`) ; si elle a des points, elle seule est contrôlée et copiée ; ligne « `<chemin>` : N objet(s) autre(s) que des points écarté(s), seules les tiges sont importées » ; sans point, vue illisible ou service `nombreEntites` absent : ancien chemin. (2) Filtre « si besoin seulement » : contrôles 1 à 5 comme avant ; seul un refus n° 5 d'une couche de points ouvre le filtre (copie filtrée, contrôle sur la copie, retirés comptés). Une couche propre : `reecrireCouche` sans 4ᵉ argument (test).
+- **Non prouvé** : `|geometrytype=Point` dans QField sur le Samsung ; le 4ᵉ argument de `saveVectorLayerAs` et l'expression ; que QGIS rende bien un type géométrique inconnu (`null` après `Styles.geometrieDe`) pour le GeoJSON mêlé ; le plantage de l'issue.
+- **Limite** : l'étendue d'une couche ignore les géométries absentes ; une tige sans géométrie seule ne déclenche donc pas le filtre (elle reste dans la copie, sans coordonnées). Une tige à `[-1, -1]` ou `(0, 0)` le déclenche, et les sans-géométrie sont alors retirées avec elle.

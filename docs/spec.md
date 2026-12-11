@@ -456,6 +456,11 @@ pas pris à la lettre : en WGS84 une longitude négative est bonne (Bretagne). L
 n° 5, sur la **copie filtrée**. Textes (à valider) : « `<chemin>` : N point(s) sans coordonnées valables retiré(s) » (couche chargée) ;
 si plus aucun point ne reste, « `<chemin>` : Coordonnées incohérentes : système mal déclaré ? » (couche refusée, copie effacée).
 Lignes, polygones et GeoTIFF : inchangés. **Non prouvé sur le Samsung** : le 4e argument de `saveVectorLayerAs` (filtre) et son expression.
+**Ajout du 11 décembre 2026 (décisions de Pascal).** Le filtre n'est appliqué que si le contrôle n° 5 échoue sur une couche de points :
+une couche propre suit l'ancien chemin (copie sans filtre). Une couche vecteur du zip de type géométrique inconnu (GeoJSON mêlé : tiges
+et polygones) est rouverte avec `|geometrytype=Point` (**non prouvé sur le Samsung**) ; si elle a des points, seuls ceux-ci sont contrôlés
+et copiés, et la ligne « `<chemin>` : N objet(s) autre(s) que des points écarté(s), seules les tiges sont importées » (texte à valider) le dit.
+Sans point : ancien chemin.
 Texte : `plugin/vision-logique.mjs` (`copierEtStyler`) ; test : `tests/points-sans-coordonnees-062.test.mjs`.
 
 ## 5. Styles (annexe de la convention du zip)

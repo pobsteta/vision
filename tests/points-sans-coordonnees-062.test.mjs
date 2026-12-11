@@ -225,7 +225,7 @@ test('copie illisible après filtrage (nombre de la copie introuvable) : refus, 
 });
 
 test('un zip : la couche de points filtrée et un voisin de polygones, chacun à sa règle', () => {
-  const w = monde({ p: coucheDe('EPSG:2154', [BON, SANS]), q: coucheDe('EPSG:2154', [BON], 'polygone') });
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, ZERO]), q: coucheDe('EPSG:2154', [BON], 'polygone') });
   const r = L.importerZip(w.ctx);
   assert.deepEqual(r.chargees.map((c) => c.couche), ['p', 'q']);
   assert.deepEqual(r.avertissements, [AVERT('p', 1)]);

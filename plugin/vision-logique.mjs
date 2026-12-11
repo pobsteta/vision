@@ -820,9 +820,34 @@ function controlerSansPlanter(ctx, couche, c, noms, points) {
     if (!couche) description.lisible = false;
     const v = ctx.controlerCouche(description);
     if (v && v.charge === true) return { charge: true, avertissements: Array.isArray(v.avertissements) ? v.avertissements : [] };
-    return { charge: false, message: v && v.message ? String(v.message) : nom + ' : couche refusée' };
+    return { charge: false, controle: v && typeof v.controle === 'number' ? v.controle : null, message: v && v.message ? String(v.message) : nom + ' : couche refusée' };
   } catch (e) {
     return { charge: false, message: nom + ' : contrôle impossible, couche refusée' };
+  }
+}
+
+// Mission 062 (« Tiges seules », Pascal, 11 décembre 2026) : couche vecteur du zip dont le type géométrique n'est ni point,
+// ni ligne, ni polygone (GeoJSON mêlé : tiges et polygones du chantier). On rouvre la MÊME source avec `|geometrytype=Point`,
+// paramètre d'URI du fournisseur OGR de QGIS. NON PROUVÉ sur le Samsung (jamais essayé dans QField 4.3.7).
+// Rend { couche, ecartes } (la vue Point, qui a au moins un point, et le nombre d'objets de la source qui n'en sont pas)
+// ou null (type connu, services absents, vue illisible ou sans point, comptage impossible) : ancien chemin. Ne lève jamais.
+function vuePointsDeLaCouche(ctx, couche, c, copie, suivi) {
+  try {
+    if (!couche || c.format === 'tif' || typeof ctx.infosCouche !== 'function' || typeof ctx.nombreEntites !== 'function') return null;
+    const infos = ctx.infosCouche(couche);
+    if (!infos || (infos.geometrie !== null && infos.geometrie !== undefined)) return null;
+    const source = sourceDeLaCouche(copie, c);
+    if (source === '') return null;
+    const o = chargerSansPlanter(function (s, n) { return ctx.ouvrirCouche(s, n, c.format); }, source + '|geometrytype=Point', c.couche, undefined, suivi.liberer);
+    suivi.suivre(o.couche);
+    if (!o.couche) return null;
+    const vue = ctx.infosCouche(o.couche);
+    const nbVue = Number(ctx.nombreEntites(o.couche));
+    const nbSource = Number(ctx.nombreEntites(couche));
+    if (!vue || vue.geometrie !== 'point' || !(nbVue > 0) || !(nbSource >= 0)) { suivi.liberer(o.couche); return null; }
+    return { couche: o.couche, ecartes: Math.max(0, nbSource - nbVue) };
+  } catch (e) {
+    return null;
   }
 }
 
@@ -1296,9 +1321,21 @@ function importerZipSuivi(ctx, suivi) {
     const r = (c.json && ouvertesJson[c.entree]) || ouvertes[c.couche] || ouvrirDuZip(ctx, copie, c, suivi);
     // Ouverture ratée : le contrôle passe quand même (lisible: false), pour que le contrôle 1
     // précède « illisible » et que le message porte le chemin complet dans le zip.
-    // Mission 062 : couche de points = tiges sans coordonnées valables retirées de la copie, vraisemblance jugée sur elle.
-    const points = pointsAFiltrer(ctx, r.couche, c);
-    const verdict = controlerSansPlanter(ctx, r.couche, c, noms, points);
+    // Mission 062 : couche mêlée = seules ses tiges sont contrôlées et copiées (vue Point de la même source) ; la couche du
+    // zip n'est jamais touchée (son contrôle 5, c'est celui de ses polygones aussi).
+    const vue = r.couche ? vuePointsDeLaCouche(ctx, r.couche, c, copie, suivi) : null;
+    const utile = vue ? vue.couche : r.couche;
+    // Contrôles dans l'ordre, exactement comme avant la mission. Mission 062 (« filtre si besoin seulement », Pascal) : seul un
+    // refus n° 5 d'une couche de POINTS ouvre la voie du filtre (copie filtrée, contrôle jugé sur elle, retirés comptés).
+    let verdict = controlerSansPlanter(ctx, utile, c, noms);
+    let points = null;
+    if (!verdict.charge && verdict.controle === 5) {
+      const candidat = pointsAFiltrer(ctx, utile, c);
+      if (candidat) {
+        const sansV = controlerSansPlanter(ctx, utile, c, noms, candidat);
+        if (sansV.charge) { verdict = sansV; points = candidat; }
+      }
+    }
     const refuser = (message) => {
       // Réimport : une couche acceptée au premier import puis refusée ne doit pas rester au registre.
       const etaitInscrite = lireRegistre(ctx.reglages, ctx.visionId).some((x) => memeCouche(x, nomZip, c.couche) && typeof x.chemin === 'string');
@@ -1352,9 +1389,10 @@ function importerZipSuivi(ctx, suivi) {
         continue;
       }
     }
-    const cp = copierEtStyler(ctx, r.couche, c, nomZip, noms, suivi, points);
+    const cp = copierEtStyler(ctx, utile, c, nomZip, noms, suivi, points);
     // La couche ouverte dans le zip n'est jamais celle de la carte (la copie GeoPackage l'est) : libérée sans attendre.
     suivi.liberer(r.couche);
+    if (vue) suivi.liberer(vue.couche);
     if (!cp.ok) {
       // Mission 062 : copie filtrée refusée = fichiers de la copie effacés comme ceux d'un autre refus.
       if (cp.aEffacer) {
@@ -1366,6 +1404,7 @@ function importerZipSuivi(ctx, suivi) {
     }
     for (let k = 0; k < verdict.avertissements.length; k++) avertissements.push(verdict.avertissements[k]);
     for (let k = 0; k < cp.avertissements.length; k++) avertissements.push(nom + ' : ' + cp.avertissements[k]);
+    if (vue && vue.ecartes > 0) avertissements.push(`${nom} : ${vue.ecartes} objet(s) autre(s) que des points écarté(s), seules les tiges sont importées`);
     try {
       cp.copie.readOnly = true;
       suivi.garder(cp.copie);
