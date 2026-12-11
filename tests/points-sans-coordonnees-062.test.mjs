@@ -60,6 +60,8 @@ function monde(sources, { sansService = [] } = {}) {
     maintenant: () => new Date('2026-12-11T10:00:00Z'),
     ouvrirCouche: (source, nom) => {
       journal.push('ouvrir ' + source);
+      // Vue « Point » d'une couche mêlée (paramètre d'URI OGR |geometrytype=Point) : couche fournie par la source, ou invalide.
+      if (source.endsWith('|geometrytype=Point')) return sources[nom].vue || { isValid: false };
       if (source.startsWith('/vsizip/')) return sources[nom];
       const chemin = source.split('|')[0];
       return disque.get(chemin) || { isValid: false };
@@ -86,7 +88,7 @@ function monde(sources, { sansService = [] } = {}) {
     filtrePoints: (authid) => C.expressionPointsValables(authid),
     reecrireCouche: (l, cible, filtre) => {
       journal.push('reecrire ' + cible);
-      reecritures.push({ cible, filtre });
+      reecritures.push({ cible, filtre, couche: l });
       const gardees = typeof filtre === 'string' ? l.geoms.filter((g) => evaluer(filtre, g)) : l.geoms.slice();
       disque.set(cible, { isValid: true, authid: l.authid, geoms: gardees, geometrie: l.geometrie });
       return cible;
@@ -150,6 +152,15 @@ test('couche entièrement à (0 ; 0) : refusée avec le message existant, rien �
   assert.ok(!w.disque.has(`${COPIES}/x/p.gpkg`), 'la copie refusée est effacée');
   assert.ok(!w.disque.has(`${COPIES}/x/p.qml`));
   assert.ok(w.effaces.includes(`${COPIES}/x/p.gpkg`));
+});
+
+test('couche de points propre : jamais le 4e argument (copie sans filtre), un seul contrôle, sur la couche du zip', () => {
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, { x: 700000, y: 6600000 }]) });
+  const r = L.importerZip(w.ctx);
+  assert.equal(w.reecritures.length, 1);
+  assert.equal(w.reecritures[0].filtre, undefined);
+  assert.equal(w.journal.filter((j) => j.startsWith('controler')).length, 1);
+  assert.deepEqual(r.chargees.map((c) => c.couche), ['p']);
 });
 
 test('couche propre : aucun avertissement, tous les points gardés', () => {
@@ -265,4 +276,76 @@ test('Vision.qml : passe le filtre en 4e argument de saveVectorLayerAs (3 argume
 test('version du plugin : 0.15.0 (constante, metadata.txt)', () => {
   assert.equal(L.VERSION, '0.15.0');
   assert.match(readFileSync(new URL('../plugin/metadata.txt', import.meta.url), 'utf8'), /^version=0\.15\.0$/m);
+});
+
+// ---------------------------------------------------------------- couche mêlée : « Tiges seules » (décision de Pascal, 11 décembre 2026)
+// Fabriquée de la même forme que les zips de l'issue n° 84 (GeoJSON WGS84 sans crs, points + 2 polygones, une tige à [-1, -1]) ;
+// aucune donnée réelle. Franche-Comté vers 5,9 ; 47,26.
+const POLY = (x, y) => ({ x, y, poly: true });
+const TIGES = [{ x: 5.9, y: 47.26 }, { x: 5.91, y: 47.27 }, { x: 5.92, y: 47.25 }];
+function melee(tiges, polygones = [POLY(5.9, 47.26), POLY(5.95, 47.3)], vue = true) {
+  const l = coucheDe('EPSG:4326', tiges.concat(polygones), null);
+  if (vue) l.vue = coucheDe('EPSG:4326', tiges, 'point');
+  return l;
+}
+const ECARTES = (nom, n) => `${nom}.geojson : ${n} objet(s) autre(s) que des points écarté(s), seules les tiges sont importées`;
+
+test('couche mêlée (type inconnu) : rouverte avec |geometrytype=Point ; la tige à [-1 ; -1] est retirée, les 2 polygones écartés, une couche chargée', () => {
+  const w = monde({ p: melee(TIGES.concat([{ x: -1, y: -1 }])) });
+  const r = L.importerZip(w.ctx);
+  assert.deepEqual(r.chargees.map((c) => c.couche), ['p']);
+  assert.deepEqual(r.refusees, []);
+  assert.ok(w.journal.includes(`ouvrir /vsizip/${COPIES}/x.zip/p.geojson|geometrytype=Point`), w.journal.join('\n'));
+  assert.deepEqual(r.avertissements, [AVERT('p', 1), ECARTES('p', 2)]);
+  assert.deepEqual(w.disque.get(`${COPIES}/x/p.gpkg`).geoms, TIGES);
+  assert.ok(w.reecritures[0].couche.geometrie === 'point', 'la copie est faite depuis la vue Point');
+  assert.ok(w.reecritures[0].filtre.includes("transform($geometry, 'EPSG:4326', 'EPSG:2154')"));
+  assert.ok(r.message.split('\n').includes(ECARTES('p', 2)), r.message);
+});
+
+test('couche mêlée dont les tiges sont toutes bonnes : copie sans filtre, seule la ligne des objets écartés', () => {
+  const w = monde({ p: melee(TIGES) });
+  const r = L.importerZip(w.ctx);
+  assert.deepEqual(r.chargees.map((c) => c.couche), ['p']);
+  assert.equal(w.reecritures[0].filtre, undefined);
+  assert.deepEqual(r.avertissements, [ECARTES('p', 2)]);
+});
+
+test('couche mêlée sans aucun point (vue vide), vue illisible ou service de comptage absent : ancien chemin, couche du zip copiée, aucune ligne d\'écart', () => {
+  const sans = monde({ p: melee([], [POLY(5.9, 47.26)]) });
+  const r1 = L.importerZip(sans.ctx);
+  assert.equal(sans.reecritures[0].couche.geometrie, null, 'copie faite depuis la couche du zip');
+  assert.deepEqual(r1.avertissements, []);
+  const illisible = monde({ p: melee(TIGES, undefined, false) });
+  const r2 = L.importerZip(illisible.ctx);
+  assert.equal(illisible.reecritures[0].couche.geometrie, null);
+  assert.deepEqual(r2.avertissements, []);
+  const mute = monde({ p: melee(TIGES) }, { sansService: ['nombreEntites'] });
+  L.importerZip(mute.ctx);
+  assert.equal(mute.reecritures[0].couche.geometrie, null);
+  assert.ok(!mute.journal.some((j) => j.endsWith('|geometrytype=Point')));
+});
+
+test('couche mêlée dont toutes les tiges sont à (0 ; 0) : refusée avec le message existant, copie effacée', () => {
+  const w = monde({ p: melee([{ x: 0, y: 0 }, { x: 0, y: 0 }]) });
+  const r = L.importerZip(w.ctx);
+  assert.deepEqual(r.chargees, []);
+  assert.equal(r.refusees[0].message.split('\n')[0], `p.geojson : ${C.MESSAGE_INCOHERENT}`);
+  assert.ok(!w.disque.has(`${COPIES}/x/p.gpkg`));
+});
+
+test('lignes et polygones typés : jamais rouverts en vue Point', () => {
+  for (const geometrie of ['ligne', 'polygone']) {
+    const w = monde({ p: coucheDe('EPSG:2154', [BON], geometrie) });
+    L.importerZip(w.ctx);
+    assert.ok(!w.journal.some((j) => j.endsWith('|geometrytype=Point')), geometrie);
+  }
+});
+
+test('GeoPackage mêlé : le paramètre est ajouté après |layername=', () => {
+  const w = monde({ T: melee(TIGES) });
+  w.ctx.octets = zipDe('d/S.gpkg');
+  w.ctx.tablesGpkg = (src, entree) => ({ 'd/S.gpkg': ['T'] })[entree];
+  L.importerZip(w.ctx);
+  assert.ok(w.journal.some((j) => j === `ouvrir /vsizip/${COPIES}/x.zip/d/S.gpkg|layername=T|geometrytype=Point`), w.journal.join('\n'));
 });
