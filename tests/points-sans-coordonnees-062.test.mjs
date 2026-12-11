@@ -85,6 +85,8 @@ function monde(sources, { sansService = [] } = {}) {
       });
     },
     nombreEntites: (l) => l.geoms.length,
+    // Mission 062 (aller-retour 2) : entités sans géométrie ou à géométrie vide, toutes comptées (-1 si illisible).
+    compterSansGeometrie: (l) => { journal.push('sansgeometrie'); return l.geoms.filter((g) => g === null || g.vide === true).length; },
     filtrePoints: (authid) => C.expressionPointsValables(authid),
     reecrireCouche: (l, cible, filtre) => {
       journal.push('reecrire ' + cible);
@@ -283,9 +285,10 @@ test('version du plugin : 0.15.0 (constante, metadata.txt)', () => {
 // aucune donnée réelle. Franche-Comté vers 5,9 ; 47,26.
 const POLY = (x, y) => ({ x, y, poly: true });
 const TIGES = [{ x: 5.9, y: 47.26 }, { x: 5.91, y: 47.27 }, { x: 5.92, y: 47.25 }];
-function melee(tiges, polygones = [POLY(5.9, 47.26), POLY(5.95, 47.3)], vue = true) {
-  const l = coucheDe('EPSG:4326', tiges.concat(polygones), null);
-  if (vue) l.vue = coucheDe('EPSG:4326', tiges, 'point');
+// `nulles` : tiges sans géométrie dans la couche du zip ; `nullesDansVue` : OGR les laisse-t-il dans la vue Point (inconnu : les deux cas).
+function melee(tiges, polygones = [POLY(5.9, 47.26), POLY(5.95, 47.3)], vue = true, nulles = [], nullesDansVue = false) {
+  const l = coucheDe('EPSG:4326', tiges.concat(nulles, polygones), null);
+  if (vue) l.vue = coucheDe('EPSG:4326', nullesDansVue ? tiges.concat(nulles) : tiges, 'point');
   return l;
 }
 const ECARTES = (nom, n) => `${nom}.geojson : ${n} objet(s) autre(s) que des points écarté(s), seules les tiges sont importées`;
@@ -348,4 +351,65 @@ test('GeoPackage mêlé : le paramètre est ajouté après |layername=', () => {
   w.ctx.tablesGpkg = (src, entree) => ({ 'd/S.gpkg': ['T'] })[entree];
   L.importerZip(w.ctx);
   assert.ok(w.journal.some((j) => j === `ouvrir /vsizip/${COPIES}/x.zip/d/S.gpkg|layername=T|geometrytype=Point`), w.journal.join('\n'));
+});
+
+// ---------------------------------------------------------------- aller-retour 2 : tiges sans géométrie retirées même si le reste est propre
+test('couche de points propre sauf UNE tige sans géométrie : filtre déclenché, tige retirée, « 1 point(s) … retiré(s) »', () => {
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, SANS, { x: 700000, y: 6600000 }]) });
+  const r = L.importerZip(w.ctx);
+  assert.deepEqual(r.chargees.map((c) => c.couche), ['p']);
+  assert.equal(typeof w.reecritures[0].filtre, 'string');
+  assert.equal(w.disque.get(`${COPIES}/x/p.gpkg`).geoms.length, 2);
+  assert.deepEqual(r.avertissements, [AVERT('p', 1)]);
+});
+
+test('idem pour une tige à « coordinates »: [] (géométrie vide)', () => {
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, VIDE]) });
+  const r = L.importerZip(w.ctx);
+  assert.equal(typeof w.reecritures[0].filtre, 'string');
+  assert.deepEqual(r.avertissements, [AVERT('p', 1)]);
+});
+
+test('un seul contrôle par couche (la ligne de diagnostic n\'est pas écrite deux fois), que le filtre vienne du n° 5 ou des tiges sans géométrie', () => {
+  for (const geoms of [[BON, ZERO], [BON, SANS]]) {
+    const w = monde({ p: coucheDe('EPSG:2154', geoms) });
+    L.importerZip(w.ctx);
+    // contrôle de la couche du zip + contrôle de la copie : deux « controler » au plus, jamais trois
+    assert.ok(w.journal.filter((j) => j === 'controler p.geojson').length <= 2, w.journal.join('\n'));
+  }
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, ZERO]) });
+  let sansFiltre = 0;
+  const c = w.ctx.controlerCouche;
+  w.ctx.controlerCouche = (d) => { if (d.format !== 'gpkg') sansFiltre++; return c(d); };
+  L.importerZip(w.ctx);
+  assert.equal(sansFiltre, 1, 'la couche du zip n\'est contrôlée qu\'une fois');
+});
+
+test('service compterSansGeometrie absent : une tige sans géométrie seule ne déclenche rien (comportement de l\'aller-retour 1)', () => {
+  const w = monde({ p: coucheDe('EPSG:2154', [BON, SANS]) }, { sansService: ['compterSansGeometrie'] });
+  const r = L.importerZip(w.ctx);
+  assert.equal(w.reecritures[0].filtre, undefined);
+  assert.deepEqual(r.avertissements, []);
+});
+
+test('couche mêlée : une tige sans géométrie laissée dans la vue Point déclenche le filtre ; comptée parmi les retirées, pas parmi les écartés', () => {
+  const w = monde({ p: melee(TIGES, undefined, true, [SANS], true) });
+  const r = L.importerZip(w.ctx);
+  assert.equal(typeof w.reecritures[0].filtre, 'string');
+  assert.deepEqual(w.disque.get(`${COPIES}/x/p.gpkg`).geoms, TIGES);
+  assert.deepEqual(r.avertissements, [AVERT('p', 1), ECARTES('p', 2)]);
+});
+
+test('couche mêlée : une tige sans géométrie exclue de la vue Point par OGR est comptée parmi les retirées, pas parmi les écartés, sans filtre', () => {
+  const w = monde({ p: melee(TIGES, undefined, true, [SANS, VIDE], false) });
+  const r = L.importerZip(w.ctx);
+  assert.equal(w.reecritures[0].filtre, undefined);
+  assert.deepEqual(r.avertissements, [AVERT('p', 2), ECARTES('p', 2)]);
+});
+
+test('Vision.qml : compterSansGeometrie par createFeatureIteratorFromExpression (non prouvé sur le Samsung), expression exportée par vision-controles', () => {
+  const qml = readFileSync(new URL('../plugin/Vision.qml', import.meta.url), 'utf8');
+  assert.match(qml, /compterSansGeometrie: compterSansGeometrie/);
+  assert.match(qml, /LayerUtils\.createFeatureIteratorFromExpression\(l, Controles\.EXPRESSION_SANS_GEOMETRIE\)/);
+  assert.equal(C.EXPRESSION_SANS_GEOMETRIE, '$geometry IS NULL OR is_empty($geometry)');
 });
