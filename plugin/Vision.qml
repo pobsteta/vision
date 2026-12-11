@@ -158,8 +158,25 @@ Item {
   // Réécrit la couche ouverte (/vsizip/) en GeoPackage ; rend le chemin écrit, ou "" si QField a
   // refusé (échec muet : la raison n'est que dans le journal de QField). saveVectorLayerAs crée les
   // dossiers et écrase sans contrôle de chemin : la garde est dans la logique (peutEcrireCopie).
-  function reecrireCouche(couche, cible) {
+  // Mission 062 : `filtre` (facultatif) est une expression de filtre des entités (points sans coordonnées valables retirés
+  // de la copie). NON PROUVÉ sur le Samsung : le 4e argument de saveVectorLayerAs est lu dans les sources de QField 4.3.7
+  // (qflayerutils.h l. 254 ; qflayerutils.cpp l. 719-724 : request.setFilterExpression), jamais essayé sur l'appareil, et
+  // l'expression n'a jamais été évaluée par QGIS. Sans filtre : l'appel prouvé à 3 arguments, inchangé.
+  function reecrireCouche(couche, cible, filtre) {
+    if (filtre) return String(LayerUtils.saveVectorLayerAs(couche, cible, "GPKG", filtre) || "");
     return String(LayerUtils.saveVectorLayerAs(couche, cible, "GPKG") || "");
+  }
+
+  // Mission 062 (aller-retour 2) : nombre d'entités sans géométrie ou à géométrie vide, par un itérateur à expression
+  // (QField v4.3.7 qflayerutils.h l. 239 : createFeatureIteratorFromExpression ; .cpp l. 659-667 : QgsFeatureRequest(QgsExpression)).
+  // Même classe d'itérateur que createFeatureIterator (prouvé, mission 038) ; CETTE variante n'a jamais été essayée sur le Samsung.
+  function compterSansGeometrie(couche) {
+    return Logique.compterEntites(couche, function (l) { return LayerUtils.createFeatureIteratorFromExpression(l, Controles.EXPRESSION_SANS_GEOMETRIE); }, Infinity).nbEntites;
+  }
+
+  // Mission 062 : nombre d'entités d'une couche (itérateur, toutes comptées), -1 si illisible.
+  function nombreEntites(couche) {
+    return Logique.compterEntites(couche, function (l) { return LayerUtils.createFeatureIterator(l); }, Infinity).nbEntites;
   }
 
   // Écrit un texte en UTF-8 (le .qml), le relit pour comparer la taille. true si écrit.
@@ -429,6 +446,9 @@ Item {
       infosCouche: infosCouche,
       lireTexte: lireTexte,
       reecrireCouche: reecrireCouche,
+      nombreEntites: nombreEntites,
+      compterSansGeometrie: compterSansGeometrie,
+      filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
       ecrireFichier: ecrireFichier,
       effacerFichier: effacerFichier,
       existe: function (chemin) { return FileUtils.fileExists(chemin); },

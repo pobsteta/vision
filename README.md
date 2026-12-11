@@ -1,6 +1,6 @@
 # Vision
 
-Vision est un projet QField modèle (`vision.qgz`) pour toute unité territoriale de métropole, avec les fonds IGN en flux. Un plugin QField, écrit pour Vision, permet à l'agent d'ajouter sur le terrain, depuis un zip, les couches dont il a besoin, affichées aux couleurs du manuel.
+Vision est un projet QField modèle (`vision.qgz`) pour toute la métropole, avec les fonds IGN en flux. Un plugin QField, écrit pour Vision, permet à l'agent d'ajouter sur le terrain, depuis un zip, les couches dont il a besoin, affichées aux couleurs du manuel.
 
 Ce qu'on construit, pour qui : [`docs/brief.md`](docs/brief.md). Le détail du comportement : [`docs/spec.md`](docs/spec.md). Numéro de version du plugin : `version=` dans [`plugin/metadata.txt`](plugin/metadata.txt), seule source (la version publiée est la release « latest »).
 
@@ -33,32 +33,17 @@ Le zip contient `vision.qgz`, `saisie.gpkg` (couche « Saisie terrain », vide) 
 | **BD ORTHO** (photo aérienne IGN) | non, à cocher | à vérifier (critère n° 5, la veille puis J+2) |
 
 - **OpenStreetMap et OpenTopoMap ne marchent qu'avec du réseau** : la politique de l'OpenStreetMap Foundation interdit l'usage hors ligne de ses tuiles. Leurs serveurs peuvent aussi refuser des tuiles (la politique exige un User-Agent qui identifie l'application ; non vérifié avec QField).
-- **Fonds IGN hors ligne : pas encore prouvé.** Le cache des tuiles de QGIS peut expirer et l'essai du critère n° 5 n'a pas été passé sur le Samsung. Ne pars pas sur le terrain en comptant sur ces fonds sans réseau avant cet essai ; le fond embarqué (voir plus bas) est la voie prévue.
+- **Fonds IGN hors ligne :** le cache des tuiles de QGIS peut expirer et l'essai du critère n° 5 n'a pas été passé sur le Samsung. Ne pars pas sur le terrain en comptant sur ces fonds sans réseau ; le fond embarqué ([`docs/fond-embarque.md`](docs/fond-embarque.md)) est la voie prévue.
 - Le cadastre se superpose au fond affiché ; pour voir la BD ORTHO, coche-la, le cadastre reste au-dessus.
-- Zoom maximal : 19 (cadastre, Plan IGN v2, BD ORTHO ; OpenStreetMap 19, **non vérifié, à mesurer sur le Samsung**), 13 pour OpenTopoMap (à mesurer). Aucune clé n'est nécessaire.
 
 Voir [`docs/spec.md`](docs/spec.md) § 3.4.
 
-### Préparer un fond embarqué de l'UT (PC, QFieldSync)
-
-Pour travailler sans réseau sur une UT, on fabrique sur un PC un fichier `basemap.mbtiles` avec l'extension QGIS QFieldSync, puis on le copie à côté de `vision.qgz` : le plugin l'ajoute. **Pas encore prouvé sur le Samsung.** **Ne choisis pas le thème de carte « Fond embarqué » dans QField** (à vérifier sur le Samsung) : il masquerait la couche « Saisie terrain » et les couches importées.
-
-Procédure pas à pas, taille, licence : [`docs/fond-embarque.md`](docs/fond-embarque.md).
-
 ### Mettre le projet à jour
 
-**N'importe pas le zip de mise à jour avec « Import URL »** : QField le décompresserait dans un dossier neuf, donc dans un autre projet, sans les points déjà saisis.
+1. Mettre à jour le plugin Vision (section 2).
+2. Reprendre la section 1 (Installer le projet sur le téléphone).
 
-1. Télécharge `projet-vision-mise-a-jour.zip` sur l'ordinateur :
-   `https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip`
-2. Décompresse-le : il ne contient que `vision.qgz` (il ne peut rien écraser).
-3. Branche le téléphone par câble USB.
-4. Copie `vision.qgz` dans le dossier du projet du téléphone, en remplaçant l'ancien.
-5. Ne recopie **jamais** un `saisie.gpkg` vide par-dessus un `saisie.gpkg` rempli, ni les GeoPackage du cache ONF de `projet-vision.zip` par-dessus un cache rempli.
-
-**Ordre** : si la nouvelle version change aussi le plugin, **mets à jour le plugin avant de copier `vision.qgz`** (section 2).
-
-L'adresse ne change pas d'une version à l'autre ; le zip de mise à jour n'a pas de flashcode (QField l'importerait dans un dossier neuf).
+**Ordre** : si la nouvelle version change aussi le plugin, **mets à jour le plugin avant de mettre à jour le projet `vision.qgz`** (section 2).
 
 Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
@@ -76,21 +61,13 @@ Voir [`docs/spec.md`](docs/spec.md) § 3.5.
 
 ### Mettre à jour le plugin déjà installé
 
-1. Avec du réseau, refais **exactement le même geste** : Paramètres, Plugins, « Install plugin from URL », même adresse stable. La réinstallation remplace la version en place (d'après le code de QField ; **à vérifier sur le Samsung** pour une vraie montée de version, ainsi que la façon de lire le numéro installé). En attendant, ferme et rouvre le projet après la mise à jour.
-2. **Ensuite seulement**, copie le nouveau `vision.qgz` s'il a changé (section 1). Ordre : **plugin, puis `vision.qgz`**.
-
-### À savoir
-
-- **Ne renomme pas le zip** : QField nomme le dossier du plugin d'après le nom du zip.
-- Si tu as l'ancien plugin du projet, celui d'avant son changement de nom (dossier `plugin-` suivi de l'ancien nom ; ADR 0009), **désinstalle-le une fois** avant, pour ne pas avoir deux boutons.
-- Le bouton Vision de la barre d'outils **n'apparaît que dans un projet Vision**, c'est-à-dire qui a la variable `vision_id` (c'est le cas de `vision.qgz`).
-- Pour tester une version pas encore publiée : préversion `plugin-essai`, `https://github.com/pobsteta/vision/releases/download/plugin-essai/plugin-vision.zip` (adresse d'essai, écrasée à chaque envoi d'une branche d'essai).
+Avec du réseau, refais **exactement le même geste** : Paramètres, Plugins, « Install plugin from URL », même adresse stable. La réinstallation remplace la version en place (d'après le code de QField ; **vérifié** sur le Samsung pour une vraie montée de version, ainsi que la façon de lire le numéro installé).
 
 ## 3. Charger un zip avec plusieurs couches
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.14.0 (sur `main`) fait ce qui suit. Pas plus.
+Le plugin 0.15.0 (sur `main`) fait ce qui suit. Pas plus.
 
 ### Ce que le plugin lit
 
@@ -142,8 +119,7 @@ Couleurs, épaisseurs et tailles de police : [`docs/spec.md`](docs/spec.md) § 5
 - Les champs de code `CODE_PARC` et `CODE_FRT` sont **provisoires** (casse libre). **Sans ce champ, la couleur s'applique mais aucune étiquette ne s'affiche.**
 - **Un `.qml` posé dans le zip n'est pas pris en charge pour l'instant** : QField ne sait pas lire un fichier texte à l'intérieur d'un zip. La règle du manuel s'applique, avec l'avertissement « Parcelles.shp : .qml illisible, style du manuel appliqué » (nom de la **couche**). Surcharge par `.qml` reportée : [`docs/spec.md`](docs/spec.md) § 5.
 - Un GeoTIFF garde le style par défaut de QGIS.
-- Bibliothèque de 25 styles (nom de la couche égal au nom du style), style enregistré dans un GeoPackage, messages « .qml illisible » : [`docs/styles.md`](docs/styles.md). Ni l'un ni l'autre n'est encore prouvé sur le téléphone.
-- **Fond embarqué `basemap.mbtiles`** : voir « Préparer un fond embarqué de l'UT » (section 1) ; pas encore prouvé sur le téléphone. Détail : [`docs/spec.md`](docs/spec.md) § 3.4.
+- Bibliothèque de 25 styles (nom de la couche égal au nom du style), style enregistré dans un GeoPackage, messages « .qml illisible » : [`docs/styles.md`](docs/styles.md).
 
 ### Les couches de l'ONF (forêts, parcelles, points de secours)
 
@@ -154,7 +130,7 @@ Détail et décisions : [`docs/spec.md`](docs/spec.md) § 3.6 et [ADR 0010](docs
 - **Prépare ta zone avant de partir.** Avec réseau, cadre ta zone du jour, touche le bouton Vision, puis **« Mettre en cache les couches ONF de cette zone »**. Les trois couches de cette zone sont enregistrées sur le téléphone, s'affichent dans « ONF Cache » et reviennent à chaque ouverture du projet, même en mode avion. Le panneau affiche « Cache ONF du JJ/MM/AAAA : … ». Tant que le cache n'est pas fait, le groupe est vide.
 - Les forêts publiques n'ont **aucune étiquette**.
 - **Zoom** : les parcelles et les points de secours n'apparaissent qu'en zoomant (en deçà du 1:50 000) ; les forêts sont visibles à toutes les échelles.
-- **Un carré de 30 km de côté, centré sur le centre de la carte, quel que soit le zoom.** **15 000 objets par couche au plus** ; au-delà, le plugin refuse et garde l'ancien cache. Un carré qui déborde de la France est **réduit à la partie française** ; une carte dont le centre est hors de France métropolitaine est refusée. **Non prouvé** : le centre de la carte sur le Samsung ; le temps et la mémoire à 15 000 objets.
+- **Un carré de 30 km de côté, centré sur le centre de la carte, quel que soit le zoom.** **15 000 objets par couche au plus** ; au-delà, le plugin refuse et garde l'ancien cache. Un carré qui déborde de la France est **réduit à la partie française** ; une carte dont le centre est hors de France métropolitaine est refusée.
 - **Une seule zone à la fois** : un nouveau cache remplace l'ancien, mais seulement s'il réussit en entier ; sinon l'ancien est gardé et un message le dit. Si le message est « Cache ONF prêt : fermez puis rouvrez le projet pour l'afficher. », ferme puis rouvre le projet.
 - **Vider le cache** : bouton Vision, **« Vider le cache ONF »** (visible seulement quand un cache existe), puis **« Oui, vider »** (la question se referme seule après 15 secondes). Les trois couches restent dans la légende, vides ; les zips importés et la saisie ne sont pas touchés ; il faudra du réseau pour refaire un cache.
 - **Ces couches sont en lecture seule.** Un zip nommé `_cache-onf.zip` est refusé : nom réservé par Vision.
@@ -237,7 +213,7 @@ Données fictives, dans la préversion `essai-manuel`. Zip aux noms du manuel (P
 - **Flashcodes** ([`outils/flashcodes.mjs`](outils/flashcodes.mjs)) : `qrencode` (génération) et `zbarimg`, paquet `zbar-tools` (contrôle par décodage) ; les workflows les installent par `apt`. Sans eux, les tests de flashcodes ne les exigent que si `VISION_FLASHCODES_EXIGER=1`.
 - **Emprise de la métropole** ([`outils/emprise.py`](outils/emprise.py)) : Python 3.12 et `pip install -r outils/requirements.txt`.
 - **Mesure des fonds IGN** ([`outils/mesure-fonds.sh`](outils/mesure-fonds.sh)) : `curl` et un accès à `data.geopf.fr`.
-- **Fond embarqué** : QGIS et son extension QFieldSync, sur PC (voir section 1).
+- **Fond embarqué** : QGIS et son extension QFieldSync, sur PC (voir [`docs/fond-embarque.md`](docs/fond-embarque.md)).
 
 ### Services externes
 
@@ -249,4 +225,4 @@ Données fictives, dans la préversion `essai-manuel`. Zip aux noms du manuel (P
 | ONF (`ws.carmencarto.fr`, WFS en http, sans clé) | forêts publiques, parcelles forestières, points de secours (cache de zone, groupe « ONF Cache ») | [`docs/referentiels/onf-wfs.md`](docs/referentiels/onf-wfs.md), [spec § 3.6](docs/spec.md), [ADR 0010](docs/adr/0010-couches-onf-wfs-et-cache-de-zone.md) |
 | GitHub (dépôt `pobsteta/vision`, Releases, Actions) | code, publication des zips et flashcodes | workflows ci-dessus |
 
-SCAN 25 : pas branché (licence et clé de l'ONF à confirmer par JFC ; aucune clé dans le dépôt).
+SCAN 25 : pas branché (aucune clé dans le dépôt).

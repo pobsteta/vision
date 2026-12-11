@@ -136,7 +136,7 @@ test('Vision.qml : le centre de l\'écran (screenToCoordinate), repli centre de 
   assert.ok(q.includes('"Logique.cachePreparer') || q.includes('Logique.cachePreparer'));
 });
 
-test('version du plugin : 0.14.0 (constante, metadata.txt)', () => {
-  assert.equal(L.VERSION, '0.14.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.14\.0$/m);
+test('version du plugin : 0.15.0 (constante, metadata.txt)', () => {
+  assert.equal(L.VERSION, '0.15.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.15\.0$/m);
 });

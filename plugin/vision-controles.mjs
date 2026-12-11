@@ -11,6 +11,9 @@
 // Limite acceptée (ADR 0004) : Jersey et Genève sont dans le rectangle.
 export const EMPRISE_VRAISEMBLANCE = { xmin: 89101, xmax: 1252436, ymin: 6036555, ymax: 7120480 };
 
+// Mission 062 : entités sans géométrie ou à géométrie vide (expression de filtre d'itérateur). Jamais évaluée sur le Samsung.
+export const EXPRESSION_SANS_GEOMETRIE = '$geometry IS NULL OR is_empty($geometry)';
+
 export const MESSAGE_INCOHERENT = 'Coordonnées incohérentes : système mal déclaré ?';
 
 // `detail` (mission 037) : une ligne de diagnostic, remise à `services.detail` (si présent), jamais dans le verdict
@@ -90,10 +93,18 @@ function controler(couche, services) {
     return refus(nom, 3, 'système de coordonnées inconnu', undefined, 'système lu : ' + texteAuthid(couche.systeme), services);
   }
   // 4. Couche vide : avertissement, chargée, sans contrôle d'emprise (un raster n'est jamais vide).
+  // Mission 062 : copie d'une couche de points DÉJÀ filtrée (nbSource = points lus dans le zip) restée sans aucun point :
+  // la couche tout entière était hors de France, c'est un système mal déclaré, pas une couche vide.
+  if (couche.format !== 'tif' && couche.nbEntites === 0 && typeof couche.nbSource === 'number' && couche.nbSource > 0) {
+    return refus(nom, 5, MESSAGE_INCOHERENT, undefined, 'aucun point valable sur ' + couche.nbSource + ' lu(s) : ' + texteAuthid(couche.systeme), services);
+  }
   if (couche.format !== 'tif' && couche.nbEntites === 0) {
     avertissements.push(nom + ' : couche vide');
     return { charge: true, controle: null, message: null, avertissements };
   }
+  // Mission 062 : couche de points lue dans le zip, dont la vraisemblance est jugée sur la COPIE filtrée (importerZip
+  // rappelle alors ce contrôle sur la copie, sans cette marque) : l'emprise du zip contient les points à retirer.
+  if (couche.sansVraisemblance === true) return { charge: true, controle: null, message: null, avertissements };
   // 5. Vraisemblance : emprise reprojetée en EPSG:2154, contenue dans le rectangle.
   // reprojeter est appelé même en EPSG:2154 ; toute erreur vaut refus.
   // Le 4e argument est l'authid lu : le service reconstruit le système source par son nom (mission 037).
@@ -115,9 +126,24 @@ function controler(couche, services) {
       reprojetee.xmin <= reprojetee.xmax && reprojetee.ymin <= reprojetee.ymax) sortie = texteEmprise(reprojetee) + ' (hors du rectangle)';
     else sortie = texteEmprise(reprojetee) + ' (valeurs invalides)';
     const detail = texteAuthid(couche.systeme) + ', emprise ' + texteEmprise(couche.emprise) + ' → ' + sortie;
-    return refus(nom, 5, MESSAGE_INCOHERENT, undefined, detail, services);
+    return refus(nom, 5, MESSAGE_INCOHERENT, avertissements, detail, services);
   }
   return { charge: true, controle: null, message: null, avertissements };
+}
+
+// Mission 062 : expression de filtre (syntaxe QGIS) gardant les points dont la géométrie existe, n'est pas vide et,
+// reprojetée de `authid` en EPSG:2154, tombe dans EMPRISE_VRAISEMBLANCE. Sans variable de contexte de couche (le filtre
+// de saveVectorLayerAs s'évalue sur la couche source). L'authid est inséré dans une chaîne : seule la forme « EPSG:n »
+// (lettres, deux-points, chiffres) est acceptée ; tout autre texte rend null (le plugin n'invente pas de filtre).
+// NON PROUVÉ sur le Samsung : jamais évaluée par le moteur de QGIS dans ce dépôt.
+export function expressionPointsValables(authid) {
+  const id = typeof authid === 'string' ? authid.trim() : '';
+  if (!/^[A-Za-z]{2,12}:[0-9]{1,8}$/.test(id)) return null;
+  const r = EMPRISE_VRAISEMBLANCE;
+  return "with_variable('g', transform($geometry, '" + id + "', 'EPSG:2154'), " +
+    '@g IS NOT NULL AND NOT is_empty(@g)' +
+    ' AND x_min(@g) >= ' + r.xmin + ' AND x_max(@g) <= ' + r.xmax +
+    ' AND y_min(@g) >= ' + r.ymin + ' AND y_max(@g) <= ' + r.ymax + ')';
 }
 
 export function controlerCouche(couche, services) {

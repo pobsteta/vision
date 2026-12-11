@@ -271,6 +271,10 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
   **Décision de Pascal du 4 novembre 2026** (mission 028, `pilotage/journal.md`) : la mise à
   jour du projet se fait par **copie de `vision.qgz` à la main** (câble USB), à partir de
   `projet-vision-mise-a-jour.zip`, sans flashcode.
+  *Ajout du 11 décembre 2026 (adresses retirées du README, annotations de Pascal)* : zip de mise à jour,
+  `https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip` ;
+  préversion d'essai du plugin (écrasée à chaque envoi d'une branche d'essai),
+  `https://github.com/pobsteta/vision/releases/download/plugin-essai/plugin-vision.zip`.
 
 ### 3.6 Couches ONF : cache de zone et groupe « ONF Cache » (mission 053, ADR 0010 amendée le 26 novembre 2026)
 
@@ -448,6 +452,24 @@ Textes de `plugin/vision-logique.mjs`, fonction `copierEtStyler` (ils font foi, 
 - « `<chemin>` : copie impossible (écriture refusée par QField), couche refusée » ;
 - « `<chemin>` : copie écrite hors de vision-imports/, couche refusée » ;
 - « `<chemin>` : copie illisible après réécriture, couche refusée ».
+
+**Points sans coordonnées valables (mission 062, 11 décembre 2026, issue n° 84 ; règle à confirmer par Pascal à la PR).**
+Pour une couche de **points** (tout format vecteur du zip), une tige est retirée de la copie GeoPackage si sa géométrie est
+absente ou vide, ou si, reprojetée en EPSG:2154, elle tombe hors de l'emprise de vraisemblance (contrôle n° 5). « Négatives » n'est
+pas pris à la lettre : en WGS84 une longitude négative est bonne (Bretagne). Les contrôles 1 à 4 se jugent sur la couche du zip ; le
+n° 5, sur la **copie filtrée**. Textes (à valider) : « `<chemin>` : N point(s) sans coordonnées valables retiré(s) » (couche chargée) ;
+si plus aucun point ne reste, « `<chemin>` : Coordonnées incohérentes : système mal déclaré ? » (couche refusée, copie effacée).
+Lignes, polygones et GeoTIFF : inchangés. **Non prouvé sur le Samsung** : le 4e argument de `saveVectorLayerAs` (filtre) et son expression.
+**Ajout du 11 décembre 2026 (décisions de Pascal).** Le filtre n'est appliqué que si le contrôle n° 5 échoue sur une couche de points :
+une couche propre suit l'ancien chemin (copie sans filtre). Une couche vecteur du zip de type géométrique inconnu (GeoJSON mêlé : tiges
+et polygones) est rouverte avec `|geometrytype=Point` (**non prouvé sur le Samsung**) ; si elle a des points, seuls ceux-ci sont contrôlés
+et copiés, et la ligne « `<chemin>` : N objet(s) autre(s) que des points écarté(s), seules les tiges sont importées » (texte à valider) le dit.
+Sans point : ancien chemin.
+**Aller-retour 2 (décision de Pascal).** Une tige sans géométrie (ou à géométrie vide) est retirée même si le reste de la couche est propre :
+le filtre s'ouvre aussi quand un itérateur à expression (`$geometry IS NULL OR is_empty($geometry)`, **non prouvé sur le Samsung**) en trouve au
+moins une. Dans une couche mêlée, ces tiges comptent parmi les points retirés, pas parmi les objets écartés ; une entité sans géométrie d'un
+polygone n'est pas distinguable d'une tige et compte comme tige.
+Texte : `plugin/vision-logique.mjs` (`copierEtStyler`) ; test : `tests/points-sans-coordonnees-062.test.mjs`.
 
 ## 5. Styles (annexe de la convention du zip)
 
