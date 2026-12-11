@@ -271,6 +271,10 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
   **Décision de Pascal du 4 novembre 2026** (mission 028, `pilotage/journal.md`) : la mise à
   jour du projet se fait par **copie de `vision.qgz` à la main** (câble USB), à partir de
   `projet-vision-mise-a-jour.zip`, sans flashcode.
+  *Ajout du 11 décembre 2026 (adresses retirées du README, annotations de Pascal)* : zip de mise à jour,
+  `https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip` ;
+  préversion d'essai du plugin (écrasée à chaque envoi d'une branche d'essai),
+  `https://github.com/pobsteta/vision/releases/download/plugin-essai/plugin-vision.zip`.
 
 ### 3.6 Couches ONF : cache de zone et groupe « ONF Cache » (mission 053, ADR 0010 amendée le 26 novembre 2026)
 

@@ -19,9 +19,14 @@ test('les adresses des flashcodes stables et de la mise à jour figurent dans le
   for (const type of ['plugin', 'projet']) {
     for (const f of flashcodes(type, 'stable')) assert.ok(readme.includes(f.url), f.url);
   }
-  assert.ok(readme.includes(flashcodes('plugin', 'essai')[0].url));
   assert.ok(readme.includes(flashcodes('manuel-geojson', 'stable')[0].url));
-  assert.ok(readme.includes('https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip'));
+});
+
+// 11 décembre 2026 : README annoté par Pascal, ces deux adresses n'y sont plus ; elles restent exigées dans la spec.
+test('les adresses du zip de mise à jour et de la préversion plugin-essai figurent dans docs/spec.md', () => {
+  const spec = readFileSync(join(RACINE, 'docs', 'spec.md'), 'utf8');
+  assert.ok(spec.includes(flashcodes('plugin', 'essai')[0].url));
+  assert.ok(spec.includes('https://github.com/pobsteta/vision/releases/download/projet-modele/projet-vision-mise-a-jour.zip'));
 });
 
 test('le README ne contient ni clé ni jeton', () => {
@@ -140,6 +145,6 @@ test('mission 045 : le README ne promet pas « Hors ligne : oui » pour un fond,
     assert.match(horsLigne, /à vérifier \(critère n° 5|non/, l);
   }
   assert.ok(!/cache des tuiles\)/.test(readme), 'promesse de cache dans le README');
-  assert.ok(readme.includes('non vérifié, à mesurer sur le Samsung'), 'zoom OSM non étiqueté');
+  // 11 décembre 2026 : la ligne « Zoom maximal… » est supprimée sur décision de Pascal (README annoté) ; l'étiquette « non vérifié, à mesurer sur le Samsung » n'est plus exigée.
   assert.ok(readme.includes('User-Agent'), 'refus de tuiles OSM non signalé');
 });
