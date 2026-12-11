@@ -413,3 +413,17 @@ test('Vision.qml : compterSansGeometrie par createFeatureIteratorFromExpression 
   assert.match(qml, /LayerUtils\.createFeatureIteratorFromExpression\(l, Controles\.EXPRESSION_SANS_GEOMETRIE\)/);
   assert.equal(C.EXPRESSION_SANS_GEOMETRIE, '$geometry IS NULL OR is_empty($geometry)');
 });
+
+test('compterSansGeometrie qui lève, ou rend -1, sur une couche propre : chargée, aucun « retiré », copie sans 4e argument', () => {
+  const pannes = { 'qui lève': () => { throw new Error('itérateur'); }, 'qui rend -1': () => -1 };
+  for (const [quoi, panne] of Object.entries(pannes)) {
+    const w = monde({ p: coucheDe('EPSG:2154', [BON, { x: 700000, y: 6600000 }]) });
+    w.ctx.compterSansGeometrie = panne;
+    const r = L.importerZip(w.ctx);
+    assert.deepEqual(r.chargees.map((c) => c.couche), ['p'], quoi);
+    assert.ok(!/retiré/.test(r.message), quoi + ' : ' + r.message);
+    assert.deepEqual(r.avertissements, [], quoi);
+    assert.equal(w.reecritures.length, 1, quoi);
+    assert.equal(w.reecritures[0].filtre, undefined, quoi);
+  }
+});
