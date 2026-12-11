@@ -167,6 +167,13 @@ Item {
     return String(LayerUtils.saveVectorLayerAs(couche, cible, "GPKG") || "");
   }
 
+  // Mission 062 (aller-retour 2) : nombre d'entités sans géométrie ou à géométrie vide, par un itérateur à expression
+  // (QField v4.3.7 qflayerutils.h l. 239 : createFeatureIteratorFromExpression ; .cpp l. 659-667 : QgsFeatureRequest(QgsExpression)).
+  // Même classe d'itérateur que createFeatureIterator (prouvé, mission 038) ; CETTE variante n'a jamais été essayée sur le Samsung.
+  function compterSansGeometrie(couche) {
+    return Logique.compterEntites(couche, function (l) { return LayerUtils.createFeatureIteratorFromExpression(l, Controles.EXPRESSION_SANS_GEOMETRIE); }, Infinity).nbEntites;
+  }
+
   // Mission 062 : nombre d'entités d'une couche (itérateur, toutes comptées), -1 si illisible.
   function nombreEntites(couche) {
     return Logique.compterEntites(couche, function (l) { return LayerUtils.createFeatureIterator(l); }, Infinity).nbEntites;
@@ -440,6 +447,7 @@ Item {
       lireTexte: lireTexte,
       reecrireCouche: reecrireCouche,
       nombreEntites: nombreEntites,
+      compterSansGeometrie: compterSansGeometrie,
       filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
       ecrireFichier: ecrireFichier,
       effacerFichier: effacerFichier,

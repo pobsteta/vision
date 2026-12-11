@@ -11,6 +11,9 @@
 // Limite acceptée (ADR 0004) : Jersey et Genève sont dans le rectangle.
 export const EMPRISE_VRAISEMBLANCE = { xmin: 89101, xmax: 1252436, ymin: 6036555, ymax: 7120480 };
 
+// Mission 062 : entités sans géométrie ou à géométrie vide (expression de filtre d'itérateur). Jamais évaluée sur le Samsung.
+export const EXPRESSION_SANS_GEOMETRIE = '$geometry IS NULL OR is_empty($geometry)';
+
 export const MESSAGE_INCOHERENT = 'Coordonnées incohérentes : système mal déclaré ?';
 
 // `detail` (mission 037) : une ligne de diagnostic, remise à `services.detail` (si présent), jamais dans le verdict
@@ -123,7 +126,7 @@ function controler(couche, services) {
       reprojetee.xmin <= reprojetee.xmax && reprojetee.ymin <= reprojetee.ymax) sortie = texteEmprise(reprojetee) + ' (hors du rectangle)';
     else sortie = texteEmprise(reprojetee) + ' (valeurs invalides)';
     const detail = texteAuthid(couche.systeme) + ', emprise ' + texteEmprise(couche.emprise) + ' → ' + sortie;
-    return refus(nom, 5, MESSAGE_INCOHERENT, undefined, detail, services);
+    return refus(nom, 5, MESSAGE_INCOHERENT, avertissements, detail, services);
   }
   return { charge: true, controle: null, message: null, avertissements };
 }

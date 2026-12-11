@@ -820,7 +820,7 @@ function controlerSansPlanter(ctx, couche, c, noms, points) {
     if (!couche) description.lisible = false;
     const v = ctx.controlerCouche(description);
     if (v && v.charge === true) return { charge: true, avertissements: Array.isArray(v.avertissements) ? v.avertissements : [] };
-    return { charge: false, controle: v && typeof v.controle === 'number' ? v.controle : null, message: v && v.message ? String(v.message) : nom + ' : couche refusée' };
+    return { charge: false, controle: v && typeof v.controle === 'number' ? v.controle : null, avertissements: v && Array.isArray(v.avertissements) ? v.avertissements : [], message: v && v.message ? String(v.message) : nom + ' : couche refusée' };
   } catch (e) {
     return { charge: false, message: nom + ' : contrôle impossible, couche refusée' };
   }
@@ -845,9 +845,28 @@ function vuePointsDeLaCouche(ctx, couche, c, copie, suivi) {
     const nbVue = Number(ctx.nombreEntites(o.couche));
     const nbSource = Number(ctx.nombreEntites(couche));
     if (!vue || vue.geometrie !== 'point' || !(nbVue > 0) || !(nbSource >= 0)) { suivi.liberer(o.couche); return null; }
-    return { couche: o.couche, ecartes: Math.max(0, nbSource - nbVue) };
+    // Tiges sans géométrie : OGR les laisse-t-il dans la vue Point ? Inconnu : on compte dans les deux couches. Celles de la
+    // couche du zip absentes de la vue sont des tiges retirées (`horsVue`), pas des objets écartés. Une entité sans géométrie
+    // d'un polygone n'est pas distinguable d'une tige : elle compte comme tige (limite dite à Pascal).
+    const sansSource = nombreSansGeometrie(ctx, couche);
+    const sansVue = nombreSansGeometrie(ctx, o.couche);
+    const horsVue = Math.max(0, sansSource - sansVue);
+    return { couche: o.couche, ecartes: Math.max(0, nbSource - nbVue - horsVue), horsVue: horsVue };
   } catch (e) {
     return null;
+  }
+}
+
+// Mission 062 (aller-retour 2) : nombre d'entités sans géométrie ou à géométrie vide, par le service facultatif
+// `ctx.compterSansGeometrie(couche)` (Vision.qml : itérateur à expression, NON PROUVÉ sur le Samsung). Service absent, qui
+// lève ou qui rend autre chose qu'un nombre >= 0 : 0 (on ne retire rien sur un comptage douteux).
+function nombreSansGeometrie(ctx, couche) {
+  try {
+    if (typeof ctx.compterSansGeometrie !== 'function') return 0;
+    const n = Number(ctx.compterSansGeometrie(couche));
+    return n >= 0 ? n : 0;
+  } catch (e) {
+    return 0;
   }
 }
 
@@ -1052,6 +1071,7 @@ function copierEtStyler(ctx, couche, c, nomZip, noms, suivi, points) {
   const o = chargerSansPlanter(ctx.ouvrirCouche, rendu + '|layername=' + c.couche, c.couche, undefined, suivi.liberer);
   suivi.suivre(o.couche);
   if (!o.couche) return { ok: false, message: `${fichier} : copie illisible après réécriture, couche refusée` };
+  let retires = 0;
   if (filtre !== undefined) {
     // Mission 062 : la vraisemblance d'une couche de points se juge sur la COPIE filtrée (contrôles 1 à 4 ont déjà
     // passé sur la couche du zip). Refus : la copie, déjà écrite, est à effacer par l'appelant (aEffacer).
@@ -1068,9 +1088,9 @@ function copierEtStyler(ctx, couche, c, nomZip, noms, suivi, points) {
       return refus(`${fichier} : contrôle impossible, couche refusée`);
     }
     if (!verdict || verdict.charge !== true) return refus(verdict && verdict.message ? String(verdict.message) : `${fichier} : couche refusée`);
-    if (nbSource > nbCopie) avertissements.push(`${nbSource - nbCopie} point(s) sans coordonnées valables retiré(s)`);
+    retires = Math.max(0, nbSource - nbCopie);
   }
-  return { ok: true, copie: o.couche, rendu, relatif: rendu.substring(dossier.length + 1), style: styleFinal, qml: qmlFinal, avertissements };
+  return { ok: true, copie: o.couche, rendu, relatif: rendu.substring(dossier.length + 1), style: styleFinal, qml: qmlFinal, avertissements, retires };
 }
 
 // --------------------------------------------------------------------------- fichiers d'une couche (mission 031)
@@ -1327,14 +1347,16 @@ function importerZipSuivi(ctx, suivi) {
     const utile = vue ? vue.couche : r.couche;
     // Contrôles dans l'ordre, exactement comme avant la mission. Mission 062 (« filtre si besoin seulement », Pascal) : seul un
     // refus n° 5 d'une couche de POINTS ouvre la voie du filtre (copie filtrée, contrôle jugé sur elle, retirés comptés).
-    let verdict = controlerSansPlanter(ctx, utile, c, noms);
-    let points = null;
-    if (!verdict.charge && verdict.controle === 5) {
-      const candidat = pointsAFiltrer(ctx, utile, c);
-      if (candidat) {
-        const sansV = controlerSansPlanter(ctx, utile, c, noms, candidat);
-        if (sansV.charge) { verdict = sansV; points = candidat; }
-      }
+    // Décision de Pascal (aller-retour 2) : une tige sans géométrie est retirée même si le reste est propre, donc le filtre
+    // s'ouvre aussi pour elle. UN SEUL contrôle par couche (sa ligne de diagnostic ne s'écrit qu'une fois) : le refus n° 5
+    // n'arrive qu'après les contrôles 1 à 4, il suffit donc d'en reprendre les avertissements.
+    const candidat = pointsAFiltrer(ctx, utile, c);
+    const avecSansGeometrie = candidat !== null && nombreSansGeometrie(ctx, utile) > 0;
+    let verdict = controlerSansPlanter(ctx, utile, c, noms, avecSansGeometrie ? candidat : null);
+    let points = avecSansGeometrie && verdict.charge ? candidat : null;
+    if (!verdict.charge && verdict.controle === 5 && candidat) {
+      verdict = { charge: true, avertissements: verdict.avertissements };
+      points = candidat;
     }
     const refuser = (message) => {
       // Réimport : une couche acceptée au premier import puis refusée ne doit pas rester au registre.
@@ -1404,6 +1426,9 @@ function importerZipSuivi(ctx, suivi) {
     }
     for (let k = 0; k < verdict.avertissements.length; k++) avertissements.push(verdict.avertissements[k]);
     for (let k = 0; k < cp.avertissements.length; k++) avertissements.push(nom + ' : ' + cp.avertissements[k]);
+    // Tiges retirées : celles de la copie filtrée, plus celles sans géométrie que la vue Point n'avait pas gardées (R2).
+    const retirees = cp.retires + (vue ? vue.horsVue : 0);
+    if (retirees > 0) avertissements.push(`${nom} : ${retirees} point(s) sans coordonnées valables retiré(s)`);
     if (vue && vue.ecartes > 0) avertissements.push(`${nom} : ${vue.ecartes} objet(s) autre(s) que des points écarté(s), seules les tiges sont importées`);
     try {
       cp.copie.readOnly = true;

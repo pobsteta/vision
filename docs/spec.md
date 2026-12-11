@@ -461,6 +461,10 @@ une couche propre suit l'ancien chemin (copie sans filtre). Une couche vecteur d
 et polygones) est rouverte avec `|geometrytype=Point` (**non prouvé sur le Samsung**) ; si elle a des points, seuls ceux-ci sont contrôlés
 et copiés, et la ligne « `<chemin>` : N objet(s) autre(s) que des points écarté(s), seules les tiges sont importées » (texte à valider) le dit.
 Sans point : ancien chemin.
+**Aller-retour 2 (décision de Pascal).** Une tige sans géométrie (ou à géométrie vide) est retirée même si le reste de la couche est propre :
+le filtre s'ouvre aussi quand un itérateur à expression (`$geometry IS NULL OR is_empty($geometry)`, **non prouvé sur le Samsung**) en trouve au
+moins une. Dans une couche mêlée, ces tiges comptent parmi les points retirés, pas parmi les objets écartés ; une entité sans géométrie d'un
+polygone n'est pas distinguable d'une tige et compte comme tige.
 Texte : `plugin/vision-logique.mjs` (`copierEtStyler`) ; test : `tests/points-sans-coordonnees-062.test.mjs`.
 
 ## 5. Styles (annexe de la convention du zip)

@@ -106,3 +106,9 @@ la couche est refusée comme aujourd'hui.
 - **« Oui, retire aussi les tiges sans géométrie »** : une tige sans géométrie (ou à géométrie vide) est retirée même quand le reste de
   la couche est propre. Le filtre « si besoin seulement » se déclenche donc aussi quand la couche de points contient au moins une tige
   sans géométrie ; une couche sans aucune tige fautive suit toujours l'ancien chemin.
+
+## Statut (ajout du 11 décembre 2026, aller-retour 2/3, réalisation par `dev`)
+
+- **Réalisé** (tests rouges d'abord) : (1) service `compterSansGeometrie` = `LayerUtils.createFeatureIteratorFromExpression(couche, '$geometry IS NULL OR is_empty($geometry)')` ; la couche de points qui en a au moins une passe par le filtre, même propre ; sans tige fautive : ancien chemin, aucun 4ᵉ argument ; service absent : comportement de l'aller-retour 1. (2) Cas « une tige sans géométrie seule » et `"coordinates": []` rétablis : « 1 point(s) sans coordonnées valables retiré(s) ». (3) R2 : dans une couche mêlée, les tiges sans géométrie sont comptées dans les deux couches (zip et vue Point), car on ne sait pas si OGR les laisse dans la vue ; celles absentes de la vue sont ajoutées aux retirées et déduites des écartés. (4) R3 : un seul `controlerSansPlanter` par couche (le refus n° 5 ne vient qu'après les contrôles 1 à 4 ; il rend désormais ses avertissements).
+- **Lu dans les sources de QField 4.3.7, jamais essayé sur le Samsung** : `createFeatureIteratorFromExpression` (`qflayerutils.h` l. 239, `.cpp` l. 659-667), même classe d'itérateur que `createFeatureIterator` (prouvé, mission 038) ; l'expression elle-même ; `|geometrytype=Point` ; le 4ᵉ argument de `saveVectorLayerAs`.
+- **Limite** : une entité sans géométrie d'un polygone d'une couche mêlée n'est pas distinguable d'une tige : elle est comptée tige.
