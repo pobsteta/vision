@@ -77,3 +77,20 @@ la couche est refusée comme aujourd'hui.
 - **Fait** : filtre à la réécriture (`expressionPointsValables` dans `vision-controles.mjs`, 4ᵉ argument de `saveVectorLayerAs` dans `Vision.qml`), contrôle n° 5 jugé sur la copie filtrée pour une couche de points (marque `sansVraisemblance`, jamais pour lignes, polygones, GeoTIFF), comptage complet par `compterEntites(…, Infinity)` (service `nombreEntites`), copie refusée effacée, `docs/spec.md` § 4 (ajout daté).
 - **Textes nouveaux** : « `<chemin>` : N point(s) sans coordonnées valables retiré(s) » ; refus total : « `<chemin>` : Coordonnées incohérentes : système mal déclaré ? » (message existant) ; « `<chemin>` : points illisibles, couche refusée » et « `<chemin>` : copie illisible après filtrage des points, couche refusée » (cas d'erreur de comptage).
 - **Non prouvé** : le 4ᵉ argument de `saveVectorLayerAs` sur le Samsung ; l'expression QGIS (`with_variable`, `transform`, `is_empty`, `x_min`…) jamais évaluée par QGIS ici ; le plantage de l'issue n° 84 (zips non lus) ; une couche de points dont **toutes** les tiges n'ont pas de géométrie est de type « sans géométrie » côté QGIS et suit l'ancien chemin (refus n° 5 de la couche entière).
+
+## Ajout du 11 décembre 2026 : les deux zips de l'issue lus, décisions de Pascal
+
+- **Ce que contiennent les zips** (lus par l'orchestrateur, non versés au dépôt : données réelles) : un GeoJSON chacun, **sans membre
+  `crs`** (WGS84), 198 et 200 tiges (`Point`) **plus 2 polygones** « Polygone du chantier » (`typeMarker` `POLY_CHANT`) dans le même
+  fichier ; une seule tige fautive, `[-1, -1]`. La couche est donc **mêlée** (points et polygones) : QGIS ne la voit pas comme une couche
+  de points, la réalisation ci-dessus ne s'y applique pas (ancien chemin, refus n° 5). Cause probable du plantage : couche de type
+  géométrique inconnu dans QField (non prouvé).
+- **Décision de Pascal (11 décembre 2026) : « Tiges seules ».** D'une couche mêlée qui contient des points, seuls les points sont
+  importés ; les autres objets sont écartés et une ligne le dit (texte à valider par Pascal à la PR).
+- **Décision de Pascal (11 décembre 2026) : filtre « si besoin seulement ».** Le contrôle n° 5 se fait d'abord sur la couche du zip,
+  comme avant la mission ; le filtre n'est appliqué que si ce contrôle échoue sur une couche de points. Une couche propre suit
+  exactement l'ancien chemin (réserve R1 du relecteur levée).
+- **Réalisation demandée** : couche du zip de type géométrique autre que point, ligne, polygone : rouvrir la source avec
+  `|geometrytype=Point` (paramètre d'URI du fournisseur OGR de QGIS, **non prouvé sur le Samsung**) ; si des points s'y trouvent, c'est
+  cette couche qui est contrôlée et copiée, et le nombre d'objets écartés (source − points) est dit. Cas de test : fabriqué, de la même
+  forme que les zips de l'issue (points WGS84, une tige à `[-1, -1]`, deux polygones), sans donnée réelle.
