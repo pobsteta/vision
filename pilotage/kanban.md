@@ -31,6 +31,11 @@ _Modèle de carte :_
 
 ## Validé
 
+- [062-tiges-sans-coordonnees](missions/062-tiges-sans-coordonnees.md) · depuis le cycle 7 · en relecture (PR #85, issue #84), plugin 0.15.0 ; 3 allers-retours faits, relecteur : prête avec réserves ; reste l'essai sur le Samsung et la validation de Pascal
+  - Homme : `dev`, puis `relecteur`
+  - Mission : retirer à l'import les tiges sans coordonnées valables, et garder les seules tiges d'une couche mêlée
+  - Moyens : filtre de saveVectorLayerAs, vue `|geometrytype=Point`, itérateur à expression (non prouvés sur le Samsung)
+
 
 
 
