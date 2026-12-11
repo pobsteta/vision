@@ -70,3 +70,10 @@ la couche est refusée comme aujourd'hui.
 
 - **Relecteur :** `relecteur`, puis Pascal. Critère d'arrêt : 3 allers-retours.
 - **Qui tranche :** Pascal (PR, textes, règle « négatives »).
+
+## Statut (ajout du 11 décembre 2026, réalisation par `dev`)
+
+- **Réalisée, en attente de relecture** (branche `claude/loving-meitner-4k5osx`). Tests rouges d'abord (commit 9e054a5), puis réalisation. Plugin **0.15.0** (`metadata.txt`, `VERSION`, README ; les 14 tests qui figent la version 0.14.0 passent à 0.15.0, seule la valeur change).
+- **Fait** : filtre à la réécriture (`expressionPointsValables` dans `vision-controles.mjs`, 4ᵉ argument de `saveVectorLayerAs` dans `Vision.qml`), contrôle n° 5 jugé sur la copie filtrée pour une couche de points (marque `sansVraisemblance`, jamais pour lignes, polygones, GeoTIFF), comptage complet par `compterEntites(…, Infinity)` (service `nombreEntites`), copie refusée effacée, `docs/spec.md` § 4 (ajout daté).
+- **Textes nouveaux** : « `<chemin>` : N point(s) sans coordonnées valables retiré(s) » ; refus total : « `<chemin>` : Coordonnées incohérentes : système mal déclaré ? » (message existant) ; « `<chemin>` : points illisibles, couche refusée » et « `<chemin>` : copie illisible après filtrage des points, couche refusée » (cas d'erreur de comptage).
+- **Non prouvé** : le 4ᵉ argument de `saveVectorLayerAs` sur le Samsung ; l'expression QGIS (`with_variable`, `transform`, `is_empty`, `x_min`…) jamais évaluée par QGIS ici ; le plantage de l'issue n° 84 (zips non lus) ; une couche de points dont **toutes** les tiges n'ont pas de géométrie est de type « sans géométrie » côté QGIS et suit l'ancien chemin (refus n° 5 de la couche entière).

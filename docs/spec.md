@@ -449,6 +449,15 @@ Textes de `plugin/vision-logique.mjs`, fonction `copierEtStyler` (ils font foi, 
 - « `<chemin>` : copie écrite hors de vision-imports/, couche refusée » ;
 - « `<chemin>` : copie illisible après réécriture, couche refusée ».
 
+**Points sans coordonnées valables (mission 062, 11 décembre 2026, issue n° 84 ; règle à confirmer par Pascal à la PR).**
+Pour une couche de **points** (tout format vecteur du zip), une tige est retirée de la copie GeoPackage si sa géométrie est
+absente ou vide, ou si, reprojetée en EPSG:2154, elle tombe hors de l'emprise de vraisemblance (contrôle n° 5). « Négatives » n'est
+pas pris à la lettre : en WGS84 une longitude négative est bonne (Bretagne). Les contrôles 1 à 4 se jugent sur la couche du zip ; le
+n° 5, sur la **copie filtrée**. Textes (à valider) : « `<chemin>` : N point(s) sans coordonnées valables retiré(s) » (couche chargée) ;
+si plus aucun point ne reste, « `<chemin>` : Coordonnées incohérentes : système mal déclaré ? » (couche refusée, copie effacée).
+Lignes, polygones et GeoTIFF : inchangés. **Non prouvé sur le Samsung** : le 4e argument de `saveVectorLayerAs` (filtre) et son expression.
+Texte : `plugin/vision-logique.mjs` (`copierEtStyler`) ; test : `tests/points-sans-coordonnees-062.test.mjs`.
+
 ## 5. Styles (annexe de la convention du zip)
 
 **Ordre en vigueur depuis le plugin 0.6.0 (mission 052, 6 novembre 2026)** : style enregistré dans le GeoPackage →

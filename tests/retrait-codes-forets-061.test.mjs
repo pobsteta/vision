@@ -237,10 +237,10 @@ test('le style RDF_UG de la bibliothèque reste (25 styles) et s\'applique encor
 });
 
 // ------------------------------------------------------------------------------------------ 5. version
-test('version du plugin : 0.14.0 (constante et metadata.txt)', () => {
-  assert.equal(L.VERSION, '0.14.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.14\.0$/m);
-  assert.match(lire('README.md'), /Le plugin 0\.14\.0 \(sur `main`\)/);
+test('version du plugin : 0.15.0 (constante et metadata.txt)', () => {
+  assert.equal(L.VERSION, '0.15.0');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.15\.0$/m);
+  assert.match(lire('README.md'), /Le plugin 0\.15\.0 \(sur `main`\)/);
 });
 
 // ------------------------------------------------------------------------------------------ 6. garde : aucune donnée de l'ONF dans le dépôt
