@@ -632,3 +632,4 @@
 2026-12-18 · Pascal · 063 · « oui, je valide les quatre textes » : messages du fichier seul validés mot pour mot (Shapefile seul, format non pris en charge, .json qui n'est pas du GeoJSON, _fichiers.zip réservé ; spec § 3.7).
 2026-12-18 · Pascal · 063 · « oui, je valide, commite et ouvre la PR » : amendement de la spec (§ 1, § 3.1, § 3.7, § 6 critère 11, § 7) et de l'ADR 0008 (fichier seul) accepté en entier, rangement vision-imports/_fichiers/ et registre de sorte « fichier » compris ; PR de pilotage ouverte vers main (porte n° 3). Suite : fiche de la mission 063 (porte n° 2).
 2026-12-18 · Pascal · 063 · « oui, je valide, merge la PR » : PR #86 (amendement fichier seul, pilotage) validée à la porte n° 3, fusionnée par l'orchestrateur.
+2026-12-18 · Pascal · 063 · « oui je valide » : fiche de la mission 063 et équipe validées (porte n° 2) : dev (sonnet) puis relecteur (opus), arrêt à 3 allers-retours ; plugin 0.16.0.
