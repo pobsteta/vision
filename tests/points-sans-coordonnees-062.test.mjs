@@ -275,9 +275,9 @@ test('Vision.qml : passe le filtre en 4e argument de saveVectorLayerAs (3 argume
   assert.match(qml, /Logique\.compterEntites\(couche, function \(l\) \{ return LayerUtils\.createFeatureIterator\(l\); \}, Infinity\)/);
 });
 
-test('version du plugin : 0.15.0 (constante, metadata.txt)', () => {
-  assert.equal(L.VERSION, '0.15.0');
-  assert.match(readFileSync(new URL('../plugin/metadata.txt', import.meta.url), 'utf8'), /^version=0\.15\.0$/m);
+test('version du plugin : 0.16.0 (constante, metadata.txt)', () => {
+  assert.equal(L.VERSION, '0.16.0');
+  assert.match(readFileSync(new URL('../plugin/metadata.txt', import.meta.url), 'utf8'), /^version=0\.16\.0$/m);
 });
 
 // ---------------------------------------------------------------- couche mêlée : « Tiges seules » (décision de Pascal, 11 décembre 2026)

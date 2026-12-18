@@ -63,14 +63,17 @@ Item {
 
   // -------------------------------------------------------------- couches sur la carte
 
-  // Couche du projet marquée (zip, couche) par Vision, ou null.
-  function coucheMarquee(zip, nom) {
+  // Couche du projet marquée (zip, couche) par Vision, ou null. Mission 063 : `fichier` (non vide) = fichier seul, marque
+  // vision/fichier au lieu de vision/zip.
+  function coucheMarquee(zip, nom, fichier) {
     if (!qgisProject) return null;
     const couches = ProjectUtils.mapLayers(qgisProject);
+    const cle = fichier ? "vision/fichier" : "vision/zip";
+    const valeur = fichier ? fichier : zip;
     for (const id in couches) {
       const l = couches[id];
       if (!l || typeof l.customProperty !== "function") continue;
-      if (String(l.customProperty("vision/zip", "")) === zip && String(l.customProperty("vision/couche", "")) === nom) return l;
+      if (String(l.customProperty(cle, "")) === valeur && String(l.customProperty("vision/couche", "")) === nom) return l;
     }
     return null;
   }
@@ -80,7 +83,7 @@ Item {
   // quelle (pas de double chargement). La logique pose readOnly ensuite.
   function chargeur() {
     const dossier = Logique.dossierCopies(dossierProjet());
-    return function (source, nom, zipDeLaCopie) {
+    return function (source, nom, zipDeLaCopie, fichierDeLaCopie) {
       // Mission 048 : le fond embarqué n'est pas une couche du zip (ni zip ni registre) ; marque propre, lecture seule par nature.
       if (Logique.estSourceFondEmbarque(source)) {
         const fond = LayerUtils.loadRasterLayer(source, nom);
@@ -95,14 +98,17 @@ Item {
       }
       // Copie GeoPackage (ADR 0008) : le zip est donné ; couche en /vsizip/ : il se lit dans la source.
       const zip = zipDeLaCopie ? String(zipDeLaCopie) : Logique.zipDeLaSource(source, dossier);
-      const deja = coucheMarquee(zip, nom);
+      // Mission 063 : couche d'un fichier seul (4e argument) : marque vision/fichier, pas de zip.
+      const fichier = fichierDeLaCopie ? String(fichierDeLaCopie) : "";
+      const deja = coucheMarquee(zip, nom, fichier);
       // Mission 049 : une couche déjà au projet n'est rendue que valide ; invalide -> null (même résultat visible : « illisible »),
       // et la logique ne libère jamais une couche du projet (coucheDuProjet).
       if (deja) return deja.isValid ? deja : null;
       // Mission 024 : un GeoTIFF (chemin_vsi en .tif ou .tiff) se recharge en raster.
       const couche = Logique.estSourceRaster(source) ? LayerUtils.loadRasterLayer(source, nom) : LayerUtils.loadVectorLayer(source, nom);
       if (couche && couche.isValid) {
-        couche.setCustomProperty("vision/zip", zip);
+        if (fichier !== "") couche.setCustomProperty("vision/fichier", fichier);
+        else couche.setCustomProperty("vision/zip", zip);
         couche.setCustomProperty("vision/couche", nom);
         ProjectUtils.addMapLayer(qgisProject, couche);
       }
@@ -210,7 +216,8 @@ Item {
   // Mission 053 : une couche du cache ONF (marque vision/cache) appartient aussi au projet (forme R2 corrigée, point 2).
   function coucheDuProjet(couche) {
     if (!couche || typeof couche.customProperty !== "function") return false;
-    return String(couche.customProperty("vision/zip", "")) !== "" || String(couche.customProperty("vision/cache", "")) !== "";
+    return String(couche.customProperty("vision/zip", "")) !== "" || String(couche.customProperty("vision/fichier", "")) !== ""
+      || String(couche.customProperty("vision/cache", "")) !== "";
   }
 
   function libererCouche(couche) {
@@ -248,8 +255,15 @@ Item {
   }
 
   // Ajoute à la carte une couche acceptée, marquée (zip, couche). `zipDonne` : le zip de la copie
-  // GeoPackage (ADR 0008) ; à défaut il se lit dans une source /vsizip/.
-  function ajouterALaCarte(couche, nom, source, zipDonne) {
+  // GeoPackage (ADR 0008) ; à défaut il se lit dans une source /vsizip/. Mission 063 : `estFichier` vrai = `zipDonne` est le nom
+  // d'un fichier seul, marque vision/fichier.
+  function ajouterALaCarte(couche, nom, source, zipDonne, estFichier) {
+    if (estFichier === true) {
+      couche.setCustomProperty("vision/fichier", String(zipDonne));
+      couche.setCustomProperty("vision/couche", nom);
+      ProjectUtils.addMapLayer(qgisProject, couche);
+      return;
+    }
     const zip = zipDonne ? String(zipDonne) : Logique.zipDeLaSource(source, Logique.dossierCopies(dossierProjet()));
     couche.setCustomProperty("vision/zip", zip);
     couche.setCustomProperty("vision/couche", nom);
@@ -308,8 +322,8 @@ Item {
     });
   }
 
-  function retirerDeLaCarte(zip, nom) {
-    const l = coucheMarquee(zip, nom);
+  function retirerDeLaCarte(zip, nom, fichier) {
+    const l = coucheMarquee(zip, nom, fichier);
     if (l) ProjectUtils.removeMapLayer(qgisProject, String(l.id));
   }
 
@@ -320,6 +334,18 @@ Item {
     for (const id in couches) {
       const l = couches[id];
       if (l && typeof l.customProperty === "function" && String(l.customProperty("vision/zip", "")) === zip) ids.push(String(l.id));
+    }
+    for (let i = 0; i < ids.length; i++) ProjectUtils.removeMapLayer(qgisProject, ids[i]);
+  }
+
+  // Mission 063 : retire de la carte les couches d'un fichier seul (réimport sous le même nom), marque vision/fichier.
+  function retirerLeFichierDeLaCarte(fichier) {
+    if (!qgisProject) return;
+    const couches = ProjectUtils.mapLayers(qgisProject);
+    const ids = [];
+    for (const id in couches) {
+      const l = couches[id];
+      if (l && typeof l.customProperty === "function" && String(l.customProperty("vision/fichier", "")) === fichier) ids.push(String(l.id));
     }
     for (let i = 0; i < ids.length; i++) ProjectUtils.removeMapLayer(qgisProject, ids[i]);
   }
@@ -412,13 +438,53 @@ Item {
     }
     const nom = String(recu);
     const chemin = dossier + "/" + nom;
-    if (!Logique.estNomDeZip(nom)) {
+    // Mission 063 (spec § 3.7) : tri par l'extension. Shapefile seul, autre format, nom sans extension, `_fichiers.zip` : refusés
+    // avec les textes validés par Pascal, la copie faite par le sélecteur est effacée.
+    const tri = Logique.trierSelection(nom);
+    if (tri.voie === "refus") {
       const e = Logique.effacerCopie(platformUtilities, chemin, dossier);
-      message("« " + nom + " » n'est pas un zip : rien n'est importé. " + e.message);
+      message(tri.message + "\n" + e.message);
       return;
     }
     if (!FileUtils.fileExists(chemin)) {
       message(nom + " : la copie a échoué (fichier absent après le choix) ; rien n'est importé.");
+      return;
+    }
+    if (tri.voie === "fichier") {
+      // Fichier seul : jamais lu en mémoire (ni taille, ni plafond de 100 Mo, ni lecture du contenu) ; GDAL l'ouvre sur le disque.
+      // Ni `octets` ni `lireTexte` : la logique ne lit pas un fichier seul. Mêmes services que le zip (mêmes contrôles, même style).
+      const rf = Logique.importerFichier({
+        visionId: id,
+        dossierProjet: dossierProjet(),
+        nomFichier: nom,
+        reglages: reglages,
+        styles: Styles,
+        bibliotheque: Bibliotheque.BIBLIOTHEQUE,
+        infosCouche: infosCouche,
+        reecrireCouche: reecrireCouche,
+        nombreEntites: nombreEntites,
+        compterSansGeometrie: compterSansGeometrie,
+        filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
+        ecrireFichier: ecrireFichier,
+        effacerFichier: effacerFichier,
+        existe: function (chemin) { return FileUtils.fileExists(chemin); },
+        ouvrirCouche: ouvrirCouche,
+        libererCouche: function (c) { libererCouche(c); },
+        coucheDuProjet: coucheDuProjet,
+        tablesGpkg: tablesGpkg,
+        styleGpkg: styleGpkg,
+        retirerLeFichierDeLaCarte: function (f) { vision.retirerLeFichierDeLaCarte(f); },
+        decrireCouche: decrireCouche,
+        controlerCouche: controlerCouche,
+        ajouterALaCarte: ajouterALaCarte,
+        maintenant: function () { return new Date(); }
+      });
+      let texteFichier = rf.message;
+      if (rf.chargees.length === 0 && !Logique.fichierUtilise(reglages, id, nom)) {
+        texteFichier += "\n" + Logique.effacerCopie(platformUtilities, chemin, dossier).message;
+      }
+      message(texteFichier);
+      registreChange();
       return;
     }
     const taille = tailleFichier(chemin);
@@ -480,14 +546,16 @@ Item {
   }
 
   // Geste 7 : retirer une couche (carte, registre, copie si plus aucune couche ne s'en sert).
-  function retirer(zip, couche) {
+  // Mission 063 : `fichier` (nom d'un fichier seul) à la place de `zip` pour une couche de fichier seul.
+  function retirer(zip, couche, fichier) {
     const r = Logique.retirerCouche({
       visionId: visionId(),
       dossierProjet: dossierProjet(),
       zip: zip,
+      fichier: fichier,
       couche: couche,
       reglages: reglages,
-      retirerDeLaCarte: function (nom) { vision.retirerDeLaCarte(zip, nom); },
+      retirerDeLaCarte: function (nom) { vision.retirerDeLaCarte(zip, nom, fichier); },
       existe: function (chemin) { return FileUtils.fileExists(chemin); },
       effacerFichier: effacerFichier,
       platformUtilities: platformUtilities
