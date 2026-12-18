@@ -36,7 +36,7 @@ _Modèle de carte :_
 
 ## Terminé
 
-- [064-contexte-import](missions/064-contexte-import.md) · depuis le cycle 7 · fusionnée (18 décembre 2026, sur l'ordre de Pascal « termine tout »), plugin 0.16.1 ; essai Samsung de non-régression à faire par Pascal
+- [064-contexte-import](missions/064-contexte-import.md) · depuis le cycle 7 · fusionnée (18 décembre 2026, sur l'ordre de Pascal « termine tout »), plugin 0.16.1 ; essai Samsung de non-régression réussi (Pascal, 18 décembre 2026)
   - Homme : `dev` puis `relecteur`
   - Mission : un seul contexte d'import dans Vision.qml, comportement inchangé ; tests de non-régression du cas 8 de la 063
   - Moyens : tests sous Node ; essai Samsung (zip et fichier seul) en 0.16.1
