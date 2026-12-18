@@ -520,10 +520,13 @@ test('Vision.qml : l\'appel à Logique.retirerCouche passe existe (FileUtils.fil
   assert.match(appel[0], /effacerFichier: effacerFichier/, `effacerFichier non branché : ${R}`);
 });
 
-test('Vision.qml : l\'appel à Logique.importerZip passe existe (FileUtils.fileExists), sinon l\'effacement du réimport est « non vérifiable »', () => {
+test('Vision.qml : le contexte d\'import (importerZip et importerFichier) passe existe (FileUtils.fileExists), sinon l\'effacement du réimport est « non vérifiable »', () => {
   const qml = readFileSync(new URL('../plugin/Vision.qml', import.meta.url), 'utf8');
-  const appel = /Logique\.importerZip\(\{[\s\S]*?\n\s*\}\);/.exec(qml);
-  assert.ok(appel, 'appel à Logique.importerZip introuvable dans Vision.qml');
-  assert.match(appel[0], /maintenant:/, 'l\'appel capturé doit couvrir tout l\'objet de contexte');
-  assert.match(appel[0], /existe: function \(chemin\) \{ return FileUtils\.fileExists\(chemin\); \}/, 'existe non branché pour importerZip');
+  const contexte = /function contexteImport\([\s\S]*?\n  \}\n/.exec(qml);
+  assert.ok(contexte, 'contexteImport introuvable dans Vision.qml');
+  assert.match(contexte[0], /maintenant:/, 'la fonction capturée doit couvrir tout l\'objet de contexte');
+  assert.match(contexte[0], /existe: function \(chemin\) \{ return FileUtils\.fileExists\(chemin\); \}/, 'existe non branché dans le contexte d\'import');
+  const recu = /function zipRecu\([\s\S]*?\n  \}\n/.exec(qml)[0];
+  assert.match(recu, /Logique\.importerZip\(cz\)/, 'importerZip reçoit le contexte commun');
+  assert.match(recu, /Logique\.importerFichier\(cf\)/, 'importerFichier reçoit le contexte commun');
 });

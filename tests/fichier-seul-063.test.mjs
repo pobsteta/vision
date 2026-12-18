@@ -472,9 +472,9 @@ test('nom de fichier non simple (« | », « / », « .. », ni extension d\'un 
 });
 
 // ---------------------------------------------------------------------------------------------- version, panneau, bridge, README
-test('version du plugin : 0.16.0 (mission 063), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.16.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.0$/m);
+test('version du plugin : 0.16.1 (mission 063), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.16.1');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.1$/m);
 });
 
 test('panneau : bouton « Ajouter un zip ou un fichier » ; la ligne d\'une couche montre son fichier d\'origine entre parenthèses', () => {
@@ -495,7 +495,7 @@ test('Vision.qml : le tri passe par Logique.trierSelection, la copie refusée es
   assert.ok(iFichier > 0 && iFichier < iTaille, 'le fichier seul est traité avant toute lecture du zip');
   const voie = recu.slice(recu.indexOf('tri.voie === "fichier"'), iTaille);
   assert.ok(voie.length > 0 && !/readFileContent|tailleFichier|listageSur|octetsDe/.test(voie), 'aucune lecture en mémoire sur la voie du fichier seul');
-  assert.match(q, /retirerLeFichierDeLaCarte: function \(f\) \{ vision\.retirerLeFichierDeLaCarte\(f\); \}/);
+  assert.match(q, /\.retirerLeFichierDeLaCarte = function \(f\) \{ vision\.retirerLeFichierDeLaCarte\(f\); \};/);
   assert.match(q, /function retirer\(zip, couche, fichier\)/);
   assert.match(q, /vision\/fichier/);
 });

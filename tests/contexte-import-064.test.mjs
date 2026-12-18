@@ -171,14 +171,14 @@ test('Vision.qml : le fichier seul n\'a ni octets ni lireTexte ; le zip a octets
   const voieFichier = z.slice(z.indexOf('tri.voie === "fichier"'), iTaille);
   assert.ok(iF > 0 && iF < iTaille);
   assert.match(voieFichier, /nomFichier/);
-  assert.match(voieFichier, /retirerLeFichierDeLaCarte: function \(f\) \{ vision\.retirerLeFichierDeLaCarte\(f\); \}/);
+  assert.match(voieFichier, /\.retirerLeFichierDeLaCarte = function \(f\) \{ vision\.retirerLeFichierDeLaCarte\(f\); \};/);
   assert.ok(!/octets|lireTexte|readFileContent|retirerLeZipDeLaCarte|nomZip/.test(voieFichier), 'rien du zip, aucune lecture en mémoire');
   assert.ok(!/octets|lireTexte/.test(fonction('contexteImport')), 'le contexte commun ne lit rien en mémoire');
   const voieZip = z.slice(iTaille);
   assert.match(voieZip, /nomZip/);
   assert.match(voieZip, /octets/);
   assert.match(voieZip, /lireTexte/);
-  assert.match(voieZip, /retirerLeZipDeLaCarte: function \(zip\) \{ vision\.retirerLeZipDeLaCarte\(zip\); \}/);
+  assert.match(voieZip, /\.retirerLeZipDeLaCarte = function \(zip\) \{ vision\.retirerLeZipDeLaCarte\(zip\); \};/);
 });
 
 test('version du plugin : 0.16.1 (mission 064), constante et metadata.txt', () => {

@@ -67,7 +67,7 @@ Avec du réseau, refais **exactement le même geste** : Paramètres, Plugins, «
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.16.0 (sur `main`) fait ce qui suit. Pas plus.
+Le plugin 0.16.1 (sur `main`) fait ce qui suit. Pas plus.
 
 ### Ce que le plugin lit
 

@@ -88,7 +88,7 @@ test('panneau : ligne permanente sous le bouton du cache, ligne conditionnelle, 
   assert.doesNotMatch(bloc, /Dialog|Popup|modal/i);
 });
 
-test('version du plugin : 0.16.0 (mission 014, après la 055), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.16.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.0$/m);
+test('version du plugin : 0.16.1 (mission 014, après la 055), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.16.1');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.1$/m);
 });

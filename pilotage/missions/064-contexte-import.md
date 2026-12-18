@@ -50,3 +50,10 @@ sans rien changer au comportement ; on y ajoute pour le zip seulement ce qui lui
 
 - **Relecteur :** `relecteur`, puis Pascal. Critère d'arrêt : 3 allers-retours.
 - **Qui tranche :** Pascal (PR).
+
+## Statut (ajout du 18 décembre 2026, réalisation par `dev`)
+
+- **Réalisée, en attente de relecture** (branche `mission/064-contexte-import`). Tests d'abord (commit f2fda45, `tests/contexte-import-064.test.mjs`, 11 tests), puis le code. Plugin **0.16.1** (`metadata.txt`, `VERSION`, README ; seule la valeur change dans les tests qui figent la version).
+- **Fait** : `contexteImport(id)` dans `plugin/Vision.qml` prépare les 22 services communs ; `zipRecu` l'appelle pour les deux voies et y ajoute `nomFichier` + `retirerLeFichierDeLaCarte` (fichier seul) ou `nomZip`, `octets`, `lireTexte`, `retirerLeZipDeLaCarte` (zip). Le contexte commun n'a ni `octets` ni `lireTexte`. `libererCouche` est désormais passé tel quel aux deux voies (l'enveloppe du fichier seul ne faisait qu'écarter une valeur de retour que la fonction ne rend pas). Aucun texte ni comportement changé.
+- **Cas 8** : sept tests (quatre ordres d'import/retrait, réimport du fichier, `zip` indéfini et `fichier` nul, `rmFile` qui refuse) : tous verts, aucun défaut de la logique ; l'écart de la 063 n'est pas reproduit.
+- **Tests adaptés, sans rien affaiblir** : `bibliotheque-052` (bibliothèque passée : cherchée dans `zipRecu` avant, dans `contexteImport` après) ; `lecture-formats-dev` (`tablesGpkg` branché) et `style-gpkg-047` (`styleGpkg` branché) : idem ; `retrait-nettoyage` (`existe` branché : avant sur l'appel `importerZip`, après sur `contexteImport`, et en plus `importerZip` et `importerFichier` reçoivent ce contexte) ; `fichier-seul-063` (enveloppe de `retirerLeFichierDeLaCarte` : forme littérale remplacée par l'affectation `cf.retirerLeFichierDeLaCarte = …`, même corps) ; `fuite-couches-049` (deux `libererCouche: libererCouche,` : avant importerZip + démarrage, après contexteImport + démarrage, donc le fichier seul est couvert aussi ; non modifié).

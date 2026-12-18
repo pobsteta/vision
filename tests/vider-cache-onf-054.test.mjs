@@ -186,9 +186,9 @@ test('confirmation : refermée seule au bout de 15 secondes (constante)', () => 
   assert.equal(L.VIDER_CONFIRMATION_DELAI_MS, 15000);
 });
 
-test('version du plugin : 0.16.0 (mission 054), constante et metadata.txt', () => {
-  assert.equal(L.VERSION, '0.16.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.0\s*$/m);
+test('version du plugin : 0.16.1 (mission 054), constante et metadata.txt', () => {
+  assert.equal(L.VERSION, '0.16.1');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.1\s*$/m);
 });
 
 test('bouton visible seulement quand un cache ONF est inscrit au registre (jamais pour les seuls zips, un cache incomplet ou un registre vide)', () => {

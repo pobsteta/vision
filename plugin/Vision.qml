@@ -422,6 +422,36 @@ Item {
     source = platformUtilities.getFile(prefixeEnCours, "{filename}", "*/*", vision);
   }
 
+  // Mission 064 : services communs aux deux imports (zip et fichier seul), préparés en un seul endroit. N'y entre ni `octets` ni
+  // `lireTexte` : un fichier seul n'est jamais lu en mémoire ; chaque voie y ajoute ce qui lui est propre (zip : nomZip, octets,
+  // lireTexte, retirerLeZipDeLaCarte ; fichier seul : nomFichier, retirerLeFichierDeLaCarte).
+  function contexteImport(id) {
+    return {
+      visionId: id,
+      dossierProjet: dossierProjet(),
+      reglages: reglages,
+      styles: Styles,
+      bibliotheque: Bibliotheque.BIBLIOTHEQUE,
+      infosCouche: infosCouche,
+      reecrireCouche: reecrireCouche,
+      nombreEntites: nombreEntites,
+      compterSansGeometrie: compterSansGeometrie,
+      filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
+      ecrireFichier: ecrireFichier,
+      effacerFichier: effacerFichier,
+      existe: function (chemin) { return FileUtils.fileExists(chemin); },
+      ouvrirCouche: ouvrirCouche,
+      libererCouche: libererCouche,
+      coucheDuProjet: coucheDuProjet,
+      tablesGpkg: tablesGpkg,
+      styleGpkg: styleGpkg,
+      decrireCouche: decrireCouche,
+      controlerCouche: controlerCouche,
+      ajouterALaCarte: ajouterALaCarte,
+      maintenant: function () { return new Date(); }
+    };
+  }
+
   // Geste 5 : la copie est arrivée (QField l'annonce même si elle a échoué : on vérifie).
   function zipRecu(recu) {
     const id = visionId();
@@ -453,32 +483,10 @@ Item {
     if (tri.voie === "fichier") {
       // Fichier seul : jamais lu en mémoire (ni taille, ni plafond de 100 Mo, ni lecture du contenu) ; GDAL l'ouvre sur le disque.
       // Ni `octets` ni `lireTexte` : la logique ne lit pas un fichier seul. Mêmes services que le zip (mêmes contrôles, même style).
-      const rf = Logique.importerFichier({
-        visionId: id,
-        dossierProjet: dossierProjet(),
-        nomFichier: nom,
-        reglages: reglages,
-        styles: Styles,
-        bibliotheque: Bibliotheque.BIBLIOTHEQUE,
-        infosCouche: infosCouche,
-        reecrireCouche: reecrireCouche,
-        nombreEntites: nombreEntites,
-        compterSansGeometrie: compterSansGeometrie,
-        filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
-        ecrireFichier: ecrireFichier,
-        effacerFichier: effacerFichier,
-        existe: function (chemin) { return FileUtils.fileExists(chemin); },
-        ouvrirCouche: ouvrirCouche,
-        libererCouche: function (c) { libererCouche(c); },
-        coucheDuProjet: coucheDuProjet,
-        tablesGpkg: tablesGpkg,
-        styleGpkg: styleGpkg,
-        retirerLeFichierDeLaCarte: function (f) { vision.retirerLeFichierDeLaCarte(f); },
-        decrireCouche: decrireCouche,
-        controlerCouche: controlerCouche,
-        ajouterALaCarte: ajouterALaCarte,
-        maintenant: function () { return new Date(); }
-      });
+      const cf = contexteImport(id);
+      cf.nomFichier = nom;
+      cf.retirerLeFichierDeLaCarte = function (f) { vision.retirerLeFichierDeLaCarte(f); };
+      const rf = Logique.importerFichier(cf);
       let texteFichier = rf.message;
       if (rf.chargees.length === 0 && !Logique.fichierUtilise(reglages, id, nom)) {
         texteFichier += "\n" + Logique.effacerCopie(platformUtilities, chemin, dossier).message;
@@ -501,34 +509,12 @@ Item {
     }
     // Zip réimporté sous le même nom : ses couches sont retirées de la carte (par importerZip,
     // une fois sûr qu'au moins une couche est lisible) puis rechargées.
-    const r = Logique.importerZip({
-      visionId: id,
-      dossierProjet: dossierProjet(),
-      nomZip: nom,
-      octets: octets,
-      reglages: reglages,
-      styles: Styles,
-      bibliotheque: Bibliotheque.BIBLIOTHEQUE,
-      infosCouche: infosCouche,
-      lireTexte: lireTexte,
-      reecrireCouche: reecrireCouche,
-      nombreEntites: nombreEntites,
-      compterSansGeometrie: compterSansGeometrie,
-      filtrePoints: function (authid) { return Controles.expressionPointsValables(authid); },
-      ecrireFichier: ecrireFichier,
-      effacerFichier: effacerFichier,
-      existe: function (chemin) { return FileUtils.fileExists(chemin); },
-      ouvrirCouche: ouvrirCouche,
-      libererCouche: libererCouche,
-      coucheDuProjet: coucheDuProjet,
-      tablesGpkg: tablesGpkg,
-      styleGpkg: styleGpkg,
-      retirerLeZipDeLaCarte: function (zip) { vision.retirerLeZipDeLaCarte(zip); },
-      decrireCouche: decrireCouche,
-      controlerCouche: controlerCouche,
-      ajouterALaCarte: ajouterALaCarte,
-      maintenant: function () { return new Date(); }
-    });
+    const cz = contexteImport(id);
+    cz.nomZip = nom;
+    cz.octets = octets;
+    cz.lireTexte = lireTexte;
+    cz.retirerLeZipDeLaCarte = function (zip) { vision.retirerLeZipDeLaCarte(zip); };
+    const r = Logique.importerZip(cz);
     let texte = r.message;
     if (r.chargees.length === 0 && !Logique.zipUtilise(reglages, id, nom)) {
       texte += "\n" + Logique.effacerCopie(platformUtilities, chemin, dossier).message;
