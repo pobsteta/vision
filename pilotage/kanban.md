@@ -43,14 +43,13 @@ _Modèle de carte :_
 
 ## Planifié
 
-- [063-fichier-seul](missions/063-fichier-seul.md) · depuis le cycle 7 · amendement fusionné (PR #86) ; équipe validée par Pascal le 18 décembre 2026 (porte n° 2), confiée au `dev`
-  - Homme : `dev` puis `relecteur` (validés à la porte n° 2)
-  - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
-  - Moyens : spec § 3.7 et ADR 0008 (amendement du 18 décembre 2026) ; tests sous Node ; essai sur le Samsung (critère 11)
-
 
 ## Terminé
 
+- [063-fichier-seul](missions/063-fichier-seul.md) · depuis le cycle 7 · fusionnée (PR #87, 18 décembre 2026), plugin 0.16.0 ; essai Samsung fait (11 cas) ; écart non reproduit à surveiller (copie restée au premier retrait du cas 8)
+  - Homme : `dev` puis `relecteur` (validés à la porte n° 2)
+  - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
+  - Moyens : spec § 3.7 et ADR 0008 (amendement du 18 décembre 2026) ; tests sous Node ; essai sur le Samsung (critère 11)
 - [061-retrait-codes-forets-et-regle-ug](missions/061-retrait-codes-forets-et-regle-ug.md) · depuis le cycle 7 · fusionnée (PR #80, 9 décembre 2026), plugin 0.14.0 ; essai sur le Samsung jugé bon par Pascal ; clôturée par Pascal
   - Homme : `dev`, puis `archiviste`, puis `relecteur`
   - Mission : forêts publiques sans étiquette ; table des codes des forêts et règle de style UG retirées
