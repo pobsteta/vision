@@ -43,6 +43,11 @@ _Modèle de carte :_
 
 ## Planifié
 
+- [064-contexte-import](missions/064-contexte-import.md) · depuis le cycle 7 · confiée au `dev` le 18 décembre 2026 (ordre de Pascal)
+  - Homme : `dev` puis `relecteur`
+  - Mission : un seul contexte d'import dans Vision.qml, comportement inchangé ; tests de non-régression du cas 8 de la 063
+  - Moyens : tests sous Node ; essai Samsung (zip et fichier seul) en 0.16.1
+
 
 ## Terminé
 
