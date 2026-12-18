@@ -29,11 +29,6 @@ _Modèle de carte :_
   - Mission : Notice de JFC — cycle prévu en attente
   - Moyens : convention 017, fichiers bruts de JFC
 
-- 063-fichier-seul (fiche à rédiger) · depuis le cycle 7 · en attente : amendement de la spec § 7 et de l'ADR 0008 (Pascal, 18 décembre 2026)
-  - Homme : `dev` puis `relecteur` (à valider à la porte n° 2)
-  - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
-  - Moyens : spec § 7 et ADR 0008 à amender d'abord ; essai sur le Samsung
-
 ## Validé
 
 - [062-tiges-sans-coordonnees](missions/062-tiges-sans-coordonnees.md) · depuis le cycle 7 · en relecture (PR #85, issue #84), plugin 0.15.0 ; 3 allers-retours faits, relecteur : prête avec réserves ; reste l'essai sur le Samsung et la validation de Pascal
@@ -48,6 +43,10 @@ _Modèle de carte :_
 
 ## Planifié
 
+- [063-fichier-seul](missions/063-fichier-seul.md) · depuis le cycle 7 · amendement fusionné (PR #86) ; équipe validée par Pascal le 18 décembre 2026 (porte n° 2), confiée au `dev`
+  - Homme : `dev` puis `relecteur` (validés à la porte n° 2)
+  - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
+  - Moyens : spec § 3.7 et ADR 0008 (amendement du 18 décembre 2026) ; tests sous Node ; essai sur le Samsung (critère 11)
 
 
 ## Terminé

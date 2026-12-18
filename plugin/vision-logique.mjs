@@ -12,7 +12,7 @@
 // Aucune fonction ne touche QField : tout passe par les objets reçus (réglages, chargerCouche,
 // existe, platformUtilities), que Vision.qml branche sur l'API de QField (plugin/PLAN.md § 5).
 
-export const VERSION = '0.15.0';
+export const VERSION = '0.16.0';
 
 // Mission 038 : comptage des entités par itérateur. Dans QGIS 3a92eb3, `featureCount()` (qgsvectorlayer.h l. 1701,
 // `long long featureCount() const final;`) n'est ni Q_PROPERTY ni Q_INVOKABLE : QML ne peut pas l'appeler. QField v4.3.7
@@ -328,6 +328,45 @@ export function estNomDeZip(nom) {
   return estNomSimple(nom) && nom.length > 4 && /\.zip$/i.test(nom);
 }
 
+// Mission 063 (spec § 3.7, ADR 0008 amendée) : un fichier seul est traité comme un zip qui ne contiendrait que lui. Ses couches
+// réécrites vont dans vision-imports/_fichiers/<nom du fichier>/ ; `_fichiers` est un dossier réservé, comme `_cache-onf`.
+export const NOM_DOSSIER_FICHIERS = '_fichiers';
+const EXTENSIONS_FICHIER_SEUL = ['geojson', 'json', 'gpkg', 'tif', 'tiff'];
+
+// Nom simple, sans « | » (séparateur d'URI de couche : la copie est ouverte par son chemin), d'une extension prise en charge
+// (casse indifférente) et d'un nom de base non vide.
+export function estNomDeFichierSeul(nom) {
+  if (!estNomSimple(nom) || nom.indexOf('|') >= 0) return false;
+  const ext = extensionDe(nom);
+  // Le nom de base (sans l'extension) est lui-même un nom simple : ni vide, ni « . », ni « .. » (« ..geojson »).
+  return EXTENSIONS_FICHIER_SEUL.indexOf(ext) >= 0 && estNomSimple(nom.substring(0, nom.length - ext.length - 1));
+}
+
+// Textes validés mot pour mot par Pascal le 18 décembre 2026 (spec § 3.7). `nom` : le nom du fichier choisi.
+export function messageShapefileSeul(nom) {
+  return `${nom} : un Shapefile se donne en zip (.shp, .shx, .dbf, .prj ensemble) ; rien n'est importé.`;
+}
+export function messageFormatNonPris(nom) {
+  return `${nom} : format non pris en charge (zip, GeoJSON, GeoPackage ou GeoTIFF) ; rien n'est importé.`;
+}
+export function messageJsonNonGeojson(nom) {
+  return `${nom} : pas une couche GeoJSON ; rien n'est importé.`;
+}
+
+// Tri de ce que le sélecteur Android vient de copier, par l'extension (spec § 3.7). Rend { voie: 'zip' | 'fichier' } ou
+// { voie: 'refus', message } (la copie est alors à effacer). Un Shapefile seul, une autre extension, un nom sans extension :
+// refusés. `_fichiers.zip` : refusé (nom réservé). Ne lit rien.
+export function trierSelection(nom) {
+  const simple = estNomSimple(nom);
+  if (simple && estNomDeZip(nom)) {
+    if (dossierDuZip(nom).toLowerCase() === NOM_DOSSIER_FICHIERS) return { voie: 'refus', message: messageZipReserve(nom) };
+    return { voie: 'zip' };
+  }
+  if (simple && EXTENSIONS_SHAPEFILE.indexOf(extensionDe(nom)) >= 0) return { voie: 'refus', message: messageShapefileSeul(nom) };
+  if (estNomDeFichierSeul(nom)) return { voie: 'fichier' };
+  return { voie: 'refus', message: messageFormatNonPris(nom) };
+}
+
 // Segments d'un chemin relatif : aucun vide, aucun « . » ni « .. ».
 function segmentsSains(relatif) {
   if (typeof relatif !== 'string' || relatif === '') return false;
@@ -490,8 +529,9 @@ export function couchesDuZip(noms, tables) {
 // Source /vsizip/ d'une couche du zip (copie du zip dans vision-imports/) : l'entrée elle-même (le .shp
 // pour un Shapefile) ; pour une table de GeoPackage, « |layername=<table> ». Un GeoPackage aux tables
 // inconnues ou sans table (table: null) n'a PAS de source : '' (QGIS ouvrirait sa première table en silence).
+// Mission 063 : un fichier seul (`c.fichierSeul`) s'ouvre sur le disque, dans sa copie, sans /vsizip/.
 export function sourceDeLaCouche(copie, c) {
-  const base = '/vsizip/' + copie + '/' + c.entree;
+  const base = c.fichierSeul === true ? copie : '/vsizip/' + copie + '/' + c.entree;
   if (c.format !== 'gpkg') return base;
   if (typeof c.table !== 'string' || !nomDeTableSur(c.table)) return '';
   return base + '|layername=' + c.table;
@@ -657,11 +697,15 @@ export function lireRegistre(reglages, visionId) {
 
 // Mission 053 (forme R2 corrigée, docs/referentiels/cache-zone-qfield.md § 4) : la clé est (sorte, zip, couche). Une entrée
 // de zip n'a pas de `cache` ; une entrée du cache ONF a `cache: 'onf'` et pas de `zip` : les deux ne se confondent jamais.
-function memeCouche(e, zip, couche, cache) {
+// Mission 063 : une entrée de fichier seul porte `fichier` et pas `zip` ; la clé est (sorte, zip ou fichier, couche), un zip et un
+// fichier de même nom ne se confondent jamais. `fichier` (nom) donné : on cherche une entrée de fichier ; sinon, de zip ou de cache.
+function memeCouche(e, zip, couche, cache, fichier) {
   if (!e || typeof e !== 'object') return false;
   const sorte = typeof cache === 'string' ? cache : '';
   const sienne = typeof e.cache === 'string' ? e.cache : '';
-  return sienne === sorte && e.zip === zip && e.couche === couche;
+  if (sienne !== sorte || e.couche !== couche) return false;
+  if (typeof fichier === 'string') return e.zip === undefined && e.fichier === fichier;
+  return e.fichier === undefined && e.zip === zip;
 }
 
 // Remplace l'entrée de même (sorte, zip, couche) à sa place, ou ajoute à la fin.
@@ -669,7 +713,7 @@ export function inscrire(reglages, visionId, entree) {
   const liste = lireRegistre(reglages, visionId).slice();
   let place = -1;
   for (let i = 0; i < liste.length; i++) {
-    if (memeCouche(liste[i], entree.zip, entree.couche, entree.cache)) {
+    if (memeCouche(liste[i], entree.zip, entree.couche, entree.cache, entree.fichier)) {
       if (place < 0) { place = i; liste[i] = entree; } else { liste.splice(i, 1); i--; }
     }
   }
@@ -682,24 +726,36 @@ export function retirer(reglages, visionId, cible) {
   const reste = [];
   let retiree = false;
   for (let i = 0; i < liste.length; i++) {
-    if (memeCouche(liste[i], cible.zip, cible.couche, cible.cache)) retiree = true; else reste.push(liste[i]);
+    if (memeCouche(liste[i], cible.zip, cible.couche, cible.cache, cible.fichier)) retiree = true; else reste.push(liste[i]);
   }
   if (!retiree) return { retiree: false, zipInutile: false };
   ecrireRegistre(reglages, visionId, reste);
   let encore = 0;
-  for (let i = 0; i < reste.length; i++) if (reste[i] && reste[i].zip === cible.zip) encore++;
+  for (let i = 0; i < reste.length; i++) if (deLOrigine(reste[i], cible.zip, cible.fichier)) encore++;
+  // `zipInutile` : plus aucune couche ne se sert de la copie (du zip, ou du fichier seul : mission 063).
   return { retiree: true, zipInutile: encore === 0 };
 }
 
-function nombreDeCouchesDuZip(reglages, visionId, zip) {
+// Entrée de l'origine donnée : le zip `zip`, ou (si `fichier` est un nom) le fichier seul `fichier`.
+function deLOrigine(e, zip, fichier) {
+  if (!e || typeof e !== 'object') return false;
+  if (typeof fichier === 'string') return e.zip === undefined && e.fichier === fichier;
+  return e.fichier === undefined && e.zip === zip;
+}
+
+function nombreDeCouchesDeLOrigine(reglages, visionId, zip, fichier) {
   const liste = lireRegistre(reglages, visionId);
   let n = 0;
-  for (let i = 0; i < liste.length; i++) if (liste[i] && liste[i].zip === zip) n++;
+  for (let i = 0; i < liste.length; i++) if (deLOrigine(liste[i], zip, fichier)) n++;
   return n;
 }
 
 export function zipUtilise(reglages, visionId, zip) {
-  return nombreDeCouchesDuZip(reglages, visionId, zip) > 0;
+  return nombreDeCouchesDeLOrigine(reglages, visionId, zip, undefined) > 0;
+}
+
+export function fichierUtilise(reglages, visionId, fichier) {
+  return nombreDeCouchesDeLOrigine(reglages, visionId, undefined, fichier) > 0;
 }
 
 // Entrée saine : nom de zip simple, couche nommée, et soit `chemin` (copie GeoPackage, ADR 0008 :
@@ -708,6 +764,7 @@ export function zipUtilise(reglages, visionId, zip) {
 function entreeSaine(e) {
   if (!e || typeof e !== 'object') return false;
   if (e.cache !== undefined) return entreeDuCacheSaine(e);
+  if (e.fichier !== undefined) return entreeDeFichierSaine(e);
   if (!estNomDeZip(e.zip)) return false;
   if (typeof e.couche !== 'string' || e.couche === '') return false;
   if (typeof e.chemin === 'string') {
@@ -717,6 +774,17 @@ function entreeSaine(e) {
   }
   if (typeof e.chemin_vsi !== 'string' || e.chemin_vsi.indexOf(e.zip + '/') !== 0) return false;
   return segmentsSains(e.chemin_vsi);
+}
+
+// Mission 063 : entrée de fichier seul saine : nom de fichier simple d'une extension prise en charge, pas de `zip`, couche nommée ;
+// vecteur : chemin exactement « _fichiers/<fichier>/<couche>.gpkg » ; GeoTIFF : chemin = le fichier, couche = son nom sans extension.
+function entreeDeFichierSaine(e) {
+  if (e.zip !== undefined || !estNomDeFichierSeul(e.fichier)) return false;
+  if (typeof e.couche !== 'string' || !estNomSimple(e.couche) || typeof e.chemin !== 'string') return false;
+  const ext = extensionDe(e.fichier);
+  if (ext === 'tif' || ext === 'tiff') return e.chemin === e.fichier && e.couche === e.fichier.substring(0, e.fichier.length - ext.length - 1);
+  if (e.chemin.indexOf('|') >= 0 || e.chemin.indexOf('\\') >= 0 || !segmentsSains(e.chemin)) return false;
+  return e.chemin === NOM_DOSSIER_FICHIERS + '/' + e.fichier + '/' + e.couche + '.gpkg';
 }
 
 // --------------------------------------------------------------------------- messages
@@ -735,9 +803,11 @@ function nomsDe(liste) {
 
 // Mission 049 : QField rend toute couche chargée par LayerUtils en CppOwnership (v4.3.7, qflayerutils.cpp l. 618 et 624) :
 // personne ne la libère si elle n'est pas ajoutée au projet. `liberer(couche)` libère une couche invalide (une seule fois).
-function chargerSansPlanter(chargerCouche, source, nom, zip, liberer) {
+// Mission 063 : `fichier` (nom d'un fichier seul) est passé en 4e argument du chargeur, qui marque alors la couche « fichier ».
+function chargerSansPlanter(chargerCouche, source, nom, zip, liberer, fichier) {
   try {
-    const c = zip === undefined ? chargerCouche(source, nom) : chargerCouche(source, nom, zip);
+    const c = fichier !== undefined ? chargerCouche(source, nom, undefined, fichier)
+      : (zip === undefined ? chargerCouche(source, nom) : chargerCouche(source, nom, zip));
     if (!c) return { couche: null, raison: 'illisible' };
     if (!c.isValid) {
       if (typeof liberer === 'function') liberer(c);
@@ -901,10 +971,12 @@ export function dossierDuZip(nomZip) {
 }
 
 // Chemins de la copie d'une couche vecteur : relatif à vision-imports/ ('Serre/UG.gpkg'), absolu.
-export function cheminsDeLaCopie(dossierProjet, nomZip, nomCouche) {
+// Mission 063 : fichier seul (4e argument vrai) : « _fichiers/<nom du fichier>/<couche>.gpkg ».
+export function cheminsDeLaCopie(dossierProjet, nomZip, nomCouche, fichierSeul) {
   const base = dossierCopies(dossierProjet);
-  const relatif = dossierDuZip(nomZip) + '/' + nomCouche + '.gpkg';
-  return { relatif, gpkg: base === '' ? '' : base + '/' + relatif, qml: base === '' ? '' : base + '/' + dossierDuZip(nomZip) + '/' + nomCouche + '.qml' };
+  const dir = fichierSeul === true ? NOM_DOSSIER_FICHIERS + '/' + nomZip : dossierDuZip(nomZip);
+  const relatif = dir + '/' + nomCouche + '.gpkg';
+  return { relatif, gpkg: base === '' ? '' : base + '/' + relatif, qml: base === '' ? '' : base + '/' + dir + '/' + nomCouche + '.qml' };
 }
 
 // Garde avant toute écriture (saveVectorLayerAs crée les dossiers et écrase sans contrôle de
@@ -918,9 +990,12 @@ export function peutEcrireCopie(chemin, dossier) {
   if (chemin.indexOf('|') >= 0) return false;
   for (let i = 0; i < chemin.length; i++) if (chemin.charCodeAt(i) < 0x20) return false;
   const reste = chemin.substring(dossier.length + 1).split('/');
-  if (reste.length !== 2) return false;
-  if (/\.zip$/i.test(reste[0]) || !/\.(gpkg|qml)$/.test(reste[1]) || /^\.(gpkg|qml)$/.test(reste[1])) return false;
-  return true;
+  if (reste.length < 2 || reste.length > 3) return false;
+  const fin = reste[reste.length - 1];
+  if (!/\.(gpkg|qml)$/.test(fin) || /^\.(gpkg|qml)$/.test(fin)) return false;
+  // Mission 063 : « _fichiers/<fichier seul>/<couche>.gpkg|qml » ; le dossier réservé n'est jamais le dossier d'un zip.
+  if (reste.length === 3) return reste[0] === NOM_DOSSIER_FICHIERS && estNomDeFichierSeul(reste[1]);
+  return !/\.zip$/i.test(reste[0]) && reste[0].toLowerCase() !== NOM_DOSSIER_FICHIERS;
 }
 
 // Mission 047 : style enregistré dans le GeoPackage pour la table de `c`, par le service facultatif
@@ -930,7 +1005,7 @@ export function peutEcrireCopie(chemin, dossier) {
 function styleEnregistre(ctx, nomZip, c) {
   if (typeof ctx.styleGpkg !== 'function' || typeof c.table !== 'string') return null;
   let r = null;
-  try { r = ctx.styleGpkg('/vsizip/' + cheminCopie(ctx.dossierProjet, nomZip) + '/' + c.entree, c.table); } catch (e) { r = null; }
+  try { r = ctx.styleGpkg(c.fichierSeul === true ? cheminCopie(ctx.dossierProjet, nomZip) : '/vsizip/' + cheminCopie(ctx.dossierProjet, nomZip) + '/' + c.entree, c.table); } catch (e) { r = null; }
   if (!r || typeof r !== 'object') return null;
   if (r.etat === 'illisible') return { etat: 'illisible' };
   if (r.etat === 'lu' && typeof r.texte === 'string') return { etat: 'lu', texte: r.texte };
@@ -1022,7 +1097,7 @@ function qmlAbsent(ctx, chemin, dossier) {
 function copierEtStyler(ctx, couche, c, nomZip, noms, suivi, points) {
   const fichier = nomAffiche(c);
   const dossier = dossierCopies(ctx.dossierProjet);
-  const p = cheminsDeLaCopie(ctx.dossierProjet, nomZip, c.couche);
+  const p = cheminsDeLaCopie(ctx.dossierProjet, nomZip, c.couche, c.fichierSeul === true);
   if (!peutEcrireCopie(p.gpkg, dossier) || !peutEcrireCopie(p.qml, dossier)) {
     return { ok: false, message: `${fichier} : nom non écrivable dans vision-imports/, couche refusée` };
   }
@@ -1112,6 +1187,8 @@ function cheminsProteges(dossier, autres) {
     if (!e || typeof e !== 'object' || typeof e.chemin !== 'string') continue;
     // Mission 053 : le chemin d'une entrée du cache ONF est relatif à vision-imports/_cache-onf/ (R2, point 4).
     if (e.cache !== undefined) { proteger(dossier + '/' + CACHE_ONF.dossier + '/' + e.chemin); continue; }
+    // Mission 063 : un fichier seul protège sa copie GeoPackage (« _fichiers/<fichier>/<couche>.gpkg ») ; un GeoTIFF n'en a pas.
+    if (e.fichier !== undefined) { if (/\.gpkg$/.test(e.chemin)) proteger(dossier + '/' + e.chemin); continue; }
     proteger(dossier + '/' + e.chemin);
     if (estNomDeZip(e.zip) && estNomSimple(e.couche)) proteger(dossier + '/' + dossierDuZip(e.zip) + '/' + e.couche + '.gpkg');
   }
@@ -1126,13 +1203,15 @@ function cheminsProteges(dossier, autres) {
 // effacées avant la réécriture de son .gpkg ; le .gpkg et le .qml ne le sont jamais ici.
 const ANNEXES_COUCHE = ['.gpkg-wal', '.gpkg-shm', '.gpkg.aux.xml'];
 const PHRASE_NON_VERIFIABLE = 'Effacement non vérifiable : fichiers peut-être restés.';
-function effacerFichiersDeCouche(ctx, zip, couche, autres, suffixes) {
+// Mission 063 : `fichierSeul` vrai = `zip` est le nom d'un fichier seul, dont les couches sont dans « _fichiers/<fichier>/ ».
+function effacerFichiersDeCouche(ctx, zip, couche, autres, suffixes, fichierSeul) {
   const liste = Array.isArray(suffixes) ? suffixes : SUFFIXES_COUCHE;
   const restes = [];
   const bilan = { restes, nonVerifiable: false };
   try {
-    if (!estNomDeZip(zip) || !estNomSimple(couche) || couche.indexOf('|') >= 0) return bilan;
-    if (/\.zip$/i.test(dossierDuZip(zip))) return bilan;
+    if (!(fichierSeul === true ? estNomDeFichierSeul(zip) : estNomDeZip(zip)) || !estNomSimple(couche) || couche.indexOf('|') >= 0) return bilan;
+    if (fichierSeul !== true && /\.zip$/i.test(dossierDuZip(zip))) return bilan;
+    const dir = fichierSeul === true ? NOM_DOSSIER_FICHIERS + '/' + zip : dossierDuZip(zip);
     const dossier = dossierCopies(ctx.dossierProjet);
     if (dossier === '') return bilan;
     if (typeof ctx.existe !== 'function') { bilan.nonVerifiable = true; return bilan; }
@@ -1141,7 +1220,7 @@ function effacerFichiersDeCouche(ctx, zip, couche, autres, suffixes) {
     else if (ctx.platformUtilities && typeof ctx.platformUtilities.rmFile === 'function') rm = (c) => ctx.platformUtilities.rmFile(c);
     const proteges = cheminsProteges(dossier, autres);
     for (let i = 0; i < liste.length; i++) {
-      const chemin = dossier + '/' + dossierDuZip(zip) + '/' + couche + liste[i];
+      const chemin = dossier + '/' + dir + '/' + couche + liste[i];
       if (Object.prototype.hasOwnProperty.call(proteges, chemin)) continue;
       if (!peutEffacer(chemin, dossier)) continue;
       try { if (!ctx.existe(chemin)) continue; } catch (e) { continue; }
@@ -1164,7 +1243,7 @@ function noterEffacement(cumul, bilan) {
 // Tables des GeoPackage du zip, par le service `ctx.tablesGpkg(source, entree)` (Vision.qml : tablesDuGpkg
 // sur QField) : il rend la liste des tables vecteur, [] si aucune, ou autre chose (null, exception) si
 // illisibles. Service absent : tables inconnues, donc « tables illisibles » (jamais ouvert sans layername).
-function tablesDesGpkg(ctx, copie, noms) {
+function tablesDesGpkg(ctx, copie, noms, fichierSeul) {
   const tables = {};
   if (typeof ctx.tablesGpkg !== 'function') return tables;
   const sans = couchesDuZip(noms);
@@ -1172,7 +1251,7 @@ function tablesDesGpkg(ctx, copie, noms) {
     const c = sans[i];
     if (c.format !== 'gpkg' || Object.prototype.hasOwnProperty.call(tables, c.entree)) continue;
     let liste = null;
-    try { liste = ctx.tablesGpkg('/vsizip/' + copie + '/' + c.entree, c.entree); } catch (e) { liste = null; }
+    try { liste = ctx.tablesGpkg(fichierSeul === true ? copie : '/vsizip/' + copie + '/' + c.entree, c.entree); } catch (e) { liste = null; }
     if (!Array.isArray(liste)) continue;
     let saine = true;
     for (let k = 0; k < liste.length; k++) if (!nomDeTableSur(liste[k])) saine = false;
@@ -1201,28 +1280,56 @@ function ouvrirDuZip(ctx, copie, c, suivi) {
 export function importerZip(ctx) {
   const suivi = creerSuivi(ctx);
   try {
-    return importerZipSuivi(ctx, suivi);
+    return importerZipSuivi(ctx, suivi, false);
   } finally {
     suivi.toutLiberer();
   }
 }
 
-function importerZipSuivi(ctx, suivi) {
+// Mission 063 (spec § 3.7) : un fichier seul (`ctx.nomFichier` : .geojson, .json, .gpkg, .tif, .tiff déjà copié dans vision-imports/
+// par le sélecteur) est traité par la MÊME chaîne qu'un zip, comme un zip qui ne contiendrait que lui : mêmes contrôles, même style,
+// même registre. Il n'est jamais lu en mémoire (ni `octets`, ni `lireTexte`, aucun plafond de taille) : les couches s'ouvrent sur
+// le disque, dans la copie. Services en plus : `retirerLeFichierDeLaCarte(nom)` ; `ajouterALaCarte` reçoit `true` en 5e argument.
+export function importerFichier(ctx) {
+  const suivi = creerSuivi(ctx);
+  try {
+    return importerZipSuivi(ctx, suivi, true);
+  } finally {
+    suivi.toutLiberer();
+  }
+}
+
+// `fichierSeul` : l'origine des couches est un fichier seul, et non un zip. La variable `nomZip` désigne alors le nom du fichier.
+function importerZipSuivi(ctx, suivi, fichierSeul) {
   const vide = (message) => ({ chargees: [], refusees: [], ecartees: [], message });
   if (!ctx || !estUuid(ctx.visionId)) return vide("Projet non Vision (vision_id absent ou invalide) : rien n'est importé.");
-  const nomZip = ctx.nomZip;
-  if (!estNomDeZip(nomZip)) return vide(`Fichier refusé : « ${nomZip} » n'est pas un nom de zip simple (.zip).`);
-  // Mission 053 (R2, point 5) : le dossier d'un zip est son nom sans « .zip » ; un zip dont le dossier serait celui du cache ONF
-  // est refusé avant toute lecture (rien n'est copié ni inscrit).
-  if (estDossierReserve(dossierDuZip(nomZip))) return vide(messageZipReserve(nomZip));
-  if (!dossierProjetSain(ctx.dossierProjet)) return vide("Dossier du projet inconnu : rien n'est importé.");
+  const nomZip = fichierSeul ? ctx.nomFichier : ctx.nomZip;
+  // Clés du registre : (zip ou fichier, couche). `meme` : l'entrée est celle de cette origine et de cette couche.
+  const meme = (x, couche) => memeCouche(x, nomZip, couche, undefined, fichierSeul ? nomZip : undefined);
+  const deCetteOrigine = (x) => deLOrigine(x, nomZip, fichierSeul ? nomZip : undefined);
+  const cible = (couche) => (fichierSeul ? { fichier: nomZip, couche } : { zip: nomZip, couche });
+  const ajouter = (couche, nom, source) => (fichierSeul ? ctx.ajouterALaCarte(couche, nom, source, nomZip, true) : ctx.ajouterALaCarte(couche, nom, source, nomZip));
+  const estGpkg = (x) => x && typeof x.chemin === 'string' && /\.gpkg$/.test(x.chemin);
   let noms;
-  try {
-    const o = octetsDe(ctx.octets);
-    if (o.length > PLAFOND_LISTAGE_OCTETS) return vide(messageListageRefuse(nomZip, o.length));
-    noms = nomsDuZip(o);
-  } catch (e) {
-    return vide(`${nomZip} : ${e.message}`);
+  if (fichierSeul) {
+    // Les textes de refus sont ceux du tri (validés par Pascal) : jamais un texte neuf ici.
+    const tri = trierSelection(nomZip);
+    if (tri.voie !== 'fichier') return vide(tri.message);
+    if (!dossierProjetSain(ctx.dossierProjet)) return vide("Dossier du projet inconnu : rien n'est importé.");
+    noms = [nomZip];
+  } else {
+    if (!estNomDeZip(nomZip)) return vide(`Fichier refusé : « ${nomZip} » n'est pas un nom de zip simple (.zip).`);
+    // Mission 053 (R2, point 5) : le dossier d'un zip est son nom sans « .zip » ; un zip dont le dossier serait celui du cache ONF
+    // (ou, mission 063, `_fichiers`) est refusé avant toute lecture (rien n'est copié ni inscrit).
+    if (estDossierReserve(dossierDuZip(nomZip))) return vide(messageZipReserve(nomZip));
+    if (!dossierProjetSain(ctx.dossierProjet)) return vide("Dossier du projet inconnu : rien n'est importé.");
+    try {
+      const o = octetsDe(ctx.octets);
+      if (o.length > PLAFOND_LISTAGE_OCTETS) return vide(messageListageRefuse(nomZip, o.length));
+      noms = nomsDuZip(o);
+    } catch (e) {
+      return vide(`${nomZip} : ${e.message}`);
+    }
   }
   const copie = cheminCopie(ctx.dossierProjet, nomZip);
   // Un .json n'est une couche que s'il est du GeoJSON (spec § 3.1). Mission 044 : un .json écarté (contenu
@@ -1231,11 +1338,14 @@ function importerZipSuivi(ctx, suivi) {
   // Contenu illisible (cas de l'appareil, lireTexte rend null) : on tente le chargement.
   const couches = [];
   const ecartees = [];
-  const ecarter = (c) => ecartees.push({ couche: c.couche, entree: c.entree, message: `${nomAffiche(c)} : ${PHRASE_JSON_ECARTE}` });
-  const candidates = couchesDuZip(noms, tablesDesGpkg(ctx, copie, noms));
+  // Fichier seul : le texte validé « <nom> : pas une couche GeoJSON ; rien n'est importé. » (rien d'autre n'est importé).
+  const ecarter = (c) => ecartees.push({ couche: c.couche, entree: c.entree, message: fichierSeul ? messageJsonNonGeojson(nomZip) : `${nomAffiche(c)} : ${PHRASE_JSON_ECARTE}` });
+  const candidates = couchesDuZip(noms, tablesDesGpkg(ctx, copie, noms, fichierSeul));
+  if (fichierSeul) for (let i = 0; i < candidates.length; i++) candidates[i].fichierSeul = true;
   for (let i = 0; i < candidates.length; i++) {
     const c = candidates[i];
-    if (c.json && ctx.styles && typeof ctx.styles.estGeoJson === 'function' && typeof ctx.lireTexte === 'function') {
+    // Un fichier seul n'est jamais lu en mémoire : un .json est ouvert d'abord (plus bas), écarté s'il ne s'ouvre pas.
+    if (!fichierSeul && c.json && ctx.styles && typeof ctx.styles.estGeoJson === 'function' && typeof ctx.lireTexte === 'function') {
       let texte = null;
       try { texte = ctx.lireTexte(nomZip, c.entree); } catch (e) { texte = null; }
       if (typeof texte === 'string' && !ctx.styles.estGeoJson(texte)) { ecarter(c); continue; }
@@ -1246,7 +1356,12 @@ function importerZipSuivi(ctx, suivi) {
   const sansCouche = () => {
     // Décision n° 11 : zip réimporté sans aucune couche lisible = import avorté (registre et carte
     // intacts : ce retour précède le retrait de la décision n° 8).
-    const dejaImporte = lireRegistre(ctx.reglages, ctx.visionId).some((e) => e && typeof e === 'object' && e.zip === nomZip);
+    const dejaImporte = lireRegistre(ctx.reglages, ctx.visionId).some(deCetteOrigine);
+    if (fichierSeul && ecartees.length > 0) {
+      const r = vide(ecartees.map((e) => e.message).join('\n'));
+      r.ecartees = ecartees;
+      return r;
+    }
     const base = dejaImporte
       ? `aucune couche lisible dans ${nomZip}, rien changé`
       : `Aucune couche GeoJSON, Shapefile, GeoPackage ou GeoTIFF dans ${nomZip}.`;
@@ -1283,7 +1398,7 @@ function importerZipSuivi(ctx, suivi) {
   // Ouverture de toutes les couches AVANT de toucher au registre ou à la carte (décision n° 13) :
   // un zip réimporté dont aucune couche ne s'ouvre est un import avorté, rien n'est retiré.
   const ouvertes = {};
-  const dejaImporte = lireRegistre(ctx.reglages, ctx.visionId).some((e) => e && typeof e === 'object' && e.zip === nomZip);
+  const dejaImporte = lireRegistre(ctx.reglages, ctx.visionId).some(deCetteOrigine);
   if (dejaImporte) {
     let nbLisibles = 0;
     for (let i = 0; i < couches.length; i++) {
@@ -1298,7 +1413,9 @@ function importerZipSuivi(ctx, suivi) {
     if (nbLisibles === 0) return sansCouche();
   }
   // Retrait de la carte des couches de ce zip (réimport), seulement maintenant.
-  if (typeof ctx.retirerLeZipDeLaCarte === 'function') ctx.retirerLeZipDeLaCarte(nomZip);
+  if (fichierSeul) {
+    if (typeof ctx.retirerLeFichierDeLaCarte === 'function') ctx.retirerLeFichierDeLaCarte(nomZip);
+  } else if (typeof ctx.retirerLeZipDeLaCarte === 'function') ctx.retirerLeZipDeLaCarte(nomZip);
   // Décision n° 8 : le zip réimporté remplace l'ancien en entier. Les couches de ce zip qui n'y
   // sont plus sortent du registre (la copie du zip est écrasée par QField ; les copies des
   // couches, réécrites par saveVectorLayerAs).
@@ -1308,10 +1425,11 @@ function importerZipSuivi(ctx, suivi) {
   const anciennes = lireRegistre(ctx.reglages, ctx.visionId);
   for (let i = 0; i < anciennes.length; i++) {
     const e = anciennes[i];
-    if (e && typeof e === 'object' && e.zip === nomZip && !Object.prototype.hasOwnProperty.call(presentes, e.couche)) {
-      retirer(ctx.reglages, ctx.visionId, { zip: nomZip, couche: e.couche });
-      if (typeof e.chemin === 'string') {
-        noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, e.couche, lireRegistre(ctx.reglages, ctx.visionId)));
+    if (deCetteOrigine(e) && !Object.prototype.hasOwnProperty.call(presentes, e.couche)) {
+      retirer(ctx.reglages, ctx.visionId, cible(e.couche));
+      // Un GeoTIFF de fichier seul (chemin = le fichier) n'a pas de copie GeoPackage à effacer.
+      if (typeof e.chemin === 'string' && (!fichierSeul || estGpkg(e))) {
+        noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, e.couche, lireRegistre(ctx.reglages, ctx.visionId), undefined, fichierSeul));
       }
     }
   }
@@ -1360,9 +1478,9 @@ function importerZipSuivi(ctx, suivi) {
     }
     const refuser = (message) => {
       // Réimport : une couche acceptée au premier import puis refusée ne doit pas rester au registre.
-      const etaitInscrite = lireRegistre(ctx.reglages, ctx.visionId).some((x) => memeCouche(x, nomZip, c.couche) && typeof x.chemin === 'string');
-      retirer(ctx.reglages, ctx.visionId, { zip: nomZip, couche: c.couche });
-      if (etaitInscrite) noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, c.couche, lireRegistre(ctx.reglages, ctx.visionId)));
+      const etaitInscrite = lireRegistre(ctx.reglages, ctx.visionId).some((x) => meme(x, c.couche) && typeof x.chemin === 'string' && (!fichierSeul || estGpkg(x)));
+      retirer(ctx.reglages, ctx.visionId, cible(c.couche));
+      if (etaitInscrite) noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, c.couche, lireRegistre(ctx.reglages, ctx.visionId), undefined, fichierSeul));
       refusees.push({ couche: c.couche, entree: c.entree, raison: message, message });
     };
     if (!verdict.charge) { refuser(verdict.message); continue; }
@@ -1375,29 +1493,30 @@ function importerZipSuivi(ctx, suivi) {
       for (let k = 0; k < verdict.avertissements.length; k++) avertissements.push(verdict.avertissements[k]);
       try {
         suivi.garder(r.couche);
-        ctx.ajouterALaCarte(r.couche, c.couche, source, nomZip);
+        ajouter(r.couche, c.couche, source);
       } catch (e) {
         refuser(nom + ' : ajout à la carte impossible');
         continue;
       }
-      inscrire(ctx.reglages, ctx.visionId, {
-        zip: nomZip, couche: c.couche, chemin_vsi: nomZip + '/' + c.entree, style: STYLE_DEFAUT, ajoutee_le: maintenant().toISOString(),
-      });
+      // Fichier seul : lu dans sa copie (chemin = le fichier, relatif à vision-imports/), sans `zip`.
+      inscrire(ctx.reglages, ctx.visionId, fichierSeul
+        ? { fichier: nomZip, couche: c.couche, chemin: nomZip, style: STYLE_DEFAUT, ajoutee_le: maintenant().toISOString() }
+        : { zip: nomZip, couche: c.couche, chemin_vsi: nomZip + '/' + c.entree, style: STYLE_DEFAUT, ajoutee_le: maintenant().toISOString() });
       chargees.push({ couche: c.couche, entree: c.entree, source, style: STYLE_DEFAUT });
       continue;
     }
     // Mission 014 : couche gardée (déjà au registre) = ses annexes -wal, -shm, .aux.xml sont effacées avant la réécriture
     // de son .gpkg. Si l'une résiste, la couche n'est pas réécrite : ancienne copie et registre inchangés, fichier nommé.
-    const etaitGardee = anciennes.some((x) => x && typeof x === 'object' && memeCouche(x, nomZip, c.couche) && typeof x.chemin === 'string');
+    const etaitGardee = anciennes.some((x) => x && typeof x === 'object' && meme(x, c.couche) && typeof x.chemin === 'string');
     if (etaitGardee) {
-      const autresEntrees = lireRegistre(ctx.reglages, ctx.visionId).filter((x) => !memeCouche(x, nomZip, c.couche));
-      const bilanAnnexes = effacerFichiersDeCouche(ctx, nomZip, c.couche, autresEntrees, ANNEXES_COUCHE);
+      const autresEntrees = lireRegistre(ctx.reglages, ctx.visionId).filter((x) => !meme(x, c.couche));
+      const bilanAnnexes = effacerFichiersDeCouche(ctx, nomZip, c.couche, autresEntrees, ANNEXES_COUCHE, fichierSeul);
       noterEffacement(bilanEfface, bilanAnnexes);
       if (bilanAnnexes.restes.length > 0) {
         suivi.liberer(r.couche);
         // Décision de Pascal (26 novembre 2026) : la couche gardée a été retirée de la carte plus haut ; elle y revient depuis son
         // ANCIENNE copie (fichier et registre inchangés), en lecture seule. Ouverture ratée : rien d'ajouté, rien d'inventé.
-        const ancienne = anciennes.find((x) => x && typeof x === 'object' && memeCouche(x, nomZip, c.couche) && typeof x.chemin === 'string');
+        const ancienne = anciennes.find((x) => x && typeof x === 'object' && meme(x, c.couche) && typeof x.chemin === 'string');
         const rendu = dossierCopies(ctx.dossierProjet) + '/' + ancienne.chemin;
         const o = chargerSansPlanter(ctx.ouvrirCouche, rendu + '|layername=' + c.couche, c.couche, undefined, suivi.liberer);
         suivi.suivre(o.couche);
@@ -1405,7 +1524,7 @@ function importerZipSuivi(ctx, suivi) {
           try {
             o.couche.readOnly = true;
             suivi.garder(o.couche);
-            ctx.ajouterALaCarte(o.couche, c.couche, rendu, nomZip);
+            ajouter(o.couche, c.couche, rendu);
           } catch (e) { /* ajout impossible : la couche reste sur le disque et au registre, revient à la réouverture */ }
         }
         continue;
@@ -1418,8 +1537,8 @@ function importerZipSuivi(ctx, suivi) {
     if (!cp.ok) {
       // Mission 062 : copie filtrée refusée = fichiers de la copie effacés comme ceux d'un autre refus.
       if (cp.aEffacer) {
-        const autres = lireRegistre(ctx.reglages, ctx.visionId).filter((x) => !memeCouche(x, nomZip, c.couche));
-        noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, c.couche, autres));
+        const autres = lireRegistre(ctx.reglages, ctx.visionId).filter((x) => !meme(x, c.couche));
+        noterEffacement(bilanEfface, effacerFichiersDeCouche(ctx, nomZip, c.couche, autres, undefined, fichierSeul));
       }
       refuser(cp.message);
       continue;
@@ -1433,19 +1552,15 @@ function importerZipSuivi(ctx, suivi) {
     try {
       cp.copie.readOnly = true;
       suivi.garder(cp.copie);
-      ctx.ajouterALaCarte(cp.copie, c.couche, cp.rendu, nomZip);
+      ajouter(cp.copie, c.couche, cp.rendu);
     } catch (e) {
       refuser(nom + ' : ajout à la carte impossible');
       continue;
     }
     // Inscription après chaque couche (spec § 1, geste 5).
-    const ligne = {
-      zip: nomZip,
-      couche: c.couche,
-      chemin: cp.relatif,
-      style: cp.style,
-      ajoutee_le: maintenant().toISOString(),
-    };
+    const ligne = fichierSeul
+      ? { fichier: nomZip, couche: c.couche, chemin: cp.relatif, style: cp.style, ajoutee_le: maintenant().toISOString() }
+      : { zip: nomZip, couche: c.couche, chemin: cp.relatif, style: cp.style, ajoutee_le: maintenant().toISOString() };
     if (cp.qml !== '') ligne.qml = cp.qml;
     inscrire(ctx.reglages, ctx.visionId, ligne);
     chargees.push({ couche: c.couche, entree: c.entree, source: cp.rendu, style: cp.style });
@@ -1530,6 +1645,18 @@ export function demarrerProjet(ctx) {
     const e = saines[i];
     // Mission 053 : le cache ONF est rechargé après les couches des zips (cache en tête de liste, arbitrage n° 6).
     if (e.cache !== undefined) { entreesCache.push(e); continue; }
+    if (e.fichier !== undefined) {
+      // Mission 063 : fichier seul. Vecteur : sa copie GeoPackage (« _fichiers/<fichier>/<couche>.gpkg »), lecture seule ; GeoTIFF :
+      // le fichier lui-même, relu dans sa copie (pas de readOnly sur un raster). Chargeur : 4e argument = le fichier (marque « fichier »).
+      const raster = estSourceRaster(e.chemin);
+      if (!ctx.existe(dossier + '/' + e.chemin)) { absentes.push({ fichier: e.fichier, couche: e.couche, copie: true }); continue; }
+      const source = dossier + '/' + e.chemin + (raster ? '' : '|layername=' + e.couche);
+      const rf = chargerSansPlanter(ctx.chargerCouche, source, e.couche, undefined, liberer, e.fichier);
+      if (!rf.couche) { illisibles.push({ fichier: e.fichier, couche: e.couche }); continue; }
+      if (!raster) rf.couche.readOnly = true;
+      rechargees.push({ fichier: e.fichier, couche: e.couche });
+      continue;
+    }
     if (typeof e.chemin === 'string') {
       // Copie GeoPackage (ADR 0008) : rechargée depuis le disque, le zip n'est pas relu ; son .qml
       // est à côté, QGIS l'applique seul au chargement.
@@ -1568,7 +1695,8 @@ export function demarrerProjet(ctx) {
     lignes.push(`${douteuses} ${pluriel(douteuses, 'entrée douteuse retirée', 'entrées douteuses retirées')} du registre (aucun fichier effacé)`);
   }
   const zipsAbsents = absentes.filter((a) => !a.copie).length;
-  const copiesAbsentes = absentes.length - zipsAbsents;
+  const copiesDeFichiers = absentes.filter((a) => a.fichier !== undefined).length;
+  const copiesAbsentes = absentes.length - zipsAbsents - copiesDeFichiers;
   if (zipsAbsents > 0) {
     lignes.push(zipsAbsents === 1
       ? "1 couche n'a pas pu être rechargée : zip absent"
@@ -1578,6 +1706,12 @@ export function demarrerProjet(ctx) {
     lignes.push(copiesAbsentes === 1
       ? "1 couche n'a pas pu être rechargée : copie absente (réimporter le zip)"
       : `${copiesAbsentes} couches n'ont pas pu être rechargées : copie absente (réimporter le zip)`);
+  }
+  // Mission 063 : même message pour un fichier seul, avec « réimporter le fichier ».
+  if (copiesDeFichiers > 0) {
+    lignes.push(copiesDeFichiers === 1
+      ? "1 couche n'a pas pu être rechargée : copie absente (réimporter le fichier)"
+      : `${copiesDeFichiers} couches n'ont pas pu être rechargées : copie absente (réimporter le fichier)`);
   }
   if (illisibles.length > 0) {
     lignes.push(illisibles.length === 1
@@ -1630,30 +1764,33 @@ export function retirerCouche(ctx) {
   if (!ctx || !estUuid(ctx.visionId)) {
     return { efface: false, message: "Projet non Vision (vision_id absent ou invalide) : rien n'est retiré." };
   }
-  const zip = ctx.zip;
+  // Mission 063 : `ctx.fichier` (nom) = couche d'un fichier seul ; `zip` désigne alors ce fichier, qui joue le rôle du zip.
+  const fichierSeul = typeof ctx.fichier === 'string';
+  const zip = fichierSeul ? ctx.fichier : ctx.zip;
   const couche = ctx.couche;
   if (typeof ctx.retirerDeLaCarte === 'function') ctx.retirerDeLaCarte(couche);
   const avant = lireRegistre(ctx.reglages, ctx.visionId);
   let vectorielle = false;
   for (let i = 0; i < avant.length; i++) {
-    if (memeCouche(avant[i], zip, couche) && typeof avant[i].chemin === 'string') vectorielle = true;
+    if (memeCouche(avant[i], zip, couche, undefined, fichierSeul ? zip : undefined) && typeof avant[i].chemin === 'string'
+      && (!fichierSeul || /\.gpkg$/.test(avant[i].chemin))) vectorielle = true;
   }
-  const r = retirer(ctx.reglages, ctx.visionId, { zip, couche });
+  const r = retirer(ctx.reglages, ctx.visionId, fichierSeul ? { fichier: zip, couche } : { zip, couche });
   if (!r.retiree) return { efface: false, message: `Couche absente du registre : ${couche}.` };
   const debut = `Couche retirée : ${couche}.`;
   // Fichiers réécrits de la couche (mission 031) : après la carte et le registre, jamais bloquant.
   let phrase = '';
   if (vectorielle) {
-    const b = effacerFichiersDeCouche(ctx, zip, couche, lireRegistre(ctx.reglages, ctx.visionId));
+    const b = effacerFichiersDeCouche(ctx, zip, couche, lireRegistre(ctx.reglages, ctx.visionId), undefined, fichierSeul);
     if (b.restes.length > 0) phrase = ` Fichiers restés sur l'appareil : ${b.restes.join(', ')}.`;
     if (b.nonVerifiable) phrase += ` ${PHRASE_NON_VERIFIABLE}`;
   }
   if (!r.zipInutile) {
-    const n = nombreDeCouchesDuZip(ctx.reglages, ctx.visionId, zip);
+    const n = nombreDeCouchesDeLOrigine(ctx.reglages, ctx.visionId, fichierSeul ? undefined : zip, fichierSeul ? zip : undefined);
     return { efface: false, message: `${debut}${phrase} La copie ${zip} sert encore à ${n} ${pluriel(n, 'couche', 'couches')}.` };
   }
-  if (!estNomDeZip(zip)) {
-    return { efface: false, message: `${debut}${phrase} Nom de zip douteux au registre : aucun fichier effacé.` };
+  if (fichierSeul ? !estNomDeFichierSeul(zip) : !estNomDeZip(zip)) {
+    return { efface: false, message: `${debut}${phrase} Nom ${fichierSeul ? 'de fichier' : 'de zip'} douteux au registre : aucun fichier effacé.` };
   }
   if (!dossierProjetSain(ctx.dossierProjet)) {
     return { efface: false, message: `${debut}${phrase} Dossier du projet inconnu : aucun fichier effacé (${zip}).` };
@@ -1719,12 +1856,16 @@ export const TEXTES_CACHE_ONF = {
 };
 
 export function messageZipReserve(nomZip) {
+  // Mission 063 : « _fichiers.zip » a son texte (validé par Pascal le 18 décembre 2026, spec § 3.7).
+  if (dossierDuZip(nomZip).toLowerCase() === NOM_DOSSIER_FICHIERS) return `${nomZip} : nom réservé par Vision, rien n'est importé.`;
   return `${nomZip} : nom réservé par Vision (cache ONF), rien n'est importé.`;
 }
 
 // Insensible à la casse : la mémoire partagée d'Android ne distingue pas toujours « _CACHE-ONF » de « _cache-onf ».
+// Mission 063 : « _fichiers » (fichiers seuls) est réservé de la même façon.
 export function estDossierReserve(nom) {
-  return String(nom).toLowerCase() === CACHE_ONF.dossier;
+  const n = String(nom).toLowerCase();
+  return n === CACHE_ONF.dossier || n === NOM_DOSSIER_FICHIERS;
 }
 
 export function coucheOnf(couche) {

@@ -67,7 +67,7 @@ Avec du réseau, refais **exactement le même geste** : Paramètres, Plugins, «
 
 **Tu prépares un zip ?** Lis d'abord [`docs/preparer-son-zip.md`](docs/preparer-son-zip.md) : formats, plafond, noms de couches et styles, messages de refus, en une page.
 
-Le plugin 0.15.0 (sur `main`) fait ce qui suit. Pas plus.
+Le plugin 0.16.0 (sur `main`) fait ce qui suit. Pas plus.
 
 ### Ce que le plugin lit
 
@@ -92,10 +92,14 @@ Un zip peut en contenir **autant qu'on veut** : chaque GeoJSON, chaque Shapefile
 
 1. Mets le zip sur le téléphone, dans n'importe quel dossier (par exemple Téléchargements). Pas besoin de réseau.
 2. Ouvre `vision.qgz`.
-3. Touche le bouton Vision de la barre d'outils des plugins, puis « Ajouter un zip ».
-4. Choisis ton zip dans le sélecteur de fichiers Android. Autorise l'accès au stockage si Android le demande.
+3. Touche le bouton Vision de la barre d'outils des plugins, puis « Ajouter un zip ou un fichier ».
+4. Choisis ton zip, ou un fichier seul, dans le sélecteur de fichiers Android. Autorise l'accès au stockage si Android le demande.
 5. Lis le message du panneau : une ligne par couche refusée ou avertie, qui commence par le **chemin complet de la couche dans le zip**, avec son extension (`FRT.shp : …`, `Serre EA/réf/Parcelles.shp : …`, `d/Serre.gpkg/Releves : …`).
 6. Regarde la carte. Les couches sont **en lecture seule**. Le plugin copie les couches vecteur en GeoPackage dans `vision-imports/` (dossier du projet), avec leur style ; une couche Shapefile apparaît donc comme un GeoPackage. Les GeoTIFF restent lus dans la copie du zip.
+
+### Un fichier seul, sans zip
+
+Le même bouton prend aussi **un fichier seul** : `.geojson`, `.json`, `.gpkg`, `.tif` ou `.tiff` (casse indifférente). Il est traité comme un zip qui ne contiendrait que lui : mêmes contrôles, mêmes couleurs du manuel, mêmes couches en lecture seule qui reviennent à la réouverture. Un GeoPackage donne une couche par table ; un GeoTIFF reste lu dans sa copie. Le fichier n'est jamais lu en mémoire par le plugin, donc **aucun plafond de taille** (le plafond de 100 Mo ne concerne que le zip). Un **Shapefile se donne en zip** : le sélecteur Android ne prend qu'un fichier à la fois, un `.shp` seul est refusé (« un Shapefile se donne en zip (.shp, .shx, .dbf, .prj ensemble) »), comme tout fichier d'un autre format ou sans extension. La copie du fichier est gardée dans `vision-imports/` (jusqu'au retrait de sa dernière couche) ; les couches réécrites sont dans `vision-imports/_fichiers/<nom du fichier>/`. Le nom `_fichiers.zip` est réservé. Non prouvé sur le téléphone : le nom que le sélecteur rend pour un fichier pris dans Drive ou une messagerie, et la copie d'un GeoTIFF de 200 Mo.
 
 ### Retrouver et retirer
 

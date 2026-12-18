@@ -53,7 +53,7 @@ Item {
         Layout.fillWidth: true
         Layout.preferredHeight: 72
         font.pointSize: 18
-        text: "Ajouter un zip"
+        text: "Ajouter un zip ou un fichier"
         onClicked: panneau.vision.ajouterZip()
       }
 
@@ -201,7 +201,7 @@ Item {
             wrapMode: Text.WrapAnywhere
             color: "black"
             font.pointSize: 16
-            text: modelData.couche + "\n(" + modelData.zip + ")"
+            text: modelData.couche + "\n(" + (modelData.zip !== undefined ? modelData.zip : modelData.fichier) + ")"
           }
 
           Button {
@@ -209,7 +209,7 @@ Item {
             Layout.preferredWidth: 160
             font.pointSize: 16
             text: "Retirer"
-            onClicked: panneau.vision.retirer(modelData.zip, modelData.couche)
+            onClicked: panneau.vision.retirer(modelData.zip, modelData.couche, modelData.fichier)
           }
         }
       }
