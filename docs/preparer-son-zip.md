@@ -10,6 +10,12 @@ Page pour JFC. Elle dit **quoi mettre dans le zip** pour que le plugin Vision l'
 4. **Nomme les couches** comme le manuel (`Parcelles`, `FRT`) pour avoir les couleurs du manuel.
 5. Ne nomme pas le zip `_cache-onf.zip`.
 
+**Sans zip** (depuis le plugin 0.16.0) : une seule couche GeoJSON (`.geojson`, `.json`), un GeoPackage (`.gpkg`) ou un
+GeoTIFF (`.tif`, `.tiff`) peut aussi être choisi **seul**, par le même bouton « Ajouter un zip ou un fichier », sans
+plafond de taille ; les règles de cette page (système de coordonnées, France métropolitaine, noms du manuel) valent de
+même. Un **Shapefile se donne toujours en zip** (plusieurs fichiers). Ne nomme pas un zip `_fichiers.zip`. Détail :
+[`spec.md`](spec.md) § 3.7.
+
 ## 1. Les formats acceptés
 
 Extensions sans tenir compte de la casse.
