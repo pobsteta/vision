@@ -36,6 +36,10 @@ _Modèle de carte :_
 
 ## Terminé
 
+- [065-mineurs-tests-064](missions/065-mineurs-tests-064.md) · depuis le cycle 7 · fusionnée (PR #92, 18 décembre 2026), tests seuls, plugin 0.16.1 inchangé
+  - Homme : `dev` puis `relecteur`
+  - Mission : trois mineurs des tests de la 064 (affectation à contexteImport figée, titre périmé, messages vérifiés)
+  - Moyens : tests sous Node ; plugin inchangé (0.16.1)
 - [064-contexte-import](missions/064-contexte-import.md) · depuis le cycle 7 · fusionnée (18 décembre 2026, sur l'ordre de Pascal « termine tout »), plugin 0.16.1 ; essai Samsung de non-régression réussi (Pascal, 18 décembre 2026)
   - Homme : `dev` puis `relecteur`
   - Mission : un seul contexte d'import dans Vision.qml, comportement inchangé ; tests de non-régression du cas 8 de la 063
