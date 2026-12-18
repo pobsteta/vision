@@ -40,3 +40,20 @@ Aucun : tests seuls, plugin inchangé.
 
 - **Relecteur :** `relecteur`. Critère d'arrêt : 3 allers-retours.
 - **Qui tranche :** Pascal (PR).
+
+## Statut (ajout du 18 décembre 2026, réalisation par `dev`)
+
+Fait, tests seuls ; `plugin/` intact (0.16.1).
+
+- **a)** `tests/contexte-import-064.test.mjs` : nouveau test « le contexte du fichier seul et celui du zip sont chacun obtenus par
+  `contexteImport(id)` » (`const cf = contexteImport(id);` / `const cz = contexteImport(id);` dans `zipRecu`, passés à
+  `importerFichier(cf)` / `importerZip(cz)`, compléments `cf.nomFichier` / `cz.nomZip`, ordre obtention puis appel).
+- **b)** `tests/fuite-couches-049.test.mjs` : titre corrigé (« libererCouche (deleteLater) est passé par contexteImport (les deux
+  imports, zip et fichier seul) et à demarrerProjet ») ; assertions inchangées.
+- **c)** `msgs` est vérifiée dans les 7 tests du cas 8, en égalité stricte sur les textes exacts (« N couches chargées : … »,
+  « Couche retirée : … », « La copie … sert encore à n couche(s). », « Copie effacée : … », « Couche absente du registre : … »,
+  « Copie conservée sur l'appareil : … »).
+- **Preuves** (code du plugin altéré à la main puis rétabli par `git checkout`) : `cf` sans `contexteImport` : 2 tests échouent ;
+  `cz` copié sans passer directement par `contexteImport` : 1 ; `importerFichier(cz)` à la place de `(cf)` : 1 ; « Couche retirée »
+  changé : 7 ; « Copie effacée » changé : 6 ; « sert encore à » changé : 4 ; « Copie conservée » changé : 1 ; un seul
+  `libererCouche: libererCouche,` : 1 (le test b).

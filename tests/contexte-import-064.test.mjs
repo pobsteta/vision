@@ -64,12 +64,23 @@ function monde({ rmFileRefuse = false } = {}) {
 }
 
 // ------------------------------------------------------------------------------------------ cas 8 (non-régression)
+// Messages exacts produits par la logique (importer*, retirerCouche, effacerCopie), dans l'ordre des appels de monde().
+const MSG_IMPORT_ZIP = '4 couches chargées : FRT, Essai_p5_13_30_Res, UG, Parcelles';
+const MSG_IMPORT_FIC = `1 couche chargée : ${BASE}`;
+const MSG_RETRAIT_FIC = `Couche retirée : ${BASE}. Copie effacée : ${FIC}`;
+const MSG_RETRAITS_ZIP = [
+  `Couche retirée : FRT. La copie ${ZIP} sert encore à 3 couches.`,
+  `Couche retirée : Essai_p5_13_30_Res. La copie ${ZIP} sert encore à 2 couches.`,
+  `Couche retirée : UG. La copie ${ZIP} sert encore à 1 couche.`,
+  `Couche retirée : Parcelles. Copie effacée : ${ZIP}`,
+];
 test('cas 8 : zip, fichier, retrait du zip puis du fichier : aucune copie ni GeoPackage ne reste, registre vide', () => {
   const w = monde();
   w.importZip(); w.importFic();
   assert.ok(w.coucheZip().length > 0);
   assert.ok(w.restes().includes(ZIP) && w.restes().includes(FIC));
   w.retirerZip(); w.retirerFic();
+  assert.deepEqual(w.msgs, [MSG_IMPORT_ZIP, MSG_IMPORT_FIC, ...MSG_RETRAITS_ZIP, MSG_RETRAIT_FIC]);
   assert.deepEqual(w.restes(), []);
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
 });
@@ -78,6 +89,7 @@ test('cas 8 : zip, fichier, retrait du fichier puis du zip : aucune copie ni Geo
   const w = monde();
   w.importZip(); w.importFic();
   w.retirerFic(); w.retirerZip();
+  assert.deepEqual(w.msgs, [MSG_IMPORT_ZIP, MSG_IMPORT_FIC, MSG_RETRAIT_FIC, ...MSG_RETRAITS_ZIP]);
   assert.deepEqual(w.restes(), []);
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
 });
@@ -86,6 +98,7 @@ test('cas 8 : fichier, zip, retrait du zip puis du fichier : aucune copie ni Geo
   const w = monde();
   w.importFic(); w.importZip();
   w.retirerZip(); w.retirerFic();
+  assert.deepEqual(w.msgs, [MSG_IMPORT_FIC, MSG_IMPORT_ZIP, ...MSG_RETRAITS_ZIP, MSG_RETRAIT_FIC]);
   assert.deepEqual(w.restes(), []);
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
 });
@@ -94,6 +107,7 @@ test('cas 8 : fichier, zip, retrait du fichier puis du zip : aucune copie ni Geo
   const w = monde();
   w.importFic(); w.importZip();
   w.retirerFic(); w.retirerZip();
+  assert.deepEqual(w.msgs, [MSG_IMPORT_FIC, MSG_IMPORT_ZIP, MSG_RETRAIT_FIC, ...MSG_RETRAITS_ZIP]);
   assert.deepEqual(w.restes(), []);
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
 });
@@ -103,6 +117,7 @@ test('cas 8 : le fichier réimporté deux fois n\'a qu\'une entrée ; son retrai
   w.importFic(); w.importFic();
   assert.equal(L.lireRegistre(w.reglages, ID).filter((e) => e.fichier === FIC).length, 1);
   w.retirerFic();
+  assert.deepEqual(w.msgs, [MSG_IMPORT_FIC, MSG_IMPORT_FIC, MSG_RETRAIT_FIC]);
   assert.deepEqual(w.restes(), []);
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
 });
@@ -111,11 +126,14 @@ test('cas 8 : retrait du fichier avec `zip` indéfini ou `fichier` nul, comme le
   const w = monde();
   w.importZip(); w.importFic();
   w.retirerFic({ zip: undefined });
+  assert.deepEqual(w.msgs, [MSG_IMPORT_ZIP, MSG_IMPORT_FIC, MSG_RETRAIT_FIC]);
   assert.ok(!w.restes().includes(FIC), 'la copie du fichier est effacée, celle du zip reste');
   assert.ok(w.restes().includes(ZIP));
   const v = monde();
   v.importFic();
   const r = v.retirerFic({ zip: undefined, fichier: null });
+  assert.equal(r.message, `Couche absente du registre : ${BASE}.`);
+  assert.deepEqual(v.msgs, [MSG_IMPORT_FIC, r.message]);
   assert.match(r.message, /Couche absente du registre/, 'fichier nul : la couche d\'un zip de ce nom n\'existe pas, rien n\'est effacé à tort');
   assert.ok(v.restes().includes(FIC));
 });
@@ -125,7 +143,8 @@ test('cas 8 : rmFile refuse d\'effacer la copie : le message le dit, la copie re
   w.importFic();
   const r = w.retirerFic();
   assert.equal(r.efface, false);
-  assert.ok(r.message.includes(`Copie conservée sur l'appareil : ${FIC}`), r.message);
+  assert.equal(r.message, `Couche retirée : ${BASE}. Copie conservée sur l'appareil : ${FIC}`);
+  assert.deepEqual(w.msgs, [MSG_IMPORT_FIC, r.message]);
   assert.ok(w.restes().includes(FIC), 'la copie reste');
   assert.ok(!w.restes().some((x) => x.endsWith('.gpkg')), 'le GeoPackage de la couche est effacé');
   assert.deepEqual(L.lireRegistre(w.reglages, ID), []);
@@ -162,6 +181,20 @@ test('Vision.qml : zipRecu appelle contexteImport pour les deux voies, importerZ
   assert.equal((z.match(/contexteImport\(/g) || []).length, 2);
   assert.match(z, /Logique\.importerFichier\(/);
   assert.match(z, /Logique\.importerZip\(/);
+});
+
+test('Vision.qml : le contexte du fichier seul et celui du zip sont chacun obtenus par contexteImport(id)', () => {
+  const z = fonction('zipRecu');
+  assert.match(z, /const cf = contexteImport\(id\);/, 'contexte du fichier seul : contexteImport(id)');
+  assert.match(z, /const cz = contexteImport\(id\);/, 'contexte du zip : contexteImport(id)');
+  assert.match(z, /Logique\.importerFichier\(cf\)/, 'le contexte cf est celui d\'importerFichier');
+  assert.match(z, /Logique\.importerZip\(cz\)/, 'le contexte cz est celui d\'importerZip');
+  // cf et cz ne reçoivent que les compléments propres à leur voie, jamais un service commun recopié.
+  for (const [v, cle] of [['cf', 'nomFichier'], ['cz', 'nomZip']]) {
+    assert.match(z, new RegExp(`\\b${v}\\.${cle} = nom;`), `${v}.${cle}`);
+  }
+  assert.ok(z.indexOf('const cf = contexteImport(id);') < z.indexOf('Logique.importerFichier(cf)'), 'cf obtenu avant son import');
+  assert.ok(z.indexOf('const cz = contexteImport(id);') < z.indexOf('Logique.importerZip(cz)'), 'cz obtenu avant son import');
 });
 
 test('Vision.qml : le fichier seul n\'a ni octets ni lireTexte ; le zip a octets, lireTexte, nomZip et retirerLeZipDeLaCarte', () => {

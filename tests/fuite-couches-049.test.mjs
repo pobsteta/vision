@@ -290,7 +290,7 @@ test('ouverture : couche déjà au projet et valide -> jamais libérée, pas rec
 
 // ------------------------------------------------------------------ forme de Vision.qml, version
 
-test('Vision.qml : libererCouche (deleteLater) est passé à importerZip et à demarrerProjet', () => {
+test('Vision.qml : libererCouche (deleteLater) est passé par contexteImport (les deux imports, zip et fichier seul) et à demarrerProjet', () => {
   const qml = readFileSync(resolve(RACINE, 'plugin/Vision.qml'), 'utf8');
   assert.match(qml, /function libererCouche\(couche\) \{\s*couche\.deleteLater\(\);\s*\}/);
   assert.equal((qml.match(/libererCouche: libererCouche,/g) || []).length, 2);
