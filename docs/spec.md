@@ -434,6 +434,8 @@ lecture seule. Seule change la façon d'ouvrir la couche : sur le disque, et non
 
   *Ajout du 18 décembre 2026 (mission 063, réalisation ; précisions de code ; aucun texte neuf pour l'agent, hors la phrase de garde « Nom de fichier douteux au registre : aucun fichier effacé. », sœur de celle du zip, que le panneau n'atteint pas) : (1) entrée d'un GeoTIFF seul : `chemin` = le nom du fichier (copie dans `vision-imports/`), `couche` = son nom sans extension ; une entrée de fichier n'est saine que si `chemin` est exactement `_fichiers/<fichier>/<couche>.gpkg` (vecteur) ou le fichier lui-même (GeoTIFF). (2) Un `.json` seul n'étant jamais lu en mémoire, il est **ouvert d'abord** par GDAL : s'il ne s'ouvre pas, c'est le texte « pas une couche GeoJSON » (la lecture du contenu du zip, mission 044, n'a pas lieu d'être). (3) Un nom de fichier qui porte « \| » (séparateur d'URI de couche de QGIS) n'est pas pris : il reçoit le texte « format non pris en charge ». (4) Réouverture, copie absente d'un fichier seul : « copie absente (réimporter le fichier) » (même phrase que pour le zip).*
 
+  *Ajout du 18 décembre 2026 (mission 063, aller-retour 1/3, décisions de Pascal) : (5) textes de `Vision.qml` reformulés : « Aucun zip ni fichier choisi. » et « Le projet a changé pendant le choix du fichier : rien n'est importé. ». (6) Un nom dont la base, sans l'extension, n'est pas un nom simple (vide, « . », « .. » : `..geojson`, `..GPKG`, `.tif`) est refusé au tri avec le texte « format non pris en charge », copie effacée.*
+
 ## 4. Contrôles à l'import (ADR 0004)
 
 Dans l'ordre, pour chaque couche du zip ; le premier qui échoue arrête la couche :

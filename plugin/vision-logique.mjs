@@ -338,7 +338,8 @@ const EXTENSIONS_FICHIER_SEUL = ['geojson', 'json', 'gpkg', 'tif', 'tiff'];
 export function estNomDeFichierSeul(nom) {
   if (!estNomSimple(nom) || nom.indexOf('|') >= 0) return false;
   const ext = extensionDe(nom);
-  return EXTENSIONS_FICHIER_SEUL.indexOf(ext) >= 0 && nom.length > ext.length + 1;
+  // Le nom de base (sans l'extension) est lui-même un nom simple : ni vide, ni « . », ni « .. » (« ..geojson »).
+  return EXTENSIONS_FICHIER_SEUL.indexOf(ext) >= 0 && estNomSimple(nom.substring(0, nom.length - ext.length - 1));
 }
 
 // Textes validés mot pour mot par Pascal le 18 décembre 2026 (spec § 3.7). `nom` : le nom du fichier choisi.

@@ -429,11 +429,11 @@ Item {
     // Le dossier où la copie a été demandée (et non celui d'un projet ouvert entre-temps).
     const dossier = Logique.dossierDe(prefixeEnCours + "x");
     if (dossier !== Logique.dossierCopies(dossierProjet())) {
-      message("Le projet a changé pendant le choix du zip : rien n'est importé.");
+      message("Le projet a changé pendant le choix du fichier : rien n'est importé.");
       return;
     }
     if (!recu) {
-      message("Aucun zip choisi.");
+      message("Aucun zip ni fichier choisi.");
       return;
     }
     const nom = String(recu);

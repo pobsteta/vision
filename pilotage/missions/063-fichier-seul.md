@@ -69,3 +69,9 @@ d'un autre format est refusé avec les textes validés du § 3.7.
 - **Textes** : les quatre textes du § 3.7, mot pour mot (`messageShapefileSeul`, `messageFormatNonPris`, `messageJsonNonGeojson`, `messageZipReserve`). Une seule phrase de garde neuve, jamais atteinte par le panneau : « Nom de fichier douteux au registre : aucun fichier effacé. » (sœur de celle du zip).
 - **Non prouvé** : tout ce que dit la fiche (« Terrain ») ; que GDAL n'ouvre pas, comme vecteur, un `.json` qui n'est pas du GeoJSON mais d'un autre dialecte JSON (le texte « pas une couche GeoJSON » repose sur l'échec de l'ouverture) ; l'ouverture d'un `.geojson`/`.gpkg` par `LayerUtils.loadVectorLayer` sur un chemin du disque (le chemin de la copie, jamais essayé sans `/vsizip/` sur le Samsung) ; le réimport d'un GeoTIFF dont la couche est encore ouverte au moment où le sélecteur écrase la copie.
 - **Limites vues** : le message « Aucun zip choisi. » (annulation du sélecteur) et « Le projet a changé pendant le choix du zip » gardent le mot « zip » (textes hors des quatre validés : à voir avec Pascal) ; un nom de fichier portant « | » reçoit le texte « format non pris en charge ».
+
+## Statut (ajout du 18 décembre 2026, aller-retour 1/3)
+
+- **Fait** (tests rouges d'abord, commit séparé) : (1) « Aucun zip ni fichier choisi. » et « Le projet a changé pendant le choix du fichier : rien n'est importé. » (`Vision.qml`), figés par un test ; (2) `estNomDeFichierSeul` exige un nom de base simple : `..geojson`, `..GPKG`, `.tif` refusés au tri (texte 2), `a.geojson` accepté ; (3) ajout daté au § 3.7.
+- **Non fait, décidé par Pascal** : mise en commun du contexte d'import de `Vision.qml` (reportée) ; casse Android ; collision `Serre.gpkg.zip`.
+
