@@ -507,3 +507,20 @@ test('README : le geste « Ajouter un zip » devient « Ajouter un zip ou un fic
   assert.match(r, /\.geojson.*\.gpkg.*\.tif/s);
   assert.match(r, /Shapefile.*zip/s);
 });
+
+// ---------------------------------------------------------------------------------------------- aller-retour 1/3
+test('textes de Vision.qml validés par Pascal le 18 décembre 2026 (mot pour mot)', () => {
+  const q = lire('plugin/Vision.qml');
+  assert.ok(q.includes('message("Aucun zip ni fichier choisi.");'));
+  assert.ok(q.includes('message("Le projet a changé pendant le choix du fichier : rien n\'est importé.");'));
+  assert.ok(!q.includes('"Aucun zip choisi."') && !q.includes('pendant le choix du zip'));
+});
+
+test('nom dont la base, sans l\'extension, n\'est pas un nom simple (« ..geojson », « ..GPKG », « .tif ») : refusé au tri avec le texte 2', () => {
+  for (const n of ['..geojson', '..GPKG', '.tif', '...tiff']) {
+    assert.deepEqual(L.trierSelection(n), { voie: 'refus', message: T2(n) }, n);
+    assert.equal(L.estNomDeFichierSeul(n), false, n);
+  }
+  assert.deepEqual(L.trierSelection('a.geojson'), { voie: 'fichier' });
+  assert.deepEqual(L.trierSelection('a..geojson'), { voie: 'fichier' });
+});
