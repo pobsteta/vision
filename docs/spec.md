@@ -17,8 +17,8 @@ Un seul projet `vision.qgz` par appareil, pour toutes les forêts de l'agent (§
 | 0 | Une fois par appareil : installer le plugin par son URL et copier `vision.qgz`. | QField installe le plugin d'application (ADR 0001). | oui |
 | 1 | Au bureau ou la veille : copier le zip sur l'appareil ; ouvrir le projet sur la zone du jour. | Les tuiles XYZ consultées sont mises en cache (ADR 0002). | oui |
 | 2 | Sur le terrain : ouvrir `vision.qgz`. | Le plugin reconnaît un projet Vision (`vision_id`, § 3.3) et recharge les couches de son registre. | non |
-| 3 | Toucher le bouton Vision (barre d'outils des plugins), puis « Ajouter un zip » dans le panneau Vision qui s'ouvre. | Ouvre le sélecteur de fichiers Android. | non |
-| 4 | Choisir le zip. | Copie le zip (§ 3.3), en liste le contenu (prototype n° 1). | non |
+| 3 | Toucher le bouton Vision (barre d'outils des plugins), puis « Ajouter un zip » dans le panneau Vision qui s'ouvre. *Amendement du 18 décembre 2026 (mission 063, accepté par Pascal) : le bouton devient « Ajouter un zip ou un fichier » (§ 3.7).* | Ouvre le sélecteur de fichiers Android. | non |
+| 4 | Choisir le zip. *Amendement du 18 décembre 2026 (mission 063, accepté par Pascal) : ou un fichier seul `.geojson`, `.json`, `.gpkg`, `.tif`, `.tiff` (§ 3.7).* | Copie le zip (§ 3.3), en liste le contenu (prototype n° 1). Pour un fichier seul : le copie et le traite comme un zip qui ne contiendrait que lui (§ 3.7). | non |
 | 5 | Rien à cocher (Pascal, 4 novembre 2026) : toutes les couches du zip sont chargées ; une couche se retire ensuite dans le panneau Vision (étape 7). | Pour chaque couche du zip : contrôles (§ 4), chargement en lecture seule, style (§ 5), inscription au registre **après chaque couche**. Un message par couche refusée. | non |
 | 6 | Regarder la carte. | Couches aux couleurs du manuel, étiquettes essence/diamètre sur ProdBois. | non |
 | 7 | Retirer une couche, depuis le panneau du plugin (ou le menu de la couche, si QField le permet à un plugin). | Retire la couche de la carte et du registre. La copie du zip est effacée quand plus aucune couche ne s'en sert **si QField le permet** ; sinon elle reste et son nom est affiché (§ 9, n° 2). | non |
@@ -51,6 +51,9 @@ Le plugin n'affiche pas son bouton hors d'un projet Vision.
 - Le geste porte sur **un zip**, pas sur un dossier (le « ou un dossier » du brief n'est
   pas retenu en tranche 1 : le choix d'un dossier n'est pas acquis sous Android 11 et
   plus).
+  *Amendement du 18 décembre 2026 (mission 063, accepté par Pascal) : le geste porte sur
+  un zip **ou sur un fichier seul** GeoJSON, GeoPackage ou GeoTIFF, sans zip (§ 3.7). Le dossier
+  reste exclu. Le Shapefile reste en zip seulement.*
 - Contient une ou plusieurs couches, à la racine ou dans des sous-dossiers.
 - Formats, extensions sans tenir compte de la casse :
   - GeoJSON (`.geojson`, `.json`) ; **mission 044 (plugin 0.4.1, Pascal, 5 novembre 2026)** : un
@@ -374,6 +377,61 @@ autres sont décochés. Le **cadastre est au-dessus de tous les fonds** et visib
 
   *Ajout du 9 décembre 2026 (mission 061, plugin 0.14.0, décisions de Pascal du même jour ; **annule** les codes courts ci-dessus, missions 057 et 060, sans les effacer) : la couche « Forêts publiques (© ONF) » n'affiche **aucune étiquette** (ni code court, ni `iidtn_frt`) ; symbole et couleurs inchangés (style adapté `FOR_PUBL_FR` du plugin, étiquette désactivée ; le `.qml` brut de Pascal n'est pas modifié). Sont retirés : `plugin/donnees/codes_forets_onf.csv`, `plugin/vision-codes-forets.mjs`, la couche-table `codes_forets` et l'expression `get_feature` de `vision.qgz`, le remplissage à l'ouverture, l'import d'un CSV de codes par zip, la table livrée dans `projet-vision.zip`. Un cache ONF déjà fait garde peut-être l'ancienne étiquette tant qu'il n'est pas refait : **non prouvé**, à vérifier sur le Samsung.*
 
+### 3.7 Fichier seul, sans zip (amendement du 18 décembre 2026, mission 063, ADR 0008 amendée)
+
+> **Statut : proposé par l'orchestrateur, accepté par Pascal le 18 décembre 2026** (section entière, rangement
+> et registre compris). Décisions de Pascal du même jour : l'import d'un fichier seul entre dans le périmètre ;
+> **un seul bouton**, qui trie par l'extension ; copie d'origine gardée ; aucun plafond de taille ; les quatre
+> textes de message. Code à venir (mission 063).
+
+**Principe** : un fichier seul est traité **comme un zip qui ne contiendrait que lui**. Même parcours,
+mêmes contrôles (§ 4), même style (§ 5), même registre (§ 3.3), même retour à la réouverture, même
+lecture seule. Seule change la façon d'ouvrir la couche : sur le disque, et non en `/vsizip/`.
+
+- **Bouton** : « Ajouter un zip » devient **« Ajouter un zip ou un fichier »**. Le même sélecteur
+  Android (`getFile`, type `*/*`) copie le fichier choisi dans `vision-imports/`, puis le plugin trie
+  par l'extension, sans tenir compte de la casse :
+
+  | Extension | Traitement |
+  |---|---|
+  | `.zip` | inchangé (§ 3.1). |
+  | `.geojson`, `.json` | couche vecteur : ouverte depuis la copie, contrôlée (§ 4 ; un GeoJSON sans membre `crs` est lu en WGS84), réécrite en GeoPackage avec son `.qml` (§ 5). Un `.json` qui n'est pas du GeoJSON est écarté, comme dans un zip. |
+  | `.gpkg` | une couche par table vecteur, comme un GeoPackage du zip (style de `layer_styles` s'il y en a un, § 5, sinon la règle du manuel) ; chaque table réécrite dans son GeoPackage. |
+  | `.tif`, `.tiff` | GeoTIFF lu **directement dans sa copie**, sans réécriture, style par défaut (comme dans un zip). |
+  | `.shp`, `.shx`, `.dbf`, `.prj`, `.cpg` | **refusé** : un Shapefile est fait de plusieurs fichiers, le sélecteur Android n'en prend qu'un. |
+  | autre, ou nom sans extension | **refusé** (certains fournisseurs Android, comme Drive ou les messageries, rendent un nom sans extension). |
+
+- **Nom de la couche** : le nom du fichier sans son extension (`Parcelles.geojson` donne `Parcelles`) ;
+  pour un GeoPackage, le nom de chaque table, comme dans un zip. La règle de style du § 5 s'applique sur ce nom.
+- **Rangement** : la copie du fichier est `vision-imports/<nom du fichier>` ; les couches
+  réécrites vont dans `vision-imports/_fichiers/<nom du fichier>/<couche>.gpkg`, avec leur `.qml`. Le dossier
+  **`_fichiers`** est réservé, comme `_cache-onf` (§ 3.3) : un zip nommé `_fichiers.zip` est refusé.
+  Ainsi `Serre.geojson` et `Serre.zip` ne se mêlent jamais.
+- **Registre** : entrée de **sorte « fichier »**, `{ fichier: "<nom du fichier>", couche, chemin,
+  style, ajoutee_le, qml? }`, sans `zip`, comme le cache ONF a sa sorte « cache ». La clé d'une entrée
+  devient (sorte, zip ou fichier, couche). Une entrée de fichier non saine est retirée du registre sans
+  effacer de fichier (même règle qu'une entrée de zip).
+- **Taille** : le plafond de 100 Mo (§ 3.1, `PLAFOND_LISTAGE_OCTETS`) existe parce que le plugin lit **le zip
+  entier en mémoire** pour en lire le répertoire. Un fichier seul **n'est jamais lu en mémoire** par le plugin :
+  GDAL l'ouvre sur le disque. **Aucun plafond** pour un fichier seul (**décidé par Pascal le 18 décembre 2026**) (un GeoTIFF de 200 Mo passe),
+  à prouver sur le Samsung.
+- **Copie d'origine** : **gardée** (**décidé par Pascal le 18 décembre 2026**), comme la copie du zip (ADR 0008,
+  arbitrage n° 2), pour la réparation et le réimport. Place prise : à peu près le double pour un vecteur ; la place simple pour un GeoTIFF.
+- **Réimport sous le même nom** : comme un zip (§ 3.3) : la copie est remplacée, les couches réécrites.
+- **Retrait** : comme pour un zip : `.gpkg`, `.qml`, annexes (`-wal`, `-shm`, `.aux.xml`) de la couche, puis la
+  copie du fichier quand plus aucune couche ne s'en sert (ADR 0007) ; jamais de dossier (§ 3.3).
+- **Réouverture** : la couche revient depuis son GeoPackage réécrit (vecteur) ou depuis sa copie (GeoTIFF).
+  Copie absente : mêmes messages qu'aujourd'hui, avec « réimporter le fichier » au lieu de « réimporter le zip ».
+- **Panneau** : la ligne d'une couche montre son fichier d'origine entre parenthèses, comme pour un zip.
+- **Messages nouveaux** (textes **validés mot pour mot par Pascal le 18 décembre 2026**) :
+  - « `<nom>` : un Shapefile se donne en zip (.shp, .shx, .dbf, .prj ensemble) ; rien n'est importé. »
+  - « `<nom>` : format non pris en charge (zip, GeoJSON, GeoPackage ou GeoTIFF) ; rien n'est importé. »
+  - « `<nom>` : pas une couche GeoJSON ; rien n'est importé. » (`.json` écarté)
+  - « `_fichiers.zip` : nom réservé par Vision, rien n'est importé. »
+  Dans tous ces cas, la copie faite par le sélecteur est effacée.
+- **Hors ligne** : le choix d'un fichier déjà sur l'appareil ne demande pas de réseau ; un fichier pris dans
+  Drive ou une messagerie, si.
+
 ## 4. Contrôles à l'import (ADR 0004)
 
 Dans l'ordre, pour chaque couche du zip ; le premier qui échoue arrête la couche :
@@ -625,12 +683,19 @@ marqués « (auto, logique seule) » ont aussi un test automatique sur la logiqu
     après redémarrage de l'appareil ils sont toujours là ; `saisie.gpkg` copié sur un PC
     s'ouvre dans QGIS avec les trois points en Lambert 93. (§ 3.5 ; amendement du
     3 novembre 2026)
+11. *Amendement du 18 décembre 2026 (mission 063, accepté par Pascal)* : mode avion, `vision.qgz` ouvert, par
+    « Ajouter un zip ou un fichier » : un `.geojson` (ProdBois), un `.gpkg` de deux tables et un GeoTIFF de
+    200 Mo, choisis un à un, s'affichent aux couleurs du § 5 (style par défaut pour le GeoTIFF) et reviennent
+    après redémarrage de l'appareil ; un `.shp` seul et un fichier sans extension donnent le message du § 3.7.
+    (auto, logique seule, sauf le GeoTIFF de 200 Mo, à mesurer sur le Samsung)
 
 ## 7. Hors périmètre (tranche 1)
 
 Saisie dans les couches importées (la saisie se fait dans « Saisie terrain », § 3.5) ;
 synchronisation QFieldCloud de ces couches ; outil
-bureau pour fabriquer le zip ; import d'un dossier (seul le zip est pris) ; lien direct
+bureau pour fabriquer le zip ; import d'un dossier (seul le zip est pris ; *amendement du
+18 décembre 2026, mission 063, accepté par Pascal : le zip ou un fichier seul GeoJSON, GeoPackage, GeoTIFF, § 3.7 ;
+le dossier reste exclu*) ; lien direct
 avec ProdBois, Relevés ou Canopée ; outre-mer ; sorties pour la commission et les
 affouagistes ; cadastre, MNH, pentes ; chargement forcé d'une couche refusée ; fond
 embarqué (sauf échec à J+2).

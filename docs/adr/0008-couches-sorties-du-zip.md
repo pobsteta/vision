@@ -149,3 +149,44 @@ Tranche la question laissée ouverte dans la note du 4 novembre 2026 et corrige 
    dangereux). Preuve : `docs/referentiels/effacer-dossier-qfield.md`.
 
 Voir aussi l'amendement du même jour de l'ADR 0007. Le texte d'origine est conservé plus haut.
+
+## Amendement du 18 décembre 2026 (mission 063, fichier seul ; ajout, rien n'est effacé)
+
+**Statut : proposé par l'orchestrateur, accepté par Pascal le 18 décembre 2026** (rangement `_fichiers/` et registre de sorte « fichier » compris). Décidé par Pascal le
+même jour : l'import d'un fichier seul, sans zip, entre dans le périmètre, par **un seul bouton**
+(« Ajouter un zip ou un fichier ») qui trie par l'extension. Détail et textes : spec § 3.7.
+
+**La décision en une phrase** : un `.geojson`, `.json`, `.gpkg`, `.tif` ou `.tiff` choisi seul est traité
+**comme un zip qui ne contiendrait que lui** : même voie `saveVectorLayerAs` pour les vecteurs (ouverts sur
+le disque au lieu de `/vsizip/`), même `.qml` voisin, même lecture seule ; le GeoTIFF est lu dans sa copie.
+Le Shapefile reste en zip seulement.
+
+**Ce qui change**
+
+1. **Import** : copie du fichier dans `vision-imports/` par le sélecteur (inchangé) ; tri par l'extension ;
+   couches vecteur réécrites dans `vision-imports/_fichiers/<nom du fichier>/` (dossier réservé, comme
+   `_cache-onf`).
+2. **Registre** (amende l'ADR 0003) : entrée de sorte « fichier », `{ fichier, couche, chemin, … }`, sans `zip`.
+3. **Retrait** (amende l'ADR 0007) : mêmes effacements que pour un zip ; la copie du fichier est effacée quand
+   plus aucune couche ne s'en sert.
+4. **Mémoire** : le fichier n'est jamais lu en mémoire par le plugin ; le plafond de 100 Mo du zip ne
+   s'applique pas.
+
+**Le crible FRANCE**
+
+| Lettre | Question | Réponse | Ce que ça coûte | Prêts à payer ? |
+|---|---|---|---|---|
+| **F**rugale | Plus simple ? | Réutilise toute la chaîne du zip ; pas de nouveau mécanisme. Un seul bouton. | Une branche par extension, une sorte de registre. | oui (Pascal, un seul bouton) |
+| **R**esponsable | Qui fait quoi ? | L'agent n'a plus à zipper un GeoJSON ou un GeoTIFF reçu seul. | — | oui |
+| **A**nticiper | Imprévu ? | Nom sans extension rendu par certains fournisseurs Android ; gros GeoTIFF copié par Android ; Shapefile choisi seul. | Messages clairs ; essai sur le Samsung. | à mesurer |
+| **N**ovateur | Idées écoutées ? | Deux boutons écartés (Pascal) ; sélection de plusieurs fichiers écartée (le sélecteur n'en prend qu'un). | — | — |
+| **C**oût | Dépense inutile ? | Garder la copie d'origine double la place d'un vecteur (comme pour le zip). | Place sur l'appareil. | oui : copie gardée (Pascal, 18 décembre 2026) |
+| **É**cologique | Réutilisation ? | Même code d'ouverture, de contrôle et de style que le zip. | — | — |
+
+**Valeurs sacrifiées** : le Shapefile seul (refusé, il reste en zip) ; la place d'une copie d'origine gardée.
+
+**Question de contrôle** : on saura que la décision tient quand un `.geojson` ProdBois, un `.gpkg` de deux
+tables et un GeoTIFF de 200 Mo, choisis un à un hors ligne sur le Samsung, s'affichent aux couleurs du manuel
+(style par défaut pour le GeoTIFF) et reviennent à la réouverture du projet (spec § 6, critère 11).
+
+Le texte d'origine est conservé plus haut.
