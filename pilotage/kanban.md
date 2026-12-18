@@ -33,6 +33,11 @@ _Modèle de carte :_
 
 ## Planifié
 
+- [065-mineurs-tests-064](missions/065-mineurs-tests-064.md) · depuis le cycle 7 · confiée au `dev` le 18 décembre 2026 (demande de Pascal)
+  - Homme : `dev` puis `relecteur`
+  - Mission : trois mineurs des tests de la 064 (affectation à contexteImport figée, titre périmé, messages vérifiés)
+  - Moyens : tests sous Node ; plugin inchangé (0.16.1)
+
 
 ## Terminé
 
