@@ -319,14 +319,14 @@ const fonction = (nom) => {
   return m[0];
 };
 
-test('Vision.qml : styleGpkg passe par Logique.styleDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans importerZip', () => {
+test('Vision.qml : styleGpkg passe par Logique.styleDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans le contexte d\'import (importerZip et importerFichier)', () => {
   const t = fonction('styleGpkg');
   assert.match(t, /function styleGpkg\(source, table\)/);
   assert.match(t, /return Logique\.styleDuGpkg\(source, table, \{/);
   assert.match(t, /LayerUtils\.loadVectorLayer\(uri, nom\)/);
   assert.match(t, /LayerUtils\.createFeatureIterator\(l\)/);
   assert.match(t, /l\.deleteLater\(\)/);
-  assert.match(fonction('zipRecu'), /styleGpkg: styleGpkg,/);
+  assert.match(fonction('contexteImport'), /styleGpkg: styleGpkg,/);
 });
 
 test('vision-logique.mjs : la requête ne lit que styleQML de layer_styles (pas de DROP/INSERT/UPDATE/DELETE), sans ?. ni ??', () => {

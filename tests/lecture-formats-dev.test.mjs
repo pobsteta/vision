@@ -362,14 +362,14 @@ test('Vision.qml : ouvrirCouche ouvre un « tif » par LayerUtils.loadRasterLaye
   assert.match(fonction('chargeur'), /Logique\.estSourceRaster\(source\) \? LayerUtils\.loadRasterLayer\(source, nom\) : LayerUtils\.loadVectorLayer\(source, nom\)/);
 });
 
-test('Vision.qml : tablesGpkg passe par Logique.tablesDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans importerZip', () => {
+test('Vision.qml : tablesGpkg passe par Logique.tablesDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans le contexte d\'import (importerZip et importerFichier)', () => {
   const t = fonction('tablesGpkg');
   assert.match(t, /Logique\.tablesDuGpkg\(source, \{/);
   assert.match(t, /LayerUtils\.loadVectorLayer\(uri, nom\)/);
   assert.match(t, /LayerUtils\.createFeatureIterator\(l\)/);
   assert.match(t, /l\.deleteLater\(\)/);
   assert.match(t, /if \(r\.etat === "liste"\) return r\.tables;\s*if \(r\.etat === "aucune"\) return \[\];\s*return null;/);
-  assert.match(fonction('zipRecu'), /tablesGpkg: tablesGpkg,/);
+  assert.match(fonction('contexteImport'), /tablesGpkg: tablesGpkg,/);
 });
 
 test('Vision.qml : aucune lecture de featureCount, isEmpty ni isValid() appelé comme méthode (seuls les membres exposés à QML)', () => {

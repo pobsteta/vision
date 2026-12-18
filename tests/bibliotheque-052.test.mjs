@@ -255,11 +255,11 @@ test('plafond du zip : 100 Mo (100 000 000 octets) ; le message ne change que de
   assert.equal(L.messageListageRefuse('x.zip', -1), 'x.zip : taille de la copie inconnue, zip non lu (plafond de 100 Mo pour lister un zip)');
 });
 
-test('Vision.qml importe la bibliothèque et la passe à importerZip ; elle ne lit aucun .qml sur le disque', () => {
+test('Vision.qml importe la bibliothèque et la passe à importerZip et importerFichier (contexteImport) ; elle ne lit aucun .qml sur le disque', () => {
   const qml = lire('plugin/Vision.qml');
   assert.match(qml, /^import "vision-bibliotheque\.mjs" as Bibliotheque$/m);
-  const zipRecu = /function zipRecu\([\s\S]*?\n  \}\n/.exec(qml.split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n'))[0];
-  assert.match(zipRecu, /bibliotheque: Bibliotheque\.BIBLIOTHEQUE,/);
+  const contexte = /function contexteImport\([\s\S]*?\n  \}\n/.exec(qml.split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n'))[0];
+  assert.match(contexte, /bibliotheque: Bibliotheque\.BIBLIOTHEQUE,/);
   assert.ok(!/plugin\/styles|resolvedUrl\("styles/.test(qml));
 });
 
