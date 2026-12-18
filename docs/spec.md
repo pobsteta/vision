@@ -414,7 +414,8 @@ lecture seule. Seule change la façon d'ouvrir la couche : sur le disque, et non
 - **Taille** : le plafond de 100 Mo (§ 3.1, `PLAFOND_LISTAGE_OCTETS`) existe parce que le plugin lit **le zip
   entier en mémoire** pour en lire le répertoire. Un fichier seul **n'est jamais lu en mémoire** par le plugin :
   GDAL l'ouvre sur le disque. **Aucun plafond** pour un fichier seul (**décidé par Pascal le 18 décembre 2026**) (un GeoTIFF de 200 Mo passe),
-  à prouver sur le Samsung.
+  à prouver sur le Samsung. *Ajout du 18 décembre 2026 (essai de la mission 063, plugin 0.16.0) : **prouvé** sur le Samsung, un
+  GeoTIFF de 200 Mo copié par le sélecteur, affiché et rechargé à la réouverture.*
 - **Copie d'origine** : **gardée** (**décidé par Pascal le 18 décembre 2026**), comme la copie du zip (ADR 0008,
   arbitrage n° 2), pour la réparation et le réimport. Place prise : à peu près le double pour un vecteur ; la place simple pour un GeoTIFF.
 - **Réimport sous le même nom** : comme un zip (§ 3.3) : la copie est remplacée, les couches réécrites.
@@ -692,6 +693,11 @@ marqués « (auto, logique seule) » ont aussi un test automatique sur la logiqu
     200 Mo, choisis un à un, s'affichent aux couleurs du § 5 (style par défaut pour le GeoTIFF) et reviennent
     après redémarrage de l'appareil ; un `.shp` seul et un fichier sans extension donnent le message du § 3.7.
     (auto, logique seule, sauf le GeoTIFF de 200 Mo, à mesurer sur le Samsung)
+    *Résultat du 18 décembre 2026 (Pascal, Samsung, plugin-essai 0.16.0, fichiers fictifs, contrôlé par adb) : **réussi**,
+    11 cas sur 11 (`.geojson` ProdBois, `.gpkg` de deux tables, GeoTIFF de 200 Mo, refus `.shp` seul, sans extension et
+    `.json` non GeoJSON sans copie restée, zip et fichier de même nom de base côte à côte, réouverture, retrait). Écart non
+    reproduit : une copie restée au premier retrait d'un fichier (journal du 18 décembre 2026). Non-régression sur
+    `Serre_EA2026` : **réussie** (zip importé, couches affichées comme avant, Pascal, même jour).*
 
 ## 7. Hors périmètre (tranche 1)
 

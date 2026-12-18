@@ -31,16 +31,6 @@ _Modèle de carte :_
 
 ## Validé
 
-- [062-tiges-sans-coordonnees](missions/062-tiges-sans-coordonnees.md) · depuis le cycle 7 · en relecture (PR #85, issue #84), plugin 0.15.0 ; 3 allers-retours faits, relecteur : prête avec réserves ; reste l'essai sur le Samsung et la validation de Pascal
-  - Homme : `dev`, puis `relecteur`
-  - Mission : retirer à l'import les tiges sans coordonnées valables, et garder les seules tiges d'une couche mêlée
-  - Moyens : filtre de saveVectorLayerAs, vue `|geometrytype=Point`, itérateur à expression (non prouvés sur le Samsung)
-
-
-
-
-
-
 ## Planifié
 
 
@@ -50,6 +40,10 @@ _Modèle de carte :_
   - Homme : `dev` puis `relecteur` (validés à la porte n° 2)
   - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
   - Moyens : spec § 3.7 et ADR 0008 (amendement du 18 décembre 2026) ; tests sous Node ; essai sur le Samsung (critère 11)
+- [062-tiges-sans-coordonnees](missions/062-tiges-sans-coordonnees.md) · depuis le cycle 7 · fusionnée (PR #85, 11 décembre 2026), plugin 0.15.0 ; fusion avant l'essai, décidée par Pascal ; essai sur le Samsung (deux zips de l'issue n° 84) non rapporté au journal *(carte remise à jour le 18 décembre 2026 : elle était restée en « Validé »)*
+  - Homme : `dev`, puis `relecteur`
+  - Mission : retirer à l'import les tiges sans coordonnées valables, et garder les seules tiges d'une couche mêlée
+  - Moyens : filtre de saveVectorLayerAs, vue `|geometrytype=Point`, itérateur à expression (non prouvés sur le Samsung)
 - [061-retrait-codes-forets-et-regle-ug](missions/061-retrait-codes-forets-et-regle-ug.md) · depuis le cycle 7 · fusionnée (PR #80, 9 décembre 2026), plugin 0.14.0 ; essai sur le Samsung jugé bon par Pascal ; clôturée par Pascal
   - Homme : `dev`, puis `archiviste`, puis `relecteur`
   - Mission : forêts publiques sans étiquette ; table des codes des forêts et règle de style UG retirées
