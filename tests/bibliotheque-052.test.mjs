@@ -255,17 +255,17 @@ test('plafond du zip : 100 Mo (100 000 000 octets) ; le message ne change que de
   assert.equal(L.messageListageRefuse('x.zip', -1), 'x.zip : taille de la copie inconnue, zip non lu (plafond de 100 Mo pour lister un zip)');
 });
 
-test('Vision.qml importe la bibliothèque et la passe à importerZip ; elle ne lit aucun .qml sur le disque', () => {
+test('Vision.qml importe la bibliothèque et la passe à importerZip et importerFichier (contexteImport) ; elle ne lit aucun .qml sur le disque', () => {
   const qml = lire('plugin/Vision.qml');
   assert.match(qml, /^import "vision-bibliotheque\.mjs" as Bibliotheque$/m);
-  const zipRecu = /function zipRecu\([\s\S]*?\n  \}\n/.exec(qml.split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n'))[0];
-  assert.match(zipRecu, /bibliotheque: Bibliotheque\.BIBLIOTHEQUE,/);
+  const contexte = /function contexteImport\([\s\S]*?\n  \}\n/.exec(qml.split('\n').filter((x) => !/^\s*\/\//.test(x)).join('\n'))[0];
+  assert.match(contexte, /bibliotheque: Bibliotheque\.BIBLIOTHEQUE,/);
   assert.ok(!/plugin\/styles|resolvedUrl\("styles/.test(qml));
 });
 
-test('version 0.16.0 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
-  assert.equal(L.VERSION, '0.16.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.0$/m);
+test('version 0.16.1 (constante, metadata.txt) et préversion : branche de la mission 052 dans release-plugin.yml (la 050 reste)', () => {
+  assert.equal(L.VERSION, '0.16.1');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.1$/m);
   const wf = lire('.github/workflows/release-plugin.yml');
   assert.match(wf, /'mission\/052-styles-modeles'/);
   assert.match(wf, /'mission\/050-vision'/);

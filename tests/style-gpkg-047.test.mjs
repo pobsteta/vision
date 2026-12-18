@@ -319,14 +319,14 @@ const fonction = (nom) => {
   return m[0];
 };
 
-test('Vision.qml : styleGpkg passe par Logique.styleDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans importerZip', () => {
+test('Vision.qml : styleGpkg passe par Logique.styleDuGpkg (loadVectorLayer, createFeatureIterator, deleteLater) et est branché dans le contexte d\'import (importerZip et importerFichier)', () => {
   const t = fonction('styleGpkg');
   assert.match(t, /function styleGpkg\(source, table\)/);
   assert.match(t, /return Logique\.styleDuGpkg\(source, table, \{/);
   assert.match(t, /LayerUtils\.loadVectorLayer\(uri, nom\)/);
   assert.match(t, /LayerUtils\.createFeatureIterator\(l\)/);
   assert.match(t, /l\.deleteLater\(\)/);
-  assert.match(fonction('zipRecu'), /styleGpkg: styleGpkg,/);
+  assert.match(fonction('contexteImport'), /styleGpkg: styleGpkg,/);
 });
 
 test('vision-logique.mjs : la requête ne lit que styleQML de layer_styles (pas de DROP/INSERT/UPDATE/DELETE), sans ?. ni ??', () => {
@@ -337,8 +337,8 @@ test('vision-logique.mjs : la requête ne lit que styleQML de layer_styles (pas 
   assert.doesNotMatch(src, /\?\?/);
 });
 
-test('version 0.16.0 (constante, metadata.txt) et préversion : branche de la mission 050 dans release-plugin.yml', () => {
-  assert.equal(L.VERSION, '0.16.0');
-  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.0$/m);
+test('version 0.16.1 (constante, metadata.txt) et préversion : branche de la mission 050 dans release-plugin.yml', () => {
+  assert.equal(L.VERSION, '0.16.1');
+  assert.match(lire('plugin/metadata.txt'), /^version=0\.16\.1$/m);
   assert.match(lire('.github/workflows/release-plugin.yml'), /'mission\/050-vision'/);
 });

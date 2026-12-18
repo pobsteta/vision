@@ -36,6 +36,10 @@ _Modèle de carte :_
 
 ## Terminé
 
+- [064-contexte-import](missions/064-contexte-import.md) · depuis le cycle 7 · fusionnée (18 décembre 2026, sur l'ordre de Pascal « termine tout »), plugin 0.16.1 ; essai Samsung de non-régression à faire par Pascal
+  - Homme : `dev` puis `relecteur`
+  - Mission : un seul contexte d'import dans Vision.qml, comportement inchangé ; tests de non-régression du cas 8 de la 063
+  - Moyens : tests sous Node ; essai Samsung (zip et fichier seul) en 0.16.1
 - [063-fichier-seul](missions/063-fichier-seul.md) · depuis le cycle 7 · fusionnée (PR #87, 18 décembre 2026), plugin 0.16.0 ; essai Samsung fait (11 cas) ; écart non reproduit à surveiller (copie restée au premier retrait du cas 8)
   - Homme : `dev` puis `relecteur` (validés à la porte n° 2)
   - Mission : importer un .geojson, .gpkg ou .tif sans zip, par un seul bouton « Ajouter un zip ou un fichier »
